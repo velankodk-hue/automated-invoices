@@ -11,8 +11,12 @@ trim_trailing_whitespace = true
 [*.md]
 trim_trailing_whitespace = false
 
-[*.{yml,yaml}]
+[*.{js,mjs,cjs,css,yml,yaml}]
 indent_size = 2
 
 [{compose,docker-compose}.{yml,yaml}]
 indent_size = 4
+
+# Last so it wins over the *.php default above.
+[*.blade.php]
+indent_size = 2
