@@ -57,7 +57,7 @@
                 </div>
 
                 @if ($user)
-                    <x-ui.dropdown dark align="start" width="w-52">
+                    <x-ui.dropdown dark align="start" width="w-52" class="w-full">
                         <x-slot:trigger>
                             <button type="button" aria-haspopup="menu" x-bind:aria-expanded="open" class="flex w-full items-center gap-2.5 rounded-control p-2.5 text-left hover:bg-ink-raised">
                                 <x-ui.avatar :initials="$user->initials()" />
@@ -71,7 +71,7 @@
                             </button>
                         </x-slot:trigger>
 
-                        <x-ui.dropdown.item icon="user-circle" :href="route('account')">{{ __('Profile') }}</x-ui.dropdown.item>
+                        <x-ui.dropdown.item icon="user-circle" :href="route('account')">{{ __('Account') }}</x-ui.dropdown.item>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <x-ui.dropdown.item icon="arrow-right-start-on-rectangle" type="submit">{{ __('Log out') }}</x-ui.dropdown.item>

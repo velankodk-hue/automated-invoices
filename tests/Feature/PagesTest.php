@@ -54,3 +54,10 @@ it('does not register the component gallery outside the local environment', func
         ->get('/_dev/components')
         ->assertNotFound();
 });
+
+it('shows the signed-in user in the sidebar with Account and Log out', function (): void {
+    $this->actingAs(User::factory()->create(['name' => 'Umer Waqas', 'email' => 'umer@example.com']))
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSeeInOrder(['aria-label="English"', 'aria-label="Dansk"', 'UW', 'Umer Waqas', 'umer@example.com', route('account'), route('logout')], escape: false);
+});

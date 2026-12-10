@@ -35,7 +35,8 @@
         x-ref="trigger"
         x-on:click="open ? hide() : show()"
         x-on:keydown.down.prevent="show()"
-        class="contents"
+        {{-- A real box (not display: contents), so x-anchor can measure where the panel goes. --}}
+        class="flex"
     >
         {{ $trigger }}
     </div>
@@ -53,7 +54,7 @@
         x-on:keydown.end.prevent="items().at(-1)?.focus()"
         x-on:keydown.tab="hide(false)"
         x-on:click="hide(false)"
-        class="{{ $width }} z-40 rounded-control border border-border bg-surface py-1 text-text"
+        class="{{ $width }} z-50 rounded-control border border-border bg-surface py-1 text-text"
     >
         {{ $slot }}
     </div>
