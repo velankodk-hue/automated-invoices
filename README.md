@@ -1,0 +1,51 @@
+# Automated Invoices
+
+An internal Laravel app that imports completed work from external systems (first: CDS, a chauffeur dispatch system) through an MCP endpoint.
+It checks each hire against a set of blocker rules and creates draft invoices in e-conomic.
+
+## Requirements
+
+- PHP 8.4 (extensions: `pdo_mysql`, `redis`, `intl`, `bcmath`)
+- MySQL 8.4 LTS (**not MariaDB**)
+- Redis (cache, sessions and queues, run by Horizon)
+- Node 20+
+
+> **Local MySQL on older macOS:** macOS 13 can't run MySQL 8.4, so local development there uses MySQL 8.2 in DBngin. CI and production run 8.4. Don't rely on anything that behaves differently between 8.2 and 8.4: for example, foreign keys must reference a primary or unique key, and `mysql_native_password` is off by default in 8.4.
+
+## Local setup (Herd + DBngin)
+
+1. In DBngin, start a MySQL service (8.4, or 8.2 on macOS 13) on port 3306 with user `root` and no password, and a Redis service on port 6379.
+2. Create the two databases:
+   ```sql
+   CREATE DATABASE automated_invoices CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   CREATE DATABASE automated_invoices_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   ```
+3. Install and configure:
+   ```bash
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   php artisan migrate
+   npm ci && npm run build
+   ```
+4. Herd serves the app at http://automated-invoices.test (the project lives in `~/Herd/automated-invoices`).
+5. Run the queue workers with `php artisan horizon`. The dashboard is at `/horizon`, and only the local environment can open it for now.
+
+Leave the e-conomic tokens in `.env` empty unless you are working on the e-conomic client. Never commit them.
+
+## Quality gate
+
+Each of these must pass before work counts as done. CI (`.github/workflows/ci.yml`) runs the same checks against MySQL 8.4 and Redis.
+
+```bash
+vendor/bin/pint
+vendor/bin/rector process --dry-run
+vendor/bin/phpstan analyse
+php artisan test --parallel
+```
+
+Tests run on MySQL (`automated_invoices_testing`). With `--parallel`, Laravel creates one copy of the test database per process.
+
+## Documentation
+
+Design and decisions live in [`docs/`](docs/). Start with `docs/decisions-log.md`, which overrides the other docs where they disagree. Project rules for contributors and AI assistants are in `CLAUDE.md`.
