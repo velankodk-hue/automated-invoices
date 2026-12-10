@@ -1,0 +1,50 @@
+{
+  "_about": "Real pickup/drop-off/stop addresses from CDS (captured 2026-12-10), with the country the CountryResolver must return. 'unresolved' means the resolver must NOT guess. 'traps' notes why a case is tricky.",
+  "cases": [
+    { "address": "Novonesis - Avedøre, 1 Jernholmen, Hvidovre, Denmark, 2650", "expected": "DK" },
+    { "address": "Copenhagen Airport (CPH), 6 Lufthavnsboulevarden, Kastrup, Denmark, 2770", "expected": "DK" },
+    { "address": "Københavns Lufthavn (CPH), 6 Lufthavnsboulevarden, Kastrup, Danmark, 2770", "expected": "DK", "trap": "Danish spelling of the country" },
+    { "address": "Borgergade 11, Copenhagen Municipality, Denmark, 1123", "expected": "DK" },
+    { "address": "Clarion Hotel Copenhagen Airport, Copenhagen Airport (CPH), 20 Ellehammersvej, Kastrup, Denmark, 2770", "expected": "DK" },
+    { "address": "Vilhelm Lauritzen Terminal, 1 Vilhelm Lauritzens Alle, Kastrup, Denmark, 2770", "expected": "DK" },
+    { "address": "Villa Copenhagen, 35 Tietgensgade, Copenhagen, Denmark, 1704", "expected": "DK" },
+    { "address": "Copenhagen Marriott Hotel, Kalvebod Brygge, Copenhagen, Denmark, 1560", "expected": "DK" },
+    { "address": "Borgmester Christiansens Gade 50, København, Danmark, 2450", "expected": "DK" },
+    { "address": "1 Hotel Copenhagen, 22 Krystalgade, København, Danmark, 1172", "expected": "DK" },
+
+    { "address": "Hotel Kämp, Pohjoisesplanadi 29, 00100 Helsinki, Finland", "expected": "FI" },
+    { "address": "Keilaranta 13, 02150 Espoo, Finland", "expected": "FI" },
+    { "address": "Helsinki Airport (HEL), Lentoasemantie, Vantaa, Finland, 01530", "expected": "FI" },
+    { "address": "Hotel St. George Helsinki, 13 C Yrjönkatu, Helsinki, Finland, 00120", "expected": "FI" },
+
+    { "address": "Oslo Lufthavn (OSL), Edvard Munchs veg, Gardermoen, Norge, 2061", "expected": "NO", "trap": "Norwegian spelling 'Norge' and a 4-digit postcode" },
+    { "address": "Grand Hotel, 31 Karl Johans gate, Oslo, Norge, 0159", "expected": "NO" },
+    { "address": "Stavanger Airport (SVG), 230 Flyplassvegen, Sola, Norway, 4055", "expected": "NO" },
+    { "address": "Hotel Victoria, 1 Skansegata, Stavanger, Norge, 4006", "expected": "NO" },
+    { "address": "Hotel Continental, Oslo, 24/26 Stortingsgata, Oslo, Norway, 0117", "expected": "NO" },
+    { "address": "THE THIEF, 1 Landgangen, Oslo, Norway, 0252", "expected": "NO" },
+    { "address": "Sundt Air Executive Handling, OSLO GA Terminal, ENGM, Hans Gaarders Veg 95. 2060 Gardemoen, Norway", "expected": "NO", "trap": "4-digit postcode inside free text" },
+    { "address": "Trosterudveien 12B, 0778 Oslo, Norway", "expected": "NO" },
+
+    { "address": "Keflavík International Airport (KEF), Keflavík, Iceland, 235", "expected": "IS" },
+    { "address": "The Reykjavik EDITION, Reykjavík, Iceland, 101", "expected": "IS" },
+
+    { "address": "Budapest, Budapest Ferenc Liszt International Airport (BUD), Hungary, 1185", "expected": "HU", "trap": "4-digit postcode" },
+    { "address": "Budapest, Atempo Residence Apartments, Klapka u. 4-6, 1134 Hungary", "expected": "HU", "trap": "1134 is also a valid Copenhagen K postcode: a postcode alone must never mean Denmark" },
+
+    { "address": "55 Rue Saint-Sauveur, Paris, France, 75002", "expected": "FR" },
+    { "address": "Paris Orly Airport (ORY), Orly, France, 94390", "expected": "FR" },
+    { "address": "65 Rue Saint-Honoré, 75001 Paris, France", "expected": "FR" },
+    { "address": "9 Rue de l'Arc de Triomphe, 75017 Paris, France", "expected": "FR" },
+
+    { "address": "Dublin Airport (DUB), Dublin, Ireland", "expected": "IE" },
+    { "address": "The Croke Park Hotel, Jones' Road, Drumcondra, Dublin 3, Ireland, D03 E5Y8", "expected": "IE" },
+
+    { "address": "Zurich Airport, ZRH- Zurich Airport, Zurich; Arrival airport. Buffer time 45 minutes requested. Additional wait time authorized. Please provide complete flight schedule.", "expected": "CH", "trap": "No country name; operator notes inside the address. Needs the alias list (Zurich / ZRH)." },
+    { "address": "Hohestrasse 86, Zollikon, 8702 Switzerland, Zollikon, 8702", "expected": "CH" },
+
+    { "address": "As directed", "expected": "unresolved", "trap": "Common on hourly jobs; fall back to pickup + CDS city" },
+    { "address": "AS directed", "expected": "unresolved" },
+    { "address": "TbC", "expected": "unresolved" }
+  ]
+}

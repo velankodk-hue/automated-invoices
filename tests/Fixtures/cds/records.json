@@ -1,0 +1,187 @@
+{
+  "_about": "Real CDS records captured 2026-12-10 via the CDS MCP connector (get_hire + Hire report row). Personal data (passenger, booker and chauffeur names, phones, emails) is replaced with placeholders. Business data (clients, partners, addresses, prices) is real.",
+  "records": [
+    {
+      "_case": "Happy path: Danish airport drop-off, account client, all prices present. Expect: local Denmark (1008), amount 85.00.",
+      "client": { "client_code": "DCP", "client_name": "DCP Solutions GmbH" },
+      "hire": {
+        "hire_ref": "H1699", "booking_ref": "B1222", "is_quote": false, "hires_in_booking": 2,
+        "booking_type": "Airport Drop-off",
+        "pickup_at": "2026-11-26T13:30", "pickup_time_tbc": false, "pickup_time_zone": "Romance Standard Time",
+        "city": "Copenhagen",
+        "pickup_address": "Novonesis - Avedøre, 1 Jernholmen, Hvidovre, Denmark, 2650",
+        "dropoff_address": "Copenhagen Airport (CPH), 6 Lufthavnsboulevarden, Kastrup, Denmark, 2770",
+        "est_miles": 0,
+        "client_name": "DCP Solutions GmbH", "client_code": "DCP",
+        "booker": { "name": "Booker One", "email": "booker1@example.test", "phone": "+4500000001" },
+        "passenger_count": 1, "vvip": false, "luggage": "1 Case", "payment_method": "Account",
+        "vehicle_booked": { "type": "Business Sedan", "class": "SED", "sub_class": "BCS", "info": "EQS" },
+        "vehicle_allocated": { "reg": "XX00001", "type": "First Class Sedan", "class": "SED", "sub_class": "FIR" },
+        "hire_status": "Hire Complete", "is_confirmed": true, "confirmation_status": "Confirmed",
+        "chauffeur": { "name": "Chauffeur One", "phone": "+4500000101", "relationship": "subcontractor", "status": "Accepted" },
+        "passengers": [ { "name": "Passenger One", "vvip": false } ],
+        "partner": { "name": "Drives4You", "phone": "+4500000201", "status": "Not accepted yet" },
+        "created_at": "2026-11-16T21:43", "revised_at": "2026-11-26T12:36"
+      },
+      "report_row": {
+        "hireId": 7462250, "hireNo": "H1699", "partnerId": 18929, "chauffeurId": 184974, "clientId": 264212, "cityId": 294,
+        "hireTypeId": 6068, "vehicleTypeId": 11646, "bookingNo": "B1222", "pickupDate": "2026-11-26T00:00:00",
+        "invoiceID": null, "timeZoneCode": "Romance Standard Time",
+        "fixedCost": 67.0, "fixedRevenue": 85.0, "timeCost": 0.0, "timeRevenue": 0.0, "distanceCost": 0.0, "distanceRevenue": 0.0,
+        "waitingCost": 0.0, "waitingRevenue": 0.0, "ftdwRevenue": 85.0, "ftdwCost": 67.0,
+        "fullRevenue": 85.0, "fullCost": 67.0, "fullRevenueIncTax": 85.0,
+        "expenseRevenue": 0.0, "expenseCost": 0.0, "parkingCost": 0.0, "parkingRevenue": 0.0,
+        "gratuityCost": 0.0, "gratuityRevenue": 0.0, "discountValue": 0.0, "taxValue": 0.0,
+        "readyToInvoiceFlag": false, "paymentMethodId": 6312, "paxNo": 1,
+        "pickupDateTime": "2026-11-26T13:30:00", "createdDate": "2026-11-16T21:43:10.12",
+        "hireGuid": "b82bd981-f6f3-400d-b10b-58eb31c59b0a", "flightDetails": ""
+      }
+    },
+    {
+      "_case": "Hourly job with stops, one stop is 'TbC'. ALL PRICE FIELDS NULL. Expect: amount_invalid blocker; stops must not break country detection.",
+      "client": { "client_code": "MON", "client_name": "MONKFISH ApS" },
+      "hire": {
+        "hire_ref": "H1720", "booking_ref": "B1235", "is_quote": false, "hires_in_booking": 1,
+        "booking_type": "Hourly",
+        "pickup_at": "2026-11-30T11:00", "pickup_time_tbc": false, "pickup_time_zone": "Romance Standard Time",
+        "city": "Copenhagen",
+        "pickup_address": "Borgergade 11, Copenhagen Municipality, Denmark, 1123",
+        "dropoff_address": "Borgergade 11, Copenhagen Municipality, Denmark, 1123",
+        "duration_mins": 150, "waiting_mins": 4, "est_miles": 0,
+        "client_name": "MONKFISH ApS", "client_code": "MON",
+        "booker": { "name": "Booker Two", "email": "booker2@example.test", "phone": "+4500000002" },
+        "passenger_count": 6, "vvip": false, "luggage": "Hand luggage only", "payment_method": "Account",
+        "client_refs": { "hire_ref": "1653" },
+        "vehicle_booked": { "type": "Mercedes-Benz V-class" },
+        "hire_status": "Hire Complete", "is_confirmed": true, "confirmation_status": "Confirmed",
+        "chauffeur": { "name": "Chauffeur Two", "phone": "+4500000102", "relationship": "employee", "status": "Accepted" },
+        "passengers": [ { "name": "Passenger Two", "mobile": "+4500000302", "vvip": false } ],
+        "stops": [
+          { "stop_no": 0, "address": "Clarion Hotel Copenhagen Airport, Copenhagen Airport (CPH), 20 Ellehammersvej, Kastrup, Denmark, 2770", "stop_at": "2026-11-30T11:30", "stop_type": "Then to" },
+          { "stop_no": 1, "address": "Vilhelm Lauritzen Terminal, 1 Vilhelm Lauritzens Alle, Kastrup, Denmark, 2770", "stop_at": "2026-11-30T12:15", "stop_type": "Then to" },
+          { "stop_no": 2, "address": "TbC", "stop_at": "2026-11-30T13:00", "stop_type": "Then to" }
+        ],
+        "partner": { "name": "Power Taxa ApS", "phone": "+4500000202", "status": "Not accepted yet" },
+        "created_at": "2026-11-25T16:07", "revised_at": "2026-12-03T16:17"
+      },
+      "report_row": {
+        "hireId": 7488330, "hireNo": "H1720", "partnerId": 20065, "chauffeurId": 192344, "clientId": 260250, "cityId": 294,
+        "hireTypeId": 5806, "vehicleTypeId": 12248, "bookingNo": "B1235", "pickupDate": "2026-11-30T00:00:00",
+        "invoiceID": null, "timeZoneCode": "Romance Standard Time",
+        "fixedCost": null, "fixedRevenue": null, "timeCost": null, "timeRevenue": null, "distanceCost": null, "distanceRevenue": null,
+        "waitingCost": null, "waitingRevenue": null, "ftdwRevenue": null, "ftdwCost": null,
+        "fullRevenue": null, "fullCost": null, "fullRevenueIncTax": null,
+        "expenseRevenue": null, "expenseCost": null, "parkingCost": null, "parkingRevenue": null,
+        "gratuityCost": null, "gratuityRevenue": null, "discountValue": null, "taxValue": null,
+        "readyToInvoiceFlag": null, "paymentMethodId": 6312, "paxNo": 6,
+        "pickupDateTime": "2026-11-30T11:00:00", "createdDate": "2026-11-25T16:07:08.367",
+        "hireGuid": "b699df6d-8f99-48e6-9d13-f5cba03e78e3", "flightDetails": ""
+      }
+    },
+    {
+      "_case": "Foreign transfer (Finland), partner job, no chauffeur. Expect: international (1002), amount 135.00.",
+      "client": { "client_code": "ELI", "client_name": "Elite Car and Limo Service" },
+      "hire": {
+        "hire_ref": "H1723", "booking_ref": "B1237", "is_quote": false, "hires_in_booking": 4,
+        "booking_type": "Transfer",
+        "pickup_at": "2026-12-01T10:05", "pickup_time_tbc": false, "pickup_time_zone": "FLE Standard Time",
+        "city": "Helsinki",
+        "pickup_address": "Hotel Kämp, Pohjoisesplanadi 29, 00100 Helsinki, Finland",
+        "dropoff_address": "Keilaranta 13, 02150 Espoo, Finland",
+        "est_miles": 0,
+        "client_name": "Elite Car and Limo Service", "client_code": "ELI",
+        "booker": { "name": "Booker Three", "email": "booker3@example.test", "phone": "+1000000003" },
+        "vvip": false, "luggage": "1 Case", "payment_method": "Account",
+        "vehicle_booked": { "type": "Business Sedan", "class": "SED", "sub_class": "BCS" },
+        "hire_status": "Hire Complete", "is_confirmed": true, "confirmation_status": "Confirmed",
+        "passengers": [ { "name": "Passenger Three", "mobile": "+1000000303", "vvip": false } ],
+        "partner": { "name": "Point2Point Transfer LLC", "phone": "+9710000000", "status": "Not accepted yet" },
+        "created_at": "2026-11-29T13:25", "revised_at": "2026-11-29T13:27"
+      },
+      "report_row": {
+        "hireId": 7498054, "hireNo": "H1723", "partnerId": 18883, "chauffeurId": null, "clientId": 264667, "cityId": 325,
+        "hireTypeId": 5764, "vehicleTypeId": 11646, "bookingNo": "B1237", "pickupDate": "2026-12-01T00:00:00",
+        "invoiceID": null, "timeZoneCode": "FLE Standard Time",
+        "fixedCost": 125.0, "fixedRevenue": 135.0, "timeCost": 0.0, "timeRevenue": 0.0, "distanceCost": 0.0, "distanceRevenue": 0.0,
+        "waitingCost": 0.0, "waitingRevenue": 0.0, "ftdwRevenue": 135.0, "ftdwCost": 125.0,
+        "fullRevenue": 135.0, "fullCost": 125.0, "fullRevenueIncTax": 135.0,
+        "expenseRevenue": 0.0, "expenseCost": 0.0, "parkingCost": 0.0, "parkingRevenue": 0.0,
+        "gratuityCost": 0.0, "gratuityRevenue": 0.0, "discountValue": 0.0, "taxValue": 0.0,
+        "readyToInvoiceFlag": false, "paymentMethodId": 6312, "paxNo": null,
+        "pickupDateTime": "2026-12-01T10:05:00", "createdDate": "2026-11-29T13:25:23.107",
+        "hireGuid": "3489567a-3a63-4833-b7be-312edd06e3ac", "flightDetails": ""
+      }
+    },
+    {
+      "_case": "Foreign airport drop-off with flight number. Expect: international (1002), amount 145.00.",
+      "client": { "client_code": "ELI", "client_name": "Elite Car and Limo Service" },
+      "hire": {
+        "hire_ref": "H1725", "booking_ref": "B1237", "is_quote": false, "hires_in_booking": 4,
+        "booking_type": "Airport Drop-off",
+        "pickup_at": "2026-12-02T05:45", "pickup_time_tbc": false, "pickup_time_zone": "FLE Standard Time",
+        "city": "Helsinki",
+        "pickup_address": "Hotel Kämp, Pohjoisesplanadi 29, 00100 Helsinki, Finland",
+        "dropoff_address": "Helsinki Airport (HEL), Lentoasemantie, Vantaa, Finland, 01530",
+        "est_miles": 0, "flight_no": "AY1411",
+        "client_name": "Elite Car and Limo Service", "client_code": "ELI",
+        "booker": { "name": "Booker Three", "email": "booker3@example.test", "phone": "+1000000003" },
+        "passenger_count": 1, "vvip": false, "luggage": "1 Case", "payment_method": "Account",
+        "vehicle_booked": { "type": "Business Sedan", "class": "SED", "sub_class": "BCS" },
+        "hire_status": "Hire Complete", "is_confirmed": true, "confirmation_status": "Confirmed",
+        "passengers": [ { "name": "Passenger Three", "mobile": "+1000000303", "vvip": false } ],
+        "partner": { "name": "Point2Point Transfer LLC", "phone": "+9710000000", "status": "Not accepted yet" },
+        "created_at": "2026-11-29T13:28", "revised_at": "2026-11-29T13:29"
+      },
+      "report_row": {
+        "hireId": 7498060, "hireNo": "H1725", "partnerId": 18883, "chauffeurId": null, "clientId": 264667, "cityId": 325,
+        "hireTypeId": 6068, "vehicleTypeId": 11646, "bookingNo": "B1237", "pickupDate": "2026-12-02T00:00:00",
+        "invoiceID": null, "timeZoneCode": "FLE Standard Time",
+        "fixedCost": 125.0, "fixedRevenue": 145.0, "timeCost": 0.0, "timeRevenue": 0.0, "distanceCost": 0.0, "distanceRevenue": 0.0,
+        "waitingCost": 0.0, "waitingRevenue": 0.0, "ftdwRevenue": 145.0, "ftdwCost": 125.0,
+        "fullRevenue": 145.0, "fullCost": 125.0, "fullRevenueIncTax": 145.0,
+        "expenseRevenue": 0.0, "expenseCost": 0.0, "parkingCost": 0.0, "parkingRevenue": 0.0,
+        "gratuityCost": 0.0, "gratuityRevenue": 0.0, "discountValue": 0.0, "taxValue": 0.0,
+        "readyToInvoiceFlag": false, "paymentMethodId": 6312, "paxNo": 1,
+        "pickupDateTime": "2026-12-02T05:45:00", "createdDate": "2026-11-29T13:28:34.01",
+        "hireGuid": "d0eed5df-c63c-4f3b-8536-619d3f271ce0", "flightDetails": "AY1411"
+      }
+    },
+    {
+      "_case": "NOT importable: pickup date has passed but status is 'Not Started'. Revenue includes 300.00 expenses (time 600 + expense 300 = 900). Expect: rejected (status) if submitted; when completed, amount 900.00. Stop address 'AS directed'.",
+      "client": { "client_code": "DLUX", "client_name": "Drive Luxury" },
+      "hire": {
+        "hire_ref": "H1727", "booking_ref": "B1239", "is_quote": false, "hires_in_booking": 1,
+        "booking_type": "Hourly",
+        "pickup_at": "2026-12-07T10:00", "pickup_time_tbc": false, "pickup_time_zone": "Romance Standard Time",
+        "city": "Copenhagen",
+        "pickup_address": "Copenhagen Airport (CPH), 6 Lufthavnsboulevarden, Kastrup, Denmark, 2770",
+        "dropoff_address": "Copenhagen Airport (CPH), 6 Lufthavnsboulevarden, Kastrup, Denmark, 2770",
+        "duration_mins": 540, "est_miles": 0,
+        "flight_no": "TK1783 Istanbul Airport - 07 December 2026 08:20 - Copenhagen Airport Terminal:2 07 December 2026 09:40",
+        "client_name": "Drive Luxury", "client_code": "DLUX",
+        "booker": { "name": "Booker Four", "email": "booker4@example.test", "phone": "+4100000004" },
+        "passenger_count": 4, "vvip": false, "luggage": "Case per passenger", "payment_method": "Account",
+        "client_refs": { "hire_ref": "DL16691 (6+3 hours)" },
+        "vehicle_booked": { "type": "First Class Van", "class": "VAN", "sub_class": "FIR", "info": "6 hrs disposal I Return to CPH Airport by 16:00" },
+        "hire_status": "Not Started", "is_confirmed": false, "confirmation_status": "None",
+        "passengers": [ { "name": "Passenger Four", "vvip": false } ],
+        "stops": [ { "stop_no": 0, "address": "AS directed", "stop_at": "2026-12-07T10:00", "stop_type": "Then to" } ],
+        "partner": { "name": "N4 Group ApS", "phone": "+4500000204", "status": "Not accepted yet" },
+        "created_at": "2026-12-05T09:50", "revised_at": "2026-12-07T21:18"
+      },
+      "report_row": {
+        "hireId": 7515399, "hireNo": "H1727", "partnerId": 19356, "chauffeurId": null, "clientId": 258318, "cityId": 294,
+        "hireTypeId": 5806, "vehicleTypeId": 11651, "bookingNo": "B1239", "pickupDate": "2026-12-07T00:00:00",
+        "invoiceID": null, "timeZoneCode": "Romance Standard Time",
+        "fixedCost": 0.0, "fixedRevenue": 0.0, "timeCost": 480.0, "timeRevenue": 600.0, "distanceCost": 0.0, "distanceRevenue": 0.0,
+        "waitingCost": 0.0, "waitingRevenue": 0.0, "ftdwRevenue": 600.0, "ftdwCost": 480.0,
+        "fullRevenue": 900.0, "fullCost": 720.0, "fullRevenueIncTax": 900.0,
+        "expenseRevenue": 300.0, "expenseCost": 240.0, "parkingCost": 0.0, "parkingRevenue": 0.0,
+        "gratuityCost": 0.0, "gratuityRevenue": 0.0, "discountValue": 0.0, "taxValue": 0.0,
+        "readyToInvoiceFlag": false, "paymentMethodId": 6312, "paxNo": 4,
+        "pickupDateTime": "2026-12-07T10:00:00", "createdDate": "2026-12-05T09:50:14.587",
+        "hireGuid": "d4e28b98-4169-41ec-905c-f6b0324e4e11", "flightDetails": "TK1783"
+      }
+    }
+  ]
+}

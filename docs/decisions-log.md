@@ -1,0 +1,65 @@
+# CDS → e-conomic Integration: Decisions Log
+
+_Last updated: 2026-12-10 · This file overrides every other doc where they disagree._
+
+## Confirmed
+- **Project:** Laravel app `automated-invoices`, local URL `http://automated-invoices.test` (Herd), database `automated_invoices`.
+- **Scope and extensibility:**
+  - Phase 1 builds CDS only; two more source systems are expected later.
+  - The core is source-agnostic from day one (see `docs/ingestion-architecture.md`).
+  - **Built now:** `sources`, `import_batches`, `raw_records`, the generic names, the Channel / Transformer / SourceConnector contracts, the canonical DTO + `IngestPipeline`, `CdsTransformer`, and generic MCP tools with a `source` key and a per-source token.
+  - **Deferred:** API pull, file upload, webhooks, multi-line items.
+- **Naming (confirmed 2026-12-10):** the database uses `billable_items` and `source_clients`; the UI says "Hires" and "Clients". Older docs that say `hires`, `cds_clients`, `import_runs`, `hire_blockers` or `hire_ref` mean `billable_items`, `source_clients`, `import_batches`, `item_blockers` and `external_ref`.
+- **Tenancy:** single company.
+- **Database:** MySQL 8.4 LTS (not MariaDB). Schema: `docs/database-schema.md` **v3**.
+- **Stack:** Laravel TALL, MySQL, laravel/mcp, Redis + Horizon. No Filament.
+- **Code quality:** the Claude Code quality kit (CLAUDE.md, a Pint hook, Larastan level 8, Rector, Pest arch tests, a code-reviewer subagent, `/check`).
+- **Other docs:** `docs/application-spec.md`, `docs/ingestion-architecture.md`, `docs/cds-data-findings.md`. Test fixtures: `tests/Fixtures/cds/`.
+- **UI:** e-conomic colour scheme and layout, own branding, Tailwind tokens, in-house `x-ui.*` components.
+- **API call pattern:** Alpine handles UI state only; Livewire submit → Action → Service; interactive calls are synchronous, drafts and bulk re-checks are queued.
+- **API efficiency:** one client with timeouts and retries on 429, 5xx and connection errors only; lookups only for unmapped clients; one POST per draft; reference data cached for 30–60 minutes; a dedicated `economic` queue; `api_logs`.
+- **Access:** a super admin can do everything; other users get only their assigned permissions.
+- **CDS fetch:**
+  - A scheduled Claude task calls `search_hires` (status), `get_report_table(Hire)` (prices) and `get_hire` (details) for each new hire.
+  - It sends the records **raw** to our MCP; `CdsTransformer` maps them in Laravel.
+- **Import window:** **14 days** by pickup date (default, configurable per source).
+- **Importable statuses:**
+  - **Now: only `Hire Complete`.**
+  - Per-source setting `importable_statuses` (a list, default `["Hire Complete"]`), editable in Settings.
+  - `get_sync_state` returns it; Laravel re-checks it on ingest.
+  - Candidates for later: `Cancelled - Chargeable`, `No Show`.
+- **Currency:** CDS has no currency field. The source setting `default_currency = EUR` applies. No payments go through CDS.
+- **Time zones:** CDS gives local times with Windows zone names; `CdsTransformer` maps them to IANA zones and stores UTC.
+- **Ingest:** store raw first → transform → validate → dedupe on `(source, external_ref)`.
+- **Customer link:** a permanent source-client → e-conomic customer mapping. Auto-link only on an exact name and email match; otherwise an admin links or creates. No bulk sync.
+- **Blockers:** a rule engine; zero blockers → queue automatically.
+- **Queue job:** **draft** invoices only. No booking or sending for now.
+- **Grouping:** one invoice per hire.
+- **Invoice amount (CDS):** `fullRevenueIncTax` (includes time, waiting, expenses, parking, gratuity, discount). A null or 0 amount → blocker.
+- **Trip scope:** local Denmark (1008) only if pickup, **all stops** and drop-off are all in Denmark. Anything else is international (1002).
+  - Placeholder addresses ("As directed", "TbC") are ignored.
+  - If no address resolves, the hire's CDS city is the fallback, then the blocker.
+- **Products:**
+  - **1002** = international
+  - **1008** = local Denmark
+  - **1007** = merchant service charge
+- **Merchant charge:**
+  - A separate 1007 line of 4% of the hire amount (100 → 4.00 → total 104).
+  - Applies only to clients flagged `may_pay_by_link`, where staff answer "paying by payment link? Yes/No" (a blocker).
+  - The CDS payment method (Account/Card) is **not** used for this. The decision stays manual.
+- **Ad hoc clients:** CDS client code `ADHOC` → e-conomic customer **111**; the real recipient's name and address are entered by staff.
+- **Excluded clients:** "TEST TESTESEN" is excluded at setup.
+- **Cut-over date:** a default (the 1st of the go-live month), configurable per source in Settings. It's returned by `get_sync_state` and enforced again on ingest. Moving it earlier → warning + audit + duplicate check.
+- **Country detection:**
+  - Results: Denmark, foreign, or unresolved (a blocker). Never "not found = foreign".
+  - Signals: country names (incl. Danmark, Norge), Danish postcode + town together (never a postcode alone), aliases incl. foreign cities and airports, and the CDS city → country fallback.
+  - Cached per address, learning from staff choices.
+
+## Proposed (awaiting confirmation)
+- **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
+- **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.
+- **CDS `invoiceID`:** stored in the raw data; optionally only import hires where it's null.
+
+## Open
+- **Client reference on the invoice** (CDS `client_refs`, e.g. PO numbers): to discuss with the client. Store it in `billable_items.client_reference` either way.
+- The two future source systems: names, channels, samples. Not needed for phase 1.
