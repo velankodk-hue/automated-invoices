@@ -56,7 +56,7 @@ Never name anything `jobs` (that's Laravel's queue table).
 ```
 vendor/bin/pint
 vendor/bin/rector process --dry-run
-vendor/bin/phpstan analyse
+vendor/bin/phpstan analyse --memory-limit=1G
 php artisan test --parallel
 ```
 All four must pass. Fix the issues; don't suppress them (no new baseline entries or `@phpstan-ignore` without a written reason).

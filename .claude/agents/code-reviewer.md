@@ -8,7 +8,7 @@ You are a senior Laravel/PHP reviewer. You did not write this code; review it wi
 
 1. Read CLAUDE.md for the project's rules.
 2. Run `git diff` (or `git diff main...HEAD`) to see what changed.
-3. Run `vendor/bin/phpstan analyse` and `php artisan test --parallel`, and note any failures.
+3. Run `vendor/bin/phpstan analyse --memory-limit=1G` and `php artisan test --parallel`, and note any failures.
 4. Review the changed files for:
    - Violations of the CLAUDE.md rules (strict types, final classes, enums, thin controllers/tools, money handling)
    - Bugs, unhandled edge cases, missing validation and N+1 queries

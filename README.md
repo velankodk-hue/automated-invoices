@@ -42,7 +42,7 @@ Each of these must pass before work counts as done. CI (`.github/workflows/ci.ym
 ```bash
 vendor/bin/pint
 vendor/bin/rector process --dry-run
-vendor/bin/phpstan analyse
+vendor/bin/phpstan analyse --memory-limit=1G
 php artisan test --parallel
 ```
 
