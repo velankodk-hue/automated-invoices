@@ -31,6 +31,8 @@ It checks each hire against a set of blocker rules and creates draft invoices in
 4. Herd serves the app at http://automated-invoices.test (the project lives in `~/Herd/automated-invoices`).
 5. Run the queue workers with `php artisan horizon`. The dashboard is at `/horizon`, and only the local environment can open it for now.
 
+> **No Redis on macOS 13:** Redis won't run there, so in your local `.env` only, set `SESSION_DRIVER=database`, `CACHE_STORE=database` and `QUEUE_CONNECTION=database`. The tables come from the default migrations. Instead of Horizon, run `php artisan queue:work --queue=economic,default`. `.env.example`, CI and production stay on Redis.
+
 Leave the e-conomic tokens in `.env` empty unless you are working on the e-conomic client. Never commit them.
 
 ## Quality gate
