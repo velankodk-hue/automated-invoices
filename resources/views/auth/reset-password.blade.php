@@ -1,19 +1,20 @@
-<x-layouts.guest :title="__('Reset password')">
-  <form method="POST" action="{{ route('password.update') }}" class="space-y-4">
-    @csrf
-    <input type="hidden" name="token" value="{{ $request->route('token') }}">
-    <label class="block text-sm">
-      {{ __('Email') }}
-      <input type="email" name="email" value="{{ old('email', $request->string('email')) }}" required autocomplete="username" class="mt-1 block w-full rounded border border-gray-300 px-2 py-1">
-    </label>
-    <label class="block text-sm">
-      {{ __('Password') }}
-      <input type="password" name="password" required autocomplete="new-password" class="mt-1 block w-full rounded border border-gray-300 px-2 py-1">
-    </label>
-    <label class="block text-sm">
-      {{ __('Confirm password') }}
-      <input type="password" name="password_confirmation" required autocomplete="new-password" class="mt-1 block w-full rounded border border-gray-300 px-2 py-1">
-    </label>
-    <button type="submit" class="rounded bg-gray-900 px-3 py-1 text-white">{{ __('Reset password') }}</button>
-  </form>
-</x-layouts.guest>
+<x-layouts::guest :title="__('Reset password')">
+    <form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-4">
+        @csrf
+        <input type="hidden" name="token" value="{{ $request->route('token') }}">
+
+        <x-ui.field :label="__('Email')" for="email">
+            <x-ui.input id="email" type="email" name="email" :value="old('email', $request->string('email'))" required autocomplete="username" :invalid="$errors->has('email')" />
+        </x-ui.field>
+
+        <x-ui.field :label="__('New password')" for="password">
+            <x-ui.input id="password" type="password" name="password" required autocomplete="new-password" :invalid="$errors->has('password')" />
+        </x-ui.field>
+
+        <x-ui.field :label="__('Confirm password')" for="password_confirmation">
+            <x-ui.input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" />
+        </x-ui.field>
+
+        <x-ui.button type="submit" class="w-full">{{ __('Reset password') }}</x-ui.button>
+    </form>
+</x-layouts::guest>

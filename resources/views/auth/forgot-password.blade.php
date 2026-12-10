@@ -1,13 +1,11 @@
-<x-layouts.guest :title="__('Forgot password')">
-  <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
-    @csrf
-    <label class="block text-sm">
-      {{ __('Email') }}
-      <input type="email" name="email" value="{{ old('email') }}" required autofocus class="mt-1 block w-full rounded border border-gray-300 px-2 py-1">
-    </label>
-    <div class="flex items-center justify-between">
-      <a href="{{ route('login') }}" class="text-sm underline">{{ __('Back to log in') }}</a>
-      <button type="submit" class="rounded bg-gray-900 px-3 py-1 text-white">{{ __('Email password reset link') }}</button>
-    </div>
-  </form>
-</x-layouts.guest>
+<x-layouts::guest :title="__('Forgot password')" :subtitle="__('We will email you a link to choose a new password.')">
+    <form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-4">
+        @csrf
+        <x-ui.field :label="__('Email')" for="email">
+            <x-ui.input id="email" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" :invalid="$errors->has('email')" />
+        </x-ui.field>
+
+        <x-ui.button type="submit" class="w-full">{{ __('Email password reset link') }}</x-ui.button>
+        <a href="{{ route('login') }}" class="text-center text-sm font-medium">{{ __('Back to log in') }}</a>
+    </form>
+</x-layouts::guest>

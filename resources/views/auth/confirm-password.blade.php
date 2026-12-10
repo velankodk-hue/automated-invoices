@@ -1,10 +1,10 @@
-<x-layouts.guest :title="__('Confirm password')">
-  <form method="POST" action="{{ route('password.confirm.store') }}" class="space-y-4">
-    @csrf
-    <label class="block text-sm">
-      {{ __('Password') }}
-      <input type="password" name="password" required autofocus autocomplete="current-password" class="mt-1 block w-full rounded border border-gray-300 px-2 py-1">
-    </label>
-    <button type="submit" class="rounded bg-gray-900 px-3 py-1 text-white">{{ __('Confirm') }}</button>
-  </form>
-</x-layouts.guest>
+<x-layouts::guest :title="__('Confirm password')" :subtitle="__('Please confirm your password before continuing.')">
+    <form method="POST" action="{{ route('password.confirm.store') }}" class="flex flex-col gap-4">
+        @csrf
+        <x-ui.field :label="__('Password')" for="password">
+            <x-ui.input id="password" type="password" name="password" required autofocus autocomplete="current-password" :invalid="$errors->has('password')" />
+        </x-ui.field>
+
+        <x-ui.button type="submit" class="w-full">{{ __('Confirm') }}</x-ui.button>
+    </form>
+</x-layouts::guest>
