@@ -197,11 +197,11 @@ Alerting: no finished import for 26 hours → red banner on the dashboard + emai
 
 ## 3. Screens
 
-Layout everywhere:
-- A **navy top bar**: app name, main sections, search, language toggle EN/DA, user menu.
-- A **light left sidebar** with the sub-pages of the current section.
-- Each page: large light title → tabs with a blue underline → toolbar (primary blue button, "More" dropdown, filters, icon buttons, right-aligned search with a ⌘F hint).
-- Tables: checkbox column, hairline rows, hover state, count in the footer, scroll inside their container.
+Layout everywhere follows `docs/design/design-direction.md` ("Fjord"):
+- A **dark sidebar** with the main sections, count badges, Settings, the language toggle EN/DA and the user block.
+- Each page: Space Grotesk title and description with actions (search ⌘K, primary teal button) → status filter pills with counts → optional blocker summary cards → content.
+- Sub-sections use tabs with the accent underline.
+- Tables: checkbox column, hairline rows, hover state, tabular amounts, a footnote, scroll inside their container.
 - Amounts in Danish format (`1.234,56`); dates `dd.mm.yy`.
 - Detail views open in the **bottom sheet**.
 

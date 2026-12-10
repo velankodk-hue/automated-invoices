@@ -98,23 +98,19 @@ had to make that isn't covered by the docs.
 PHASE 1: DESIGN SYSTEM AND LAYOUT SHELL.
 
 Read first: CLAUDE.md, docs/decisions-log.md (UI section), docs/application-spec.md §3
-(Screens, especially the shared layout rules), and look at every image in docs/design/.
+(Screens) and docs/design/design-direction.md (the approved look, "Fjord"). The
+e-conomic screenshots in docs/design/ are background only: do NOT copy their look.
 
-Goal: a reusable Blade component library and app layout that match e-conomic's colour
-scheme and layout, so every later screen is assembled from these parts only.
-Match the structure and colours, NOT the brand: no e-conomic logo, icons, fonts or copied
-code. App name: "Automated Invoices" (configurable in config/app.php).
+Goal: a reusable Blade component library and app layout in the approved "Fjord" design,
+so every later screen is assembled from these parts only.
+App name: "Automated Invoices" (configurable in config/app.php).
 
 1. Design tokens
-   - Sample the real colours from the screenshots and define them as Tailwind theme tokens
-     (Tailwind v4 @theme in resources/css/app.css). At minimum:
-     topbar (navy), topbar-active (lighter pill), sidebar (pale grey-blue),
-     sidebar-active, surface, surface-muted, border (hairline), text, text-muted,
-     primary (blue), primary-hover, focus ring, success-bg + success-text (mint "Open"
-     pill), warning-bg/text, danger-bg/text, info-bg/text, neutral-bg/text,
-     accent (orange settings button).
-   - Font: a free font similar in feel (e.g. Inter via Bunny Fonts), with a system fallback.
-   - Spacing, radius and shadow tokens for cards, modals and the bottom sheet.
+   - Define exactly the tokens in docs/design/design-direction.md as Tailwind theme
+     tokens (Tailwind v4 @theme in resources/css/app.css).
+   - Fonts: Inter (body) and Space Grotesk (headings, large numbers) via Bunny Fonts,
+     with system fallbacks.
+   - Spacing, radius and shadow tokens as listed there.
    - Views must use tokens only. No hard-coded hex values in Blade.
 
 2. Components (anonymous Blade components in resources/views/components/ui/, with
@@ -130,7 +126,12 @@ code. App name: "Automated Invoices" (configurable in config/app.php).
      select-all, hairline row separators, row hover, sticky header, body scrolls inside
      its container (no pagination UI), footer with row count ("Rows: 45" / "Poster: 45"),
      empty state, loading skeleton
-   - status-pill: success / neutral / warning / danger / info
+   - status-pill: done (teal) / attention (amber) / danger (red) / queued (blue) / neutral
+   - scope-chip: DK / Intl / ? (small, bold)
+   - filter-pill: rounded status filter with a count; the selected one is ink-filled
+   - blocker-card: label, big number, action hint (e.g. "Link 1 client → unblocks 2")
+   - blocker-banner: amber panel with icon, title, explanation and action buttons
+   - route: ordered stops with a dot line and a country chip per stop
    - badge: numeric count (red for blockers)
    - tabs: blue underline on the active tab, optional count per tab, works with a
      Livewire property (?tab= in the URL)
@@ -151,14 +152,17 @@ code. App name: "Automated Invoices" (configurable in config/app.php).
    Put the formatting logic in app/Support/Format.php (unit-tested), not in Blade.
    Icons: Heroicons via blade-ui-kit/blade-heroicons.
 
-3. Layout (resources/views/layouts/app.blade.php)
-   - Top bar (navy): app name on the left; main navigation: Dashboard, Hires, Invoices,
-     Customers, Imports, Settings (active item as a lighter pill); right side: search
-     icon, language toggle EN/DA, user menu (profile, log out).
-   - Left sidebar (pale): sub-navigation for the current section, collapsible groups,
-     active item highlighted. Each section declares its sidebar items in one config or
-     menu class, not hard-coded in the layout.
-   - Content area with page-header, then tabs, then toolbar, then content.
+3. Layout (resources/views/layouts/app.blade.php), as in docs/design/design-direction.md
+   - Dark sidebar (232px, ink token): app mark + name at the top; main navigation:
+     Dashboard, Hires (with an amber count badge of items needing attention), Invoices,
+     Clients, Payment links, Imports; at the bottom: Settings, language toggle EN/DA,
+     and the user block (name, role, menu with profile and log out). The navigation is
+     declared in one menu class, not hard-coded in the layout.
+   - Content area on the light ground: page-header (Space Grotesk title, one-line
+     description, actions on the right incl. search with a ⌘K hint), then status filter
+     pills with counts, then an optional row of blocker summary cards, then content.
+   - Sub-sections (e.g. inside Settings) use tabs with the accent underline, not a
+     second sidebar.
    - Placeholder pages for each top-level section using the components, with a
      "Coming soon" empty state, so navigation works end to end.
    - Responsive down to 1280px wide (desktop internal tool). Below that, collapse the
@@ -194,9 +198,9 @@ Tests:
 - Blade component render tests for button, status-pill, field (blocking state) and money.
 
 Acceptance criteria:
-- The gallery shows every component; the layout matches the screenshots' structure and
-  colours closely (top bar, sidebar, page title, tabs, toolbar, table, mint status pill,
-  bottom sheet).
+- The gallery shows every component; the layout and colours match the approved design
+  (docs/design/design-direction.md and its two reference screens: the Hires list and the
+  H1723 detail sheet).
 - No hex colours in Blade; all colours come from tokens.
 - Login and profile pages use our components; no Flux or other UI kit remains.
 - EN/DA toggle works and persists per user.

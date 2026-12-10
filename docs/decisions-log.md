@@ -15,7 +15,7 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
 - **Stack:** Laravel TALL, MySQL, laravel/mcp, Redis + Horizon. No Filament.
 - **Code quality:** the Claude Code quality kit (CLAUDE.md, a Pint hook, Larastan level 8, Rector, Pest arch tests, a code-reviewer subagent, `/check`).
 - **Other docs:** `docs/application-spec.md`, `docs/ingestion-architecture.md`, `docs/cds-data-findings.md`. Test fixtures: `tests/Fixtures/cds/`.
-- **UI:** e-conomic colour scheme and layout, own branding, Tailwind tokens, in-house `x-ui.*` components.
+- **UI (changed 2026-12-10):** our own "Fjord" design, NOT an e-conomic look-alike. Spec and tokens: `docs/design/design-direction.md`; reference canvas: https://claude.ai/artifact/QX1MrCKAjbhMzmyrprb8kS. Dark teal-black sidebar, light work surface, one teal accent; amber = needs attention. Tailwind tokens, in-house `x-ui.*` components.
 - **API call pattern:** Alpine handles UI state only; Livewire submit → Action → Service; interactive calls are synchronous, drafts and bulk re-checks are queued.
 - **API efficiency:** one client with timeouts and retries on 429, 5xx and connection errors only; lookups only for unmapped clients; one POST per draft; reference data cached for 30–60 minutes; a dedicated `economic` queue; `api_logs`.
 - **Access:** a super admin can do everything; other users get only their assigned permissions.
@@ -54,6 +54,18 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
   - Results: Denmark, foreign, or unresolved (a blocker). Never "not found = foreign".
   - Signals: country names (incl. Danmark, Norge), Danish postcode + town together (never a postcode alone), aliases incl. foreign cities and airports, and the CDS city → country fallback.
   - Cached per address, learning from staff choices.
+
+## Phase 0 outcomes (2026-12-10)
+- **Versions:** Laravel 13, Livewire 4, PHP 8.4. Local dev: MySQL 8.2 (macOS 13 can't run 8.4); CI and production: MySQL 8.4. Node 22.
+- **Auth:** Fortify with plain views (phase 1 restyles). Registration off: admins create users. Profile and password updates come back with the Account screen.
+- **Tests** run on MySQL (`automated_invoices_testing`); `ci.yml` replaces `tests.yml`.
+- **e-conomic config:** `ECONOMIC_AGREEMENT_GRANT_TOKEN` is an optional env fallback for local dev only; the real token lives encrypted in `economic_agreements`.
+- **Arch rules:** `App\Actions\Fortify` is exempt from the `handle()` rule (Fortify's interfaces).
+- **All date columns are `datetime(6)`,** framework tables included. **For phase 3:** decide whether Eloquent saves microseconds (model `$dateFormat = 'Y-m-d H:i:s.u'`). Recommended for `raw_records`, `item_blockers` and `api_logs`, where ordering within a second matters.
+- **For phase 5:** Sanctum MCP tokens must get an expiry and rotation policy.
+- **Local Redis:** Redis can't run on the dev Mac (macOS 13). The local `.env` uses database drivers for session, cache and queue, plus `php artisan queue:work` instead of Horizon. `.env.example`, CI and production use Redis.
+- **Git and CI:** default branch `main`, GitHub repo `velankodk-hue/automated-invoices` (private). CI runs green on MySQL 8.4 + Redis. Dependabot keeps the GitHub Actions versions updated.
+- **Phase 0 completed 2026-12-10.**
 
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
