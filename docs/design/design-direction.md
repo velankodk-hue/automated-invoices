@@ -41,6 +41,8 @@ The exact markup of both screens is in `docs/design/reference/` (`hires-list.dc.
 | `neutral-bg` / `neutral-text` | `#EEF0F4` / `#344054` | Intl chip, neutral pills |
 | `scrim` | `#3A474D` | Behind the bottom sheet |
 
+**Added in phase 1 (approved 2026-12-10):** `danger-bg` `#FEF3F2` (failed pills, danger alerts and toasts), `attention-icon` `#B54708` (blocker-banner icon, as in the reference) and `ink-avatar` `#2C4A50` (user avatar, as in the reference). Info alerts reuse the `queued` tokens. Tokens live in `resources/css/app.css`; Tailwind's default palette is switched off.
+
 **Type:** Inter 400/500/600 (body 14px, small 12–13px); Space Grotesk 500/600 for page titles (28px), the sheet title (26px), card numbers (24px) and section headings. Table headers: 12px, uppercase, 0.04em letter-spacing, `text-muted`.
 
 **Radius:** 6px chips and pills, 8px buttons and inputs, 12px cards and tables, 16px top corners of the bottom sheet, 17px filter pills.

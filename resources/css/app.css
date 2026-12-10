@@ -1,8 +1,124 @@
 @import 'tailwindcss';
 
 @source '../views';
+@source '../../app';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/*
+ * "Fjord" design tokens: docs/design/design-direction.md is the source of truth.
+ * Tailwind's default palette is switched off so views can only use these colours.
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-*: initial;
+
+    --color-white: #ffffff;
+    --color-transparent: transparent;
+    --color-current: currentColor;
+
+    /* Sidebar */
+    --color-ink: #0c1f24;
+    --color-ink-raised: #17363c;
+    --color-ink-line: #1e3b41;
+    --color-ink-text: #c9d6d8;
+    --color-ink-text-muted: #8fa5a9;
+    --color-ink-avatar: #2c4a50;
+
+    /* Surfaces */
+    --color-ground: #f4f5f7;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f9fafb;
+    --color-row-hover: #f6faf9;
+    --color-border: #eaecf0;
+    --color-border-strong: #d0d5dd;
+    --color-scrim: #3a474d;
+
+    /* Text */
+    --color-text: #101828;
+    --color-text-secondary: #344054;
+    --color-text-muted: #5b6474;
+
+    /* Accent */
+    --color-accent: #0f766e;
+    --color-accent-hover: #115e59;
+
+    /* Meaning */
+    --color-done-bg: #e6f4f1;
+    --color-done-text: #0b5e57;
+    --color-attention-bg: #fef0c7;
+    --color-attention-text: #93370d;
+    --color-attention-panel: #fffaeb;
+    --color-attention-border: #fedf89;
+    --color-attention-title: #7a2e0e;
+    --color-attention-icon: #b54708;
+    --color-attention-badge: #f59e0b;
+    --color-attention-badge-text: #1f1300;
+    --color-danger: #b42318;
+    --color-danger-border: #f04438;
+    --color-danger-bg: #fef3f2;
+    --color-queued-bg: #e8eefb;
+    --color-queued-text: #2547a0;
+    --color-neutral-bg: #eef0f4;
+    --color-neutral-text: #344054;
+
+    /* Type */
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    --text-xs: 12px;
+    --text-xs--line-height: 16px;
+    --text-sm: 13px;
+    --text-sm--line-height: 18px;
+    --text-base: 14px;
+    --text-base--line-height: 20px;
+    --text-md: 15px;
+    --text-md--line-height: 22px;
+    --text-lg: 16px;
+    --text-lg--line-height: 24px;
+    --text-xl: 18px;
+    --text-xl--line-height: 26px;
+    --text-2xl: 24px;
+    --text-2xl--line-height: 30px;
+    --text-sheet-title: 26px;
+    --text-sheet-title--line-height: 32px;
+    --text-page-title: 28px;
+    --text-page-title--line-height: 34px;
+
+    --tracking-label: 0.04em;
+    --tracking-title: -0.01em;
+
+    /* Radius */
+    --radius-chip: 6px;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-sheet: 16px;
+    --radius-pill: 17px;
+
+    /* Sizes */
+    --spacing-control: 40px;
+    --spacing-control-sm: 32px;
+    --spacing-pill: 34px;
+    --spacing-sidebar: 232px;
+    --spacing-content-y: 28px;
+    --spacing-content-x: 36px;
+
+    /* Shadow: only the bottom sheet has one. */
+    --shadow-sheet: 0 -12px 40px rgb(12 31 36 / 0.25);
+}
+
+@layer base {
+    html {
+        @apply bg-ground font-sans text-base text-text antialiased;
+    }
+
+    a {
+        @apply text-accent hover:text-accent-hover;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-accent;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
 }

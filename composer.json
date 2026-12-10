@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "blade-ui-kit/blade-heroicons": "^2.7",
         "brick/money": "^0.15.2",
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",
@@ -74,7 +75,7 @@
             "@test"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "test": [
             "@php artisan config:clear --ansi",
