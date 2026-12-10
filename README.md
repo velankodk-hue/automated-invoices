@@ -8,7 +8,7 @@ It checks each hire against a set of blocker rules and creates draft invoices in
 - PHP 8.4 (extensions: `pdo_mysql`, `redis`, `intl`, `bcmath`)
 - MySQL 8.4 LTS (**not MariaDB**)
 - Redis (cache, sessions and queues, run by Horizon)
-- Node 20+
+- Node 22+
 
 > **Local MySQL on older macOS:** macOS 13 can't run MySQL 8.4, so local development there uses MySQL 8.2 in DBngin. CI and production run 8.4. Don't rely on anything that behaves differently between 8.2 and 8.4: for example, foreign keys must reference a primary or unique key, and `mysql_native_password` is off by default in 8.4.
 
