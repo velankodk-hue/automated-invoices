@@ -17,7 +17,7 @@ Terminology: the database says `billable_items` / `source_clients`; the UI says 
 Never name anything `jobs` (that's Laravel's queue table).
 
 ## Stack
-- PHP 8.3+ and Laravel 13, MySQL 8.4 LTS (InnoDB, utf8mb4; not MariaDB)
+- PHP 8.4+ and Laravel 13, MySQL 8.4 LTS (InnoDB, utf8mb4; not MariaDB)
 - Database rules: datetime(6) in UTC; money as bigint minor units; json columns; CHECK constraints added with DB::statement; "one active row" uniqueness uses a stored generated column + unique index (MySQL has no partial indexes). Compute payload hashes in PHP, never from stored JSON.
 - Livewire 4 + Alpine + Tailwind. No Filament: every screen uses the in-house Blade components in `resources/views/components/ui`.
 - The UI matches e-conomic's colour scheme and layout (not its logo, icons or fonts). All colours come from Tailwind theme tokens, never hard-coded hex values in views.
