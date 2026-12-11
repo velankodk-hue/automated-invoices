@@ -13,11 +13,11 @@ use Spatie\LaravelSettings\Settings;
  */
 final class InvoicingSettings extends Settings
 {
-    public ?int $default_layout_number;
+    public ?int $default_layout_number = null;
 
-    public ?int $default_payment_terms_number;
+    public ?int $default_payment_terms_number = null;
 
-    public ?int $default_vat_zone_number;
+    public ?int $default_vat_zone_number = null;
 
     /** e-conomic product numbers are strings. */
     public string $product_international;

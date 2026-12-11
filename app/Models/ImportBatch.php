@@ -46,6 +46,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $finished_at
  */
 #[Fillable(['source_id', 'channel', 'client_run_id', 'status', 'window_start', 'window_end', 'batch_count', 'batches_received', 'declared_row_count', 'declared_total_minor', 'received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'rejected_count', 'file_path', 'original_filename', 'file_checksum', 'is_dry_run', 'created_by', 'started_at', 'finished_at'])]
+#[\Illuminate\Database\Eloquent\Attributes\RouteKey('ulid')]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class ImportBatch extends Model
 {
     /** @use HasFactory<ImportBatchFactory> */
@@ -53,8 +55,6 @@ final class ImportBatch extends Model
 
     use HasUlids;
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.
@@ -90,11 +90,6 @@ final class ImportBatch extends Model
     public function uniqueIds(): array
     {
         return ['ulid'];
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'ulid';
     }
 
     /**

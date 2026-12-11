@@ -29,14 +29,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $note
  */
 #[Fillable(['source_id', 'external_ref', 'billable_item_id', 'applies', 'rate_bps', 'payment_link_sent_at', 'provider', 'provider_reference', 'decided_by', 'decided_at', 'note'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class MerchantChargeDecision extends Model
 {
     /** @use HasFactory<MerchantChargeDecisionFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.

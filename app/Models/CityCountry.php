@@ -20,14 +20,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $country_code
  */
 #[Fillable(['source_id', 'city_normalized', 'country_code'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class CityCountry extends Model
 {
     /** @use HasFactory<CityCountryFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * @return BelongsTo<Source, $this>

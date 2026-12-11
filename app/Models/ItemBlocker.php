@@ -33,14 +33,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $resolution_note
  */
 #[Fillable(['billable_item_id', 'type', 'kind', 'field', 'message_key', 'message_params', 'context', 'detected_at', 'resolved_at', 'resolved_by', 'resolution', 'resolution_note'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class ItemBlocker extends Model
 {
     /** @use HasFactory<ItemBlockerFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.

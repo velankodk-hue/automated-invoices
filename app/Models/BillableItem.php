@@ -64,6 +64,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status', 'status_in_source', 'service_type', 'service_started_at', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'payload_hash', 'open_blocker_count', 'changed_after_draft_at', 'excluded_at', 'excluded_by', 'excluded_reason'])]
+#[\Illuminate\Database\Eloquent\Attributes\RouteKey('ulid')]
 final class BillableItem extends Model
 {
     /** @use HasFactory<BillableItemFactory> */
@@ -112,11 +113,6 @@ final class BillableItem extends Model
     public function uniqueIds(): array
     {
         return ['ulid'];
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'ulid';
     }
 
     /**

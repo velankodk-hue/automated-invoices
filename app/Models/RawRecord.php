@@ -30,14 +30,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $received_at
  */
 #[Fillable(['import_batch_id', 'source_id', 'row_number', 'external_ref', 'payload', 'payload_hash', 'status', 'errors', 'transformer_version', 'billable_item_id', 'received_at'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class RawRecord extends Model
 {
     /** @use HasFactory<RawRecordFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.

@@ -39,3 +39,20 @@ arch('no HTTP client is used outside the service layer')
 arch('policies, listeners and Livewire components are final')
     ->expect(['App\Policies', 'App\Listeners', 'App\Livewire\Pages', 'App\Livewire\Settings', 'App\Livewire\Account'])
     ->toBeFinal();
+
+arch('models are final')
+    ->expect('App\Models')
+    ->classes()
+    ->toBeFinal();
+
+// #[Fillable] on every model; an empty $guarded (or #[Unguarded]) would open mass assignment.
+it('never unguards a model', function (string $model): void {
+    $class = new ReflectionClass($model);
+
+    expect($class->getDefaultProperties()['guarded'])->not->toBe([])
+        ->and($class->getAttributes(Illuminate\Database\Eloquent\Attributes\Unguarded::class))->toBe([])
+        ->and($class->getAttributes(Illuminate\Database\Eloquent\Attributes\Fillable::class))->not->toBe([]);
+})->with(fn (): array => array_map(
+    fn (string $file): string => 'App\\Models\\'.basename($file, '.php'),
+    glob(__DIR__.'/../../app/Models/*.php') ?: [],
+));

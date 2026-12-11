@@ -28,14 +28,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $invalidated_reason
  */
 #[Fillable(['source_client_id', 'economic_agreement_id', 'economic_customer_number', 'economic_customer_name', 'match_method', 'linked_by', 'linked_at', 'invalidated_at', 'invalidated_reason'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class CustomerMapping extends Model
 {
     /** @use HasFactory<CustomerMappingFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.

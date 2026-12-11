@@ -25,14 +25,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $country_code
  */
 #[Fillable(['billable_item_id', 'sequence', 'role', 'address', 'address_hash', 'is_placeholder', 'country_code'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class ItemLocation extends Model
 {
     /** @use HasFactory<ItemLocationFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.

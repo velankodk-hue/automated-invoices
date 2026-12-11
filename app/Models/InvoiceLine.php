@@ -27,14 +27,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $total_net_minor
  */
 #[Fillable(['invoice_id', 'line_number', 'kind', 'product_number', 'description', 'quantity', 'unit_net_price_minor', 'discount_bps', 'total_net_minor'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class InvoiceLine extends Model
 {
     /** @use HasFactory<InvoiceLineFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.

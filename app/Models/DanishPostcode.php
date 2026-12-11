@@ -19,14 +19,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $town_normalized
  */
 #[Fillable(['postcode', 'town', 'town_normalized'])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
 final class DanishPostcode extends Model
 {
     /** @use HasFactory<DanishPostcodeFactory> */
     use HasFactory;
 
     use StoresMicroseconds;
-
-    public $timestamps = false;
 
     /**
      * @return array<string, string>
