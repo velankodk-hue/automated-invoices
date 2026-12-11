@@ -67,6 +67,18 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
 - **Git and CI:** default branch `main`, GitHub repo `velankodk-hue/automated-invoices` (private). CI runs green on MySQL 8.4 + Redis. Dependabot keeps the GitHub Actions versions updated.
 - **Phase 0 completed 2026-12-10.**
 
+## Phase 1 and 2 outcomes (2026-12-11)
+- **Phase 1:** the Fjord design system is built: tokens only (Tailwind's default palette is disabled), about 30 `x-ui.*` components, a dev-only gallery at `/_dev/components`, EN/DA, and guard tests against hard-coded colours and missing Danish keys.
+- **Phase 2:**
+  - **Roles:** super-admin (everything, via `Gate::before`), billing, viewer. Admins edit billing and viewer in the matrix and can add custom roles.
+  - **Users:** one role per user; no public registration; invitations are 7-day links with their own token table, only for people who have never signed in.
+  - **2FA:** required for anyone with `users.manage` or `settings.manage`. Only the Account tab can change it. The Security sub-tab (super admins only) holds the switch.
+  - **Admin limits:** non-super admins can only manage less powerful users and can't grant what they don't hold.
+  - **Safeguards:** the last active super admin is protected.
+  - **Audit log:** logins (with IP), invites, role and permission changes, deactivation and 2FA changes.
+  - `php artisan app:create-super-admin [--promote]`.
+- **Microseconds (decided for phase 3):** all domain models save timestamps with microseconds; users and framework tables don't.
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.

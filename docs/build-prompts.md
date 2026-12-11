@@ -327,5 +327,128 @@ and anything you assumed.
 
 ---
 
+## Phase 3: Data layer
+
+```
+PHASE 3: DATA LAYER.
+
+Read first: CLAUDE.md, docs/decisions-log.md, docs/database-schema.md (all of it, v3,
+MySQL), docs/ingestion-architecture.md §4–5 and docs/cds-data-findings.md. Work on a
+branch phase-3-data-layer; merge into main at the end and push.
+
+Goal: every table, model, enum and factory the rest of the app needs, with the
+database itself enforcing the integrity rules. No UI and no external calls in this phase.
+
+1. Migrations: every table in database-schema.md §3.2–3.9 that doesn't exist yet:
+   sources, economic_agreements, import_batches, raw_records, source_clients,
+   billable_items, item_locations, item_blockers, customer_mappings,
+   merchant_charge_decisions, address_country_cache, danish_postcodes, place_aliases,
+   city_countries, invoices, invoice_lines, api_logs. Not the deferred ones (§3.10).
+   - Exactly the column types in the schema: datetime(6), bigint money in minor units,
+     char(3) currency, ascii_bin for refs/codes/hashes, json payloads, ulid route keys.
+   - Every CHECK constraint, added with DB::statement in the same migration, using
+     the enum values (generate the IN (...) list from the PHP enum, not by hand).
+   - The stored generated columns + unique indexes for item_blockers.open_key and
+     customer_mappings.active_key, exactly as written in the schema.
+   - All foreign keys and indexes listed. restrictOnDelete for financial data,
+     cascadeOnDelete only where the schema says cascade.
+   - sources.cut_over_date is nullable (the settings_incomplete blocker in phase 7
+     catches a missing one). Everything else as specified.
+   - down() methods that work.
+
+2. Enums (app/Enums, backed, each with a translated label()):
+   SourceChannel, ProductStrategy, ImportBatchStatus, RawRecordStatus, ItemStatus,
+   TripScope, LocationRole, BlockerType, BlockerKind, BlockerResolution, MatchMethod,
+   CountrySource, InvoiceStatus, InvoiceLineKind, AgreementStatus.
+   - ItemStatus::canTransitionTo(ItemStatus $to): bool with exactly the lifecycle in
+     schema §4, and allowedTransitions().
+   - BlockerType carries kind(), group(), permission() (an App\Enums\Permission case),
+     severity() and labelKey(), for all 13 types in application-spec.md §1.5.
+
+3. Models (final, strict types, typed casts and relations with generics):
+   Source, EconomicAgreement, ImportBatch, RawRecord, SourceClient, BillableItem,
+   ItemLocation, ItemBlocker, CustomerMapping, MerchantChargeDecision,
+   AddressCountryCache, DanishPostcode, PlaceAlias, CityCountry, Invoice, InvoiceLine,
+   ApiLog.
+   - Explicit $fillable (no unguard), enum casts, encrypted casts where the schema
+     says (economic_agreements.grant_token, sources.config as encrypted json).
+   - ULID route keys on the tables that have a ulid column (HasUlids on that column,
+     getRouteKeyName).
+   - Microseconds: every model in this phase saves timestamps with microseconds
+     ($dateFormat 'Y-m-d H:i:s.u', via one shared trait). The users table and framework
+     tables stay as they are.
+   - Money: a small App\Support\Money helper on top of brick/money (fromMinor,
+     toMinor from a decimal string with half-up rounding, percentage in basis points
+     with half-up rounding to the cent). Models with *_minor + currency expose a Money
+     accessor (e.g. BillableItem::amount(): ?Money).
+   - BillableItem::transitionTo(ItemStatus $to): an atomic
+     UPDATE ... WHERE id = ? AND status = ? that throws if the transition isn't allowed
+     or the row was changed by someone else (affected rows ≠ 1).
+   - Canonical payload hashing: App\Support\PayloadHash::of(array $payload): string
+     (keys sorted recursively, json_encode with JSON_UNESCAPED_UNICODE |
+     JSON_UNESCAPED_SLASHES, sha256). Used for raw_records and billable_items.
+   - Address hashing: App\Support\AddressHash::of(string $address) (trim, lower-case,
+     collapse whitespace, then sha256), used by item_locations and the country cache.
+
+4. Settings (spatie/laravel-settings): App\Settings\InvoicingSettings with the keys in
+   schema §3.3 (layout, payment terms and VAT zone nullable until phase 4;
+   product_international "1002", product_domestic "1008", product_merchant_charge
+   "1007", merchant_charge_rate_bps 400, adhoc_customer_number 111,
+   auto_link_customers true, missed_run_alert_hours 26).
+
+5. Seeders (idempotent, safe in production):
+   - CdsSourceSeeder: the "cds" source (channel mcp_push, transformer
+     App\Ingestion\Transformers\CdsTransformer, default_currency EUR,
+     importable_statuses ["Hire Complete"], import_window_days 14,
+     product_strategy trip_scope, cut_over_date null).
+   - CityCountrySeeder for the cds source, from CDS's 48 operating cities:
+     Copenhagen DK, Aarhus DK, Billund DK, Amsterdam NL, Barcelona ES, Basel CH,
+     Belgrade RS, Bergen NO, Berlin DE, Brussels BE, Budapest HU, Crete GR, Doha QA,
+     Dubai AE, Dublin IE, Edinburgh GB, Florence IT, Frankfurt DE, Geneva CH,
+     Glasgow GB, Gothenburg SE, Guernsey GG, Hamburg DE, Helsinki FI, Leeds GB,
+     Leipzig DE, Lisbon PT, London GB, Lyon FR, Madrid ES, Malaga ES, Milan IT,
+     Montpellier FR, Munich DE, Oslo NO, Paris FR, Prague CZ, Reykjavik IS, Rome IT,
+     Stavanger NO, Stockholm SE, Thessaloniki GR, Tromso NO, Trondheim NO, Tunis TN,
+     Vienna AT, Warsaw PL, Zurich CH. (city_normalized = lower-case, accents folded.)
+   - DatabaseSeeder calls these after RolesAndPermissionsSeeder.
+   - Danish postcodes and place aliases are NOT seeded here (phase 6).
+
+6. Factories for every model, with useful states (e.g. BillableItem: blocked(),
+   queued(), draftCreated(), excluded(), withLocations(['…', '…']), forSource()).
+   A test helper that builds a BillableItem from tests/Fixtures/cds/records.json is
+   phase 5's job, not this one.
+
+Tests (Pest, MySQL):
+- Constraint tests: duplicate (source_id, external_ref) fails; an unknown status
+  string fails the CHECK; a second open blocker for the same (item, type, field)
+  fails but a resolved one plus a new open one succeeds; a second active customer
+  mapping fails but an invalidated one plus a new one succeeds; gross ≠ net + vat
+  fails; a negative amount fails; a duplicate invoice per item fails; a duplicate
+  draft number per agreement fails.
+- ItemStatus: every allowed and forbidden transition (dataset).
+- BillableItem::transitionTo: succeeds once; a second concurrent attempt from the
+  same old status fails.
+- Money: fromMinor/toMinor, "425.00" → 42500, "0.005" rounding, 4% of 42500 = 1700,
+  4% of 43730 = 1749 (half-up), DKK and EUR.
+- PayloadHash: same data with keys in a different order gives the same hash; a value
+  change gives a different hash; survives a round trip through a MySQL json column.
+- Microseconds are stored and read back on the new models.
+- Seeders are idempotent (run twice, same rows).
+- Arch: models final; enums backed; no model uses $guarded = [].
+
+Acceptance criteria:
+- php artisan migrate:fresh --seed runs cleanly on local MySQL 8.2 and on CI's 8.4.
+- Every rule in schema §5 "Integrity guarantees" is proven by a failing-insert test.
+- /check passes; CI is green after merging.
+
+Out of scope: screens, the e-conomic client, MCP tools, transformers, the blocker
+engine (only the enums and tables for them).
+
+When finished, list the tables with their row counts after seeding, the enums, and
+anything you assumed or had to change from the schema (and why).
+```
+
+---
+
 ## Later phases
-Prompts for phases 3–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 4–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
