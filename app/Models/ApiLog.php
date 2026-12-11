@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Models\Concerns\StoresMicroseconds;
+use Carbon\CarbonImmutable;
+use Database\Factories\ApiLogFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+/**
+ * One call to an external API, without tokens. Pruned after 180 days.
+ *
+ * @property int $id
+ * @property string $service
+ * @property string $method
+ * @property string $endpoint
+ * @property int|null $status_code
+ * @property int|null $duration_ms
+ * @property array<array-key, mixed>|null $request_body
+ * @property array<array-key, mixed>|null $response_body
+ * @property string|null $error
+ * @property string|null $correlation_id
+ * @property string|null $loggable_type
+ * @property int|null $loggable_id
+ * @property CarbonImmutable $created_at
+ */
+#[Fillable(['service', 'method', 'endpoint', 'status_code', 'duration_ms', 'request_body', 'response_body', 'error', 'correlation_id', 'loggable_type', 'loggable_id'])]
+final class ApiLog extends Model
+{
+    /** @use HasFactory<ApiLogFactory> */
+    use HasFactory;
+
+    use StoresMicroseconds;
+
+    public const UPDATED_AT = null;
+
+    /**
+     * Mirrors the column defaults, so a new model has them before it is reloaded.
+     *
+     * @var array<string, string|int|bool|null>
+     */
+    protected $attributes = [
+        'status_code' => null,
+        'duration_ms' => null,
+        'request_body' => null,
+        'response_body' => null,
+        'error' => null,
+        'correlation_id' => null,
+        'loggable_type' => null,
+        'loggable_id' => null,
+    ];
+
+    /**
+     * @return MorphTo<Model, $this>
+     */
+    public function loggable(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status_code' => 'integer',
+            'duration_ms' => 'integer',
+            'request_body' => 'array',
+            'response_body' => 'array',
+            'loggable_id' => 'integer',
+        ];
+    }
+}
