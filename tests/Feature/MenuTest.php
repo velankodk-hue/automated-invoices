@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use App\Support\Navigation\MenuItem;
 
 it('counts a badge from its closure and defaults to zero', function (): void {
@@ -11,7 +10,7 @@ it('counts a badge from its closure and defaults to zero', function (): void {
 });
 
 it('falls back to "Needs attention" for an unknown hire status', function (): void {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdmin())
         ->get(route('hires', ['status' => 'bogus']))
         ->assertOk()
         ->assertSeeInOrder(['aria-selected="true"', 'Needs attention'], escape: false);

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
-
 dataset('pages', [
     'dashboard' => ['dashboard', 'Dashboard'],
     'hires' => ['hires', 'Hires'],
@@ -16,7 +14,7 @@ dataset('pages', [
 ]);
 
 it('renders every section for a signed-in user', function (string $route, string $title): void {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdmin())
         ->get(route($route))
         ->assertOk()
         ->assertSee($title)
@@ -28,7 +26,7 @@ it('redirects guests to the login page', function (string $route): void {
 })->with('pages');
 
 it('marks the current section in the sidebar', function (): void {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdmin())
         ->get(route('invoices'))
         ->assertSeeInOrder(['aria-current="page"', 'Invoices'], escape: false);
 });
@@ -38,7 +36,7 @@ it('sends the home page to the dashboard', function (): void {
 });
 
 it('keeps the settings tab in the query string and ignores unknown tabs', function (): void {
-    $user = User::factory()->create();
+    $user = superAdmin();
 
     $this->actingAs($user)->get(route('settings', ['tab' => 'sources']))
         ->assertOk()
@@ -50,14 +48,14 @@ it('keeps the settings tab in the query string and ignores unknown tabs', functi
 });
 
 it('does not register the component gallery outside the local environment', function (): void {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdmin())
         ->get('/_dev/components')
         ->assertNotFound();
 });
 
 it('shows the signed-in user in the sidebar with Account and Log out', function (): void {
-    $this->actingAs(User::factory()->create(['name' => 'Umer Waqas', 'email' => 'umer@example.com']))
+    $this->actingAs(superAdmin(['name' => 'Umer Waqas', 'email' => 'umer@example.com']))
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSeeInOrder(['aria-label="English"', 'aria-label="Dansk"', 'UW', 'Umer Waqas', 'umer@example.com', route('account'), route('logout')], escape: false);
+        ->assertSeeInOrder(['aria-label="English"', 'aria-label="Dansk"', 'UW', 'Umer Waqas', 'Super admin', route('account'), route('logout')], escape: false);
 });

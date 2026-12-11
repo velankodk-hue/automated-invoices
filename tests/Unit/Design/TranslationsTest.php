@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Livewire\Pages\Account;
 use App\Livewire\Pages\Settings;
-use App\Support\Navigation\MainMenu;
+use App\Livewire\Settings\Users;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -35,14 +35,25 @@ function usedTranslationKeys(): array
         foreach ($matches[1] as $key) {
             $keys[] = stripslashes($key);
         }
+
+        // Keys with an apostrophe are written in double quotes.
+        preg_match_all('/__\\("((?:[^"\\\\$]|\\\\.)*)"/', $file->getContents(), $matches);
+        foreach ($matches[1] as $key) {
+            $keys[] = stripcslashes($key);
+        }
     }
 
-    $menu = new MainMenu;
-    foreach ([...$menu->main(), ...$menu->footer()] as $item) {
-        $keys[] = $item->label;
-    }
+    // Menu labels: read from the source, because MainMenu hides items the (absent) user can't open.
+    preg_match_all("/new MenuItem\\('[^']+', '([^']+)'/", (string) file_get_contents(app_path('Support/Navigation/MainMenu.php')), $menuLabels);
+    array_push($keys, ...$menuLabels[1]);
 
-    return array_values(array_unique([...$keys, ...array_values(Settings::TABS), ...array_values(Account::TABS)]));
+    return array_values(array_unique([
+        ...$keys,
+        ...array_values(Settings::TABS),
+        ...array_values(Settings::USER_SECTIONS),
+        ...array_values(Account::TABS),
+        ...array_values(Users::STATUSES),
+    ]));
 }
 
 it('has the same keys in English and Danish', function (): void {

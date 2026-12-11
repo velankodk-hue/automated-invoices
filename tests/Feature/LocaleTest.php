@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\Locale;
-use App\Models\User;
 
 it('switches a signed-in user to Danish and remembers it', function (): void {
-    $user = User::factory()->create();
+    $user = userWithRole(App\Enums\Role::Viewer);
 
     $this->actingAs($user)
         ->from(route('hires'))
@@ -23,7 +22,7 @@ it('switches a signed-in user to Danish and remembers it', function (): void {
 });
 
 it('switches back to English', function (): void {
-    $user = User::factory()->create(['locale' => Locale::Da]);
+    $user = userWithRole(App\Enums\Role::Viewer, ['locale' => Locale::Da]);
 
     $this->actingAs($user)->post(route('locale.update'), ['locale' => 'en']);
 
@@ -31,7 +30,7 @@ it('switches back to English', function (): void {
 });
 
 it('rejects an unknown language', function (): void {
-    $user = User::factory()->create();
+    $user = userWithRole(App\Enums\Role::Viewer);
 
     $this->actingAs($user)
         ->post(route('locale.update'), ['locale' => 'de'])

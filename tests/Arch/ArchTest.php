@@ -35,3 +35,7 @@ arch('e-conomic is only called through its service layer')
 arch('no HTTP client is used outside the service layer')
     ->expect(['GuzzleHttp', 'Illuminate\Http\Client'])
     ->toOnlyBeUsedIn(['App\Services']);
+
+arch('policies, listeners and Livewire components are final')
+    ->expect(['App\Policies', 'App\Listeners', 'App\Livewire\Pages', 'App\Livewire\Settings', 'App\Livewire\Account'])
+    ->toBeFinal();
