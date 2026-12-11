@@ -66,6 +66,47 @@
         </section>
 
         <section class="{{ $section }}">
+            <x-ui.section-heading>Copy button</x-ui.section-heading>
+            <p class="text-sm text-text-muted">Uses the clipboard API on https and falls back to selecting the text on plain http. Either way a toast confirms; if both fail the text stays selected.</p>
+            <ul id="gallery-copy-codes" class="grid max-w-80 grid-cols-2 gap-x-6 gap-y-1 rounded-control bg-surface-muted p-3 font-mono text-sm text-text">
+                <li>4F7K-29QX</li>
+                <li>M3PZ-8D1T</li>
+                <li>Q6WN-5R2H</li>
+                <li>Z9CB-7L4V</li>
+            </ul>
+            <div class="{{ $row }}">
+                <x-ui.copy-button target="gallery-copy-codes">Copy codes</x-ui.copy-button>
+                <x-ui.copy-button target="gallery-copy-codes" variant="ghost" />
+                <x-ui.copy-button target="gallery-copy-codes" size="md" variant="primary">Copy (md, primary)</x-ui.copy-button>
+            </div>
+        </section>
+
+        <section class="{{ $section }}">
+            <x-ui.section-heading>Disabled state</x-ui.section-heading>
+            <p class="text-sm text-text-muted">Hover any of these: the cursor shows not-allowed and nothing reacts.</p>
+            <div class="{{ $row }}">
+                <x-ui.button disabled>Primary</x-ui.button>
+                <x-ui.button variant="secondary" disabled>Secondary</x-ui.button>
+                <x-ui.button variant="ghost" disabled>Ghost</x-ui.button>
+                <x-ui.button variant="danger" disabled>Danger</x-ui.button>
+                <x-ui.icon-button icon="arrow-path" label="Re-check (disabled)" disabled />
+                <x-ui.copy-button target="gallery-copy-codes" disabled>Copy codes</x-ui.copy-button>
+                <x-ui.dropdown align="start">
+                    <x-slot:trigger>
+                        <x-ui.button variant="secondary" icon="chevron-down" aria-haspopup="menu" x-bind:aria-expanded="open">Menu with a disabled item</x-ui.button>
+                    </x-slot:trigger>
+                    <x-ui.dropdown.item icon="arrow-path">Re-check</x-ui.dropdown.item>
+                    <x-ui.dropdown.item icon="paper-airplane" disabled>Send (disabled)</x-ui.dropdown.item>
+                </x-ui.dropdown>
+            </div>
+            <div class="{{ $row }}">
+                <x-ui.checkbox label="Disabled checkbox" disabled />
+                <x-ui.checkbox label="Disabled, checked" disabled checked />
+                <x-ui.toggle label="Disabled toggle" disabled />
+            </div>
+        </section>
+
+        <section class="{{ $section }}">
             <x-ui.section-heading>Pills, chips and badges</x-ui.section-heading>
             <div class="{{ $row }}">
                 <x-ui.status-pill status="done">Draft created</x-ui.status-pill>
