@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
@@ -21,8 +25,35 @@ final class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
+        Fortify::authenticateUsing($this->authenticate(...));
+
         $this->configureViews();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * Fortify's default check plus one rule: a deactivated account can't log in,
+     * and is told so (only after the password matched, so it reveals nothing to guessers).
+     *
+     * @throws ValidationException
+     */
+    private function authenticate(Request $request): ?User
+    {
+        $user = User::query()->where('email', Str::lower((string) $request->string(Fortify::username())))->first();
+
+        if (! $user instanceof User || ! Hash::check((string) $request->string('password'), $user->password)) {
+            return null;
+        }
+
+        if (! $user->is_active) {
+            app(LoginRateLimiter::class)->increment($request);
+
+            throw ValidationException::withMessages([
+                Fortify::username() => __('This account has been deactivated.'),
+            ]);
+        }
+
+        return $user;
     }
 
     private function configureViews(): void

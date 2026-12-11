@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -39,6 +40,23 @@ final class UserFactory extends Factory
         return $this->state(fn (): array => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function inactive(): self
+    {
+        return $this->state(fn (): array => [
+            'is_active' => false,
+        ]);
+    }
+
+    /**
+     * @param  Role|string  $role  a built-in role or the name of a custom one
+     */
+    public function withRole(Role|string $role): self
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            $user->syncRoles([$role instanceof Role ? $role->value : $role]);
+        });
     }
 
     public function withTwoFactor(): self

@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+/**
+ * Security-relevant events written to the activity log.
+ */
+enum AuditEvent: string
+{
+    case LoggedIn = 'logged_in';
+    case UserInvited = 'user_invited';
+    case InvitationResent = 'invitation_resent';
+    case InvitationAccepted = 'invitation_accepted';
+    case RoleChanged = 'role_changed';
+    case RolePermissionsChanged = 'role_permissions_changed';
+    case RoleCreated = 'role_created';
+    case RoleDeleted = 'role_deleted';
+    case UserDeactivated = 'user_deactivated';
+    case UserReactivated = 'user_reactivated';
+    case TwoFactorEnabled = 'two_factor_enabled';
+    case TwoFactorDisabled = 'two_factor_disabled';
+    case TwoFactorReset = 'two_factor_reset';
+    case RecoveryCodesRegenerated = 'recovery_codes_regenerated';
+    case SecuritySettingsChanged = 'security_settings_changed';
+    case SuperAdminCreated = 'super_admin_created';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::LoggedIn => __('Logged in'),
+            self::UserInvited => __('Invited'),
+            self::InvitationResent => __('Invitation resent'),
+            self::InvitationAccepted => __('Accepted the invitation'),
+            self::RoleChanged => __('Role changed'),
+            self::RolePermissionsChanged => __('Role permissions changed'),
+            self::RoleCreated => __('Role created'),
+            self::RoleDeleted => __('Role deleted'),
+            self::UserDeactivated => __('Deactivated'),
+            self::UserReactivated => __('Reactivated'),
+            self::TwoFactorEnabled => __('Two-factor enabled'),
+            self::TwoFactorDisabled => __('Two-factor disabled'),
+            self::TwoFactorReset => __('Two-factor reset'),
+            self::RecoveryCodesRegenerated => __('Recovery codes regenerated'),
+            self::SecuritySettingsChanged => __('Security settings changed'),
+            self::SuperAdminCreated => __('Made super admin'),
+        };
+    }
+}
