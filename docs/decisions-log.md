@@ -79,6 +79,16 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
   - `php artisan app:create-super-admin [--promote]`.
 - **Microseconds (decided for phase 3):** all domain models save timestamps with microseconds; users and framework tables don't.
 
+## Phase 3 outcomes (2026-12-11)
+- **Item lifecycle (confirmed):** schema §4 plus received → queued, creating_draft → blocked, failed → blocked, queued → excluded, and excluded → received (un-exclude; the next re-check decides blocked/queued). draft_created is final. Status changes only through `BillableItem::transitionTo()`, which writes related columns (e.g. `excluded_*`) in the same conditional UPDATE.
+- **Blocker groups (confirmed):** System = connection, settings, currency, e-conomic rejected, before cut-over, status not importable, possible duplicate; Customer = not linked, invalid in e-conomic, ad hoc recipient; Product = trip scope; Pricing = merchant charge; Amount = amount invalid. `severity()` is a sort weight.
+- **Schema deviations:**
+  - `item_blockers.billable_item_id` restricts instead of cascading: MySQL refuses CASCADE on a base column of the stored `open_key`. Items are never deleted.
+  - Extra CHECKs: currency format on `sources` and `invoices` too; case-sensitive enum lists; `excluded` ⇔ `excluded_at`, `resolution` ⇔ `resolved_at`, `invalidated_at` ⇔ `invalidated_reason`; bps ≤ 10000, confidence ≤ 100, `batches_received ≤ batch_count`.
+  - `api_logs.service` is a backed enum (`ApiService`) with a CHECK.
+- **MySQL mode:** the connection adds `TIME_TRUNCATE_FRACTIONAL`, so a date written with microseconds is never rounded up to the next day.
+- **Seeding:** production seeding creates roles, the CDS source and its 48 cities, never users.
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.

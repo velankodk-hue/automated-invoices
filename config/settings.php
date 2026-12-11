@@ -10,6 +10,7 @@ return [
      */
     'settings' => [
         App\Settings\SecuritySettings::class,
+        App\Settings\InvoicingSettings::class,
     ],
 
     /*
