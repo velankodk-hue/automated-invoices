@@ -114,6 +114,32 @@
         @apply text-accent hover:text-accent-hover;
     }
 
+    /*
+     * Tailwind v4 dropped the pointer cursor on buttons; bring it back for everything clickable.
+     * :where() keeps this at zero specificity so the not-allowed rule below always wins.
+     * Only labels of checkboxes and radios get a pointer: a text-field label is not a click target.
+     */
+    :where(
+        button:not(:disabled),
+        [role='button'],
+        a[href],
+        label[for]:has(+ input[type='checkbox'], + input[type='radio']),
+        label:has(input[type='checkbox'], input[type='radio']),
+        select,
+        summary,
+        [role='tab'],
+        [role='menuitem'],
+        input[type='checkbox'],
+        input[type='radio']
+    ) {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-accent;
     }
