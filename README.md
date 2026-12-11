@@ -26,14 +26,29 @@ It checks each hire against a set of blocker rules and creates draft invoices in
    cp .env.example .env
    php artisan key:generate
    php artisan migrate
+   php artisan db:seed --class=RolesAndPermissionsSeeder
    npm ci && npm run build
    ```
 4. Herd serves the app at http://automated-invoices.test (the project lives in `~/Herd/automated-invoices`).
-5. Run the queue workers with `php artisan horizon`. The dashboard is at `/horizon`, and only the local environment can open it for now.
+5. Run the queue workers with `php artisan horizon`. The dashboard is at `/horizon`: open in the local environment, super admins only elsewhere.
 
 > **No Redis on macOS 13:** Redis won't run there, so in your local `.env` only, set `SESSION_DRIVER=database`, `CACHE_STORE=database` and `QUEUE_CONNECTION=database`. The tables come from the default migrations. Instead of Horizon, run `php artisan queue:work --queue=economic,default`. `.env.example`, CI and production stay on Redis.
 
 Leave the e-conomic tokens in `.env` empty unless you are working on the e-conomic client. Never commit them.
+
+## Users and the first super admin
+
+There is no public registration. Create the first super admin from the command line, then invite everyone else from **Settings → Users & roles**:
+
+```bash
+php artisan app:create-super-admin                 # prompts for name, email and password
+php artisan app:create-super-admin --name="Jane Doe" --email=jane@example.com --password=...
+php artisan app:create-super-admin --email=jane@example.com --promote   # make an existing user super admin
+```
+
+The command refuses an email that already exists unless `--promote` is given, and seeds the roles if they are missing. `RolesAndPermissionsSeeder` is safe to run again in production: it adds missing permissions and roles but never undoes changes made in the permission matrix.
+
+Invitations are emailed (`MAIL_MAILER=log` locally, so the link appears in `storage/logs/laravel.log`) and stay valid for 7 days. Super admins, and anyone who can manage users or settings, must turn on two-factor authentication before using the app (Settings → Users & roles → Security).
 
 ## Quality gate
 
