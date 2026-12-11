@@ -1,5 +1,5 @@
 <div class="contents">
-    <x-ui.page-header :title="__('Account')" :subtitle="__('Your profile, password and language.')" />
+    <x-ui.page-header :title="__('Account')" :subtitle="__('Your profile, password, language and two-factor authentication.')" />
 
     <x-ui.tabs :label="__('Account sections')">
         @foreach (\App\Livewire\Pages\Account::TABS as $key => $label)
@@ -66,7 +66,7 @@
                 @break
 
             @default
-                @include('partials.coming-soon', ['icon' => 'shield-check', 'phase' => 2])
+                <livewire:account.two-factor wire:key="account-two-factor" />
         @endswitch
     </div>
 </div>
