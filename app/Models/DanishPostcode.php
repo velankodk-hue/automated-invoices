@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Models\Concerns\StoresMicroseconds;
 use Database\Factories\DanishPostcodeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $town_normalized
  */
 #[Fillable(['postcode', 'town', 'town_normalized'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class DanishPostcode extends Model
 {
     /** @use HasFactory<DanishPostcodeFactory> */

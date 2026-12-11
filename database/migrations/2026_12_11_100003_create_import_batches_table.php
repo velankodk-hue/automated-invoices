@@ -46,6 +46,7 @@ return new class extends Migration
 
         Check::in('import_batches', 'channel', SourceChannel::class);
         Check::in('import_batches', 'status', ImportBatchStatus::class);
+        Check::add('import_batches', 'batches_received', 'batches_received <= batch_count');
     }
 
     public function down(): void

@@ -14,8 +14,8 @@ final class TextNormalizer
 {
     public static function normalize(string $text): string
     {
-        $folded = Str::ascii(mb_strtolower(trim($text)));
+        $collapsed = (string) preg_replace('/\s+/u', ' ', mb_strtolower($text));
 
-        return (string) preg_replace('/\s+/', ' ', $folded);
+        return trim((string) preg_replace('/\s+/', ' ', Str::ascii($collapsed)));
     }
 }

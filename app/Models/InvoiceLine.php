@@ -8,6 +8,7 @@ use App\Enums\InvoiceLineKind;
 use App\Models\Concerns\StoresMicroseconds;
 use Database\Factories\InvoiceLineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $total_net_minor
  */
 #[Fillable(['invoice_id', 'line_number', 'kind', 'product_number', 'description', 'quantity', 'unit_net_price_minor', 'discount_bps', 'total_net_minor'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class InvoiceLine extends Model
 {
     /** @use HasFactory<InvoiceLineFactory> */

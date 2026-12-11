@@ -13,7 +13,6 @@ use App\Models\ItemLocation;
 use App\Models\Source;
 use App\Models\SourceClient;
 use App\Models\User;
-use App\Support\AddressHash;
 use App\Support\PayloadHash;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -122,7 +121,6 @@ final class BillableItemFactory extends Factory
                             default => LocationRole::Stop,
                         },
                         'address' => $address,
-                        'address_hash' => AddressHash::of($address),
                     ]);
                 }
             });

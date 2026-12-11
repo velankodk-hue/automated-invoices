@@ -28,6 +28,7 @@ return new class extends Migration
         });
 
         Check::in('address_country_cache', 'source', CountrySource::class);
+        Check::add('address_country_cache', 'confidence', 'confidence <= 100');
 
         Schema::create('danish_postcodes', function (Blueprint $table): void {
             $table->id();

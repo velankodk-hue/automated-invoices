@@ -30,6 +30,7 @@ it('hashes unicode and slashes unescaped', function (): void {
 it('hashes addresses regardless of case and spacing', function (): void {
     expect(AddressHash::of("  Kastrup Airport,\tKastrup,  DENMARK, 2770 "))
         ->toBe(AddressHash::of('kastrup airport, kastrup, denmark, 2770'))
+        ->and(AddressHash::of("\u{00A0}Kastrup\u{00A0}"))->toBe(AddressHash::of('kastrup'))
         ->and(AddressHash::of('Kastrup'))->not->toBe(AddressHash::of('Kastrüp'));
 });
 
@@ -42,4 +43,5 @@ it('normalises place names for lookups', function (string $input, string $expect
     ['Málaga', 'malaga'],
     ['Reykjavík', 'reykjavik'],
     ['Frankfurt  am   Main', 'frankfurt am main'],
+    ["\u{00A0}Zürich\u{00A0}", 'zurich'],
 ]);

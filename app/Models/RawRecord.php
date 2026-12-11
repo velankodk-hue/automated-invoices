@@ -9,6 +9,7 @@ use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\RawRecordFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $received_at
  */
 #[Fillable(['import_batch_id', 'source_id', 'row_number', 'external_ref', 'payload', 'payload_hash', 'status', 'errors', 'transformer_version', 'billable_item_id', 'received_at'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class RawRecord extends Model
 {
     /** @use HasFactory<RawRecordFactory> */

@@ -24,7 +24,8 @@ final class Check
             $enum::cases(),
         );
 
-        self::add($table, $column, sprintf('`%s` IN (%s)', $column, implode(', ', $values)));
+        // Compared as bytes: the column's collation ignores case, so 'Queued' would pass otherwise.
+        self::add($table, $column, sprintf('CAST(`%s` AS BINARY) IN (%s)', $column, implode(', ', $values)));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ApiService;
 use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApiLogFactory;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * One call to an external API, without tokens. Pruned after 180 days.
  *
  * @property int $id
- * @property string $service
+ * @property ApiService $service
  * @property string $method
  * @property string $endpoint
  * @property int|null $status_code
@@ -69,6 +70,7 @@ final class ApiLog extends Model
     protected function casts(): array
     {
         return [
+            'service' => ApiService::class,
             'status_code' => 'integer',
             'duration_ms' => 'integer',
             'request_body' => 'array',

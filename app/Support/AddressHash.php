@@ -17,6 +17,7 @@ final class AddressHash
 
     public static function normalize(string $address): string
     {
-        return (string) preg_replace('/\s+/u', ' ', mb_strtolower(trim($address)));
+        // Collapse before trimming: trim() alone leaves a non-breaking space at the ends.
+        return trim((string) preg_replace('/\s+/u', ' ', mb_strtolower($address)));
     }
 }

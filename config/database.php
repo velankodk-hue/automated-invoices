@@ -60,6 +60,17 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Strict mode as MySQL 8 defines it, plus TIME_TRUNCATE_FRACTIONAL: models write dates
+            // with microseconds, and a DATE column would otherwise round 23:59:59.6 up to the next day.
+            'modes' => [
+                'ONLY_FULL_GROUP_BY',
+                'STRICT_TRANS_TABLES',
+                'NO_ZERO_IN_DATE',
+                'NO_ZERO_DATE',
+                'ERROR_FOR_DIVISION_BY_ZERO',
+                'NO_ENGINE_SUBSTITUTION',
+                'TIME_TRUNCATE_FRACTIONAL',
+            ],
             'engine' => 'InnoDB',
             // The app and the connection both run in UTC; the UI converts to display_timezone.
             'timezone' => '+00:00',

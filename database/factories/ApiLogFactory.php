@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\ApiService;
 use App\Models\ApiLog;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,7 +19,7 @@ final class ApiLogFactory extends Factory
     public function definition(): array
     {
         return [
-            'service' => 'economic',
+            'service' => ApiService::Economic,
             'method' => 'GET',
             'endpoint' => '/self',
             'status_code' => 200,

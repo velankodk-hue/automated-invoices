@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\ApiService;
+use App\Support\Database\Check;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -28,6 +30,8 @@ return new class extends Migration
 
             $table->index(['service', 'created_at']);
         });
+
+        Check::in('api_logs', 'service', ApiService::class);
     }
 
     public function down(): void

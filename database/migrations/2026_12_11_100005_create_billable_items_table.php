@@ -61,6 +61,8 @@ return new class extends Migration
         Check::in('billable_items', 'trip_scope', TripScope::class);
         Check::currency('billable_items');
         Check::add('billable_items', 'amount_minor', 'amount_minor IS NULL OR amount_minor >= 0');
+        // An excluded item always says when; any other status never does.
+        Check::add('billable_items', 'excluded', sprintf("(status = '%s') = (excluded_at IS NOT NULL)", ItemStatus::Excluded->value));
     }
 
     public function down(): void

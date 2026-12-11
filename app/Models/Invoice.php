@@ -11,6 +11,7 @@ use Brick\Money\Money as BrickMoney;
 use Carbon\CarbonImmutable;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\RouteKey;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -49,7 +50,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['billable_item_id', 'economic_agreement_id', 'economic_customer_number', 'status', 'economic_draft_number', 'economic_booked_number', 'reference', 'invoice_date', 'due_date', 'currency', 'payment_terms_number', 'vat_zone_number', 'layout_number', 'recipient_name', 'recipient_address', 'heading', 'net_minor', 'vat_minor', 'gross_minor', 'attempts', 'last_error', 'last_attempt_at', 'draft_created_at'])]
-#[\Illuminate\Database\Eloquent\Attributes\RouteKey('ulid')]
+#[RouteKey('ulid')]
 final class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
@@ -64,7 +65,7 @@ final class Invoice extends Model
      * @var array<string, string|int|bool|null>
      */
     protected $attributes = [
-        'status' => 'pending',
+        'status' => InvoiceStatus::Pending->value,
         'attempts' => 0,
         'economic_draft_number' => null,
         'economic_booked_number' => null,

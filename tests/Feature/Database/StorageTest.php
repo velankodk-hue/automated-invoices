@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Models\ApiLog;
 use App\Models\BillableItem;
 use App\Models\EconomicAgreement;
+use App\Models\Invoice;
 use App\Models\ItemBlocker;
 use App\Models\RawRecord;
 use App\Models\Source;
 use App\Settings\InvoicingSettings;
 use App\Support\PayloadHash;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 it('gives the same payload hash after a round trip through a MySQL json column', function (array $record): void {
@@ -26,18 +28,23 @@ it('gives the same payload hash after a round trip through a MySQL json column',
 });
 
 it('stores timestamps with microseconds', function (Closure $create, string $column): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00.123456'));
     $model = $create();
 
-    $raw = (string) DB::table($model->getTable())->where('id', $model->getKey())->value($column);
-
-    expect($raw)->toMatch('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{6}$/')
-        ->and($model->fresh()?->{$column}->format('u'))->toBe($model->{$column}->format('u'));
+    expect((string) DB::table($model->getTable())->where('id', $model->getKey())->value($column))->toBe('2026-12-11 10:00:00.123456')
+        ->and($model->fresh()?->{$column}->format('u'))->toBe('123456');
 })->with([
     'item created_at' => [fn () => BillableItem::factory()->create(), 'created_at'],
     'raw record received_at' => [fn () => RawRecord::factory()->create(), 'received_at'],
     'blocker detected_at' => [fn () => ItemBlocker::factory()->create(), 'detected_at'],
     'api log created_at' => [fn () => ApiLog::factory()->create(), 'created_at'],
 ]);
+
+it('stores a date as that day even in the last half-second before midnight', function (): void {
+    $invoice = Invoice::factory()->create(['invoice_date' => CarbonImmutable::parse('2026-12-11 23:59:59.9')]);
+
+    expect(DB::table('invoices')->where('id', $invoice->id)->value('invoice_date'))->toBe('2026-12-11');
+});
 
 it('encrypts the grant token and the source config at rest', function (): void {
     $agreement = EconomicAgreement::factory()->create(['grant_token' => 'secret-grant']);

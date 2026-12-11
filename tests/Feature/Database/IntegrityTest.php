@@ -149,7 +149,35 @@ it('refuses an unknown value in a status or type column', function (string $tabl
     'invoice status' => ['invoices', fn (): Model => Invoice::factory()->create(), 'status'],
     'invoice line kind' => ['invoice_lines', fn (): Model => App\Models\InvoiceLine::factory()->create(), 'kind'],
     'agreement status' => ['economic_agreements', fn (): Model => EconomicAgreement::factory()->create(), 'status'],
+    'api service' => ['api_logs', fn (): Model => App\Models\ApiLog::factory()->create(), 'service'],
 ])->throws(QueryException::class, 'Check constraint');
+
+it('refuses an enum value in the wrong case', function (string $value): void {
+    $item = BillableItem::factory()->create();
+
+    DB::table('billable_items')->where('id', $item->id)->update(['status' => $value]);
+})->with(['Received', 'QUEUED'])->throws(QueryException::class, 'billable_items_status_check');
+
+it('refuses an excluded item without an exclusion date, and the reverse', function (array $attributes): void {
+    $item = BillableItem::factory()->create();
+
+    DB::table('billable_items')->where('id', $item->id)->update($attributes);
+})->with([
+    'excluded, no date' => [['status' => 'excluded']],
+    'date, not excluded' => [['excluded_at' => '2026-12-11 10:00:00']],
+])->throws(QueryException::class, 'billable_items_excluded_check');
+
+it('refuses a blocker resolution without a resolved date', function (): void {
+    $blocker = ItemBlocker::factory()->create();
+
+    DB::table('item_blockers')->where('id', $blocker->id)->update(['resolution' => 'fixed']);
+})->throws(QueryException::class, 'item_blockers_resolved_check');
+
+it('refuses an invalidated customer link without a reason', function (): void {
+    $mapping = CustomerMapping::factory()->create();
+
+    DB::table('customer_mappings')->where('id', $mapping->id)->update(['invalidated_at' => '2026-12-11 10:00:00']);
+})->throws(QueryException::class, 'customer_mappings_invalidated_check');
 
 it('refuses a negative amount', function (): void {
     BillableItem::factory()->create(['amount_minor' => -1]);
@@ -165,7 +193,7 @@ it('refuses an invoice whose gross is not net plus VAT', function (): void {
 
 it('refuses a currency that is not three capital letters', function (string $currency): void {
     BillableItem::factory()->create(['currency' => $currency]);
-})->with(['eur', 'EU', 'E1R'])->throws(QueryException::class);
+})->with(['eur', 'EU', 'E1R'])->throws(QueryException::class, 'billable_items_currency_check');
 
 it('refuses deleting a client that still has items', function (): void {
     $item = BillableItem::factory()->create();

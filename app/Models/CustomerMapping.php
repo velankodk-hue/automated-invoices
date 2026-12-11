@@ -9,6 +9,7 @@ use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\CustomerMappingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $invalidated_reason
  */
 #[Fillable(['source_client_id', 'economic_agreement_id', 'economic_customer_number', 'economic_customer_name', 'match_method', 'linked_by', 'linked_at', 'invalidated_at', 'invalidated_reason'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class CustomerMapping extends Model
 {
     /** @use HasFactory<CustomerMappingFactory> */

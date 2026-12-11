@@ -8,6 +8,7 @@ use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\MerchantChargeDecisionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $note
  */
 #[Fillable(['source_id', 'external_ref', 'billable_item_id', 'applies', 'rate_bps', 'payment_link_sent_at', 'provider', 'provider_reference', 'decided_by', 'decided_at', 'note'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class MerchantChargeDecision extends Model
 {
     /** @use HasFactory<MerchantChargeDecisionFactory> */

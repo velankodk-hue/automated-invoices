@@ -35,6 +35,43 @@ it('refuses a transition the lifecycle forbids', function (): void {
     $item->transitionTo(ItemStatus::Queued);
 })->throws(InvalidStatusTransition::class);
 
+it('writes the exclusion details in the same update, and clears them on un-exclude', function (): void {
+    $user = App\Models\User::factory()->create();
+    $item = BillableItem::factory()->blocked()->create();
+
+    $item->transitionTo(ItemStatus::Excluded, ['excluded_at' => now(), 'excluded_by' => $user->id, 'excluded_reason' => 'Test hire']);
+
+    expect($item->fresh())
+        ->status->toBe(ItemStatus::Excluded)
+        ->excluded_by->toBe($user->id)
+        ->excluded_reason->toBe('Test hire');
+
+    $item->transitionTo(ItemStatus::Received, ['excluded_at' => null, 'excluded_by' => null, 'excluded_reason' => null]);
+
+    expect($item->fresh())
+        ->status->toBe(ItemStatus::Received)
+        ->excluded_at->toBeNull()
+        ->and($item->isDirty())->toBeFalse();
+});
+
+it('changes nothing when the update fails', function (): void {
+    $item = BillableItem::factory()->blocked()->create();
+    BillableItem::query()->whereKey($item->id)->toBase()->update(['status' => ItemStatus::Queued->value]);
+
+    expect(fn () => $item->transitionTo(ItemStatus::Excluded, ['excluded_at' => now(), 'excluded_reason' => 'x']))
+        ->toThrow(StaleStatusTransition::class);
+    expect($item->excluded_reason)->toBeNull()
+        ->and($item->status)->toBe(ItemStatus::Blocked);
+});
+
+it('does not let status be mass-assigned', function (): void {
+    $item = BillableItem::factory()->queued()->create();
+
+    $item->fill(['status' => ItemStatus::DraftCreated]);
+
+    expect($item->status)->toBe(ItemStatus::Queued);
+})->throws(Illuminate\Database\Eloquent\MassAssignmentException::class);
+
 it('exposes the amount as money in the item currency', function (): void {
     $item = BillableItem::factory()->create(['amount_minor' => 8_500, 'currency' => 'EUR']);
 

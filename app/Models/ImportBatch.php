@@ -10,6 +10,8 @@ use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\ImportBatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\RouteKey;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -46,8 +48,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $finished_at
  */
 #[Fillable(['source_id', 'channel', 'client_run_id', 'status', 'window_start', 'window_end', 'batch_count', 'batches_received', 'declared_row_count', 'declared_total_minor', 'received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'rejected_count', 'file_path', 'original_filename', 'file_checksum', 'is_dry_run', 'created_by', 'started_at', 'finished_at'])]
-#[\Illuminate\Database\Eloquent\Attributes\RouteKey('ulid')]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[RouteKey('ulid')]
+#[WithoutTimestamps]
 final class ImportBatch extends Model
 {
     /** @use HasFactory<ImportBatchFactory> */

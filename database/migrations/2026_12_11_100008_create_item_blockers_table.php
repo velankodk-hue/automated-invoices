@@ -42,6 +42,8 @@ return new class extends Migration
         Check::in('item_blockers', 'type', BlockerType::class);
         Check::in('item_blockers', 'kind', BlockerKind::class);
         Check::in('item_blockers', 'resolution', BlockerResolution::class);
+        // A resolution without resolved_at would still count as open in open_key.
+        Check::add('item_blockers', 'resolved', '(resolved_at IS NULL) = (resolution IS NULL)');
     }
 
     public function down(): void

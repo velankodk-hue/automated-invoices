@@ -8,6 +8,7 @@ use App\Enums\LocationRole;
 use App\Models\Concerns\StoresMicroseconds;
 use Database\Factories\ItemLocationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $country_code
  */
 #[Fillable(['billable_item_id', 'sequence', 'role', 'address', 'address_hash', 'is_placeholder', 'country_code'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class ItemLocation extends Model
 {
     /** @use HasFactory<ItemLocationFactory> */

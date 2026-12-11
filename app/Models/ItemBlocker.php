@@ -11,6 +11,7 @@ use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\ItemBlockerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,7 +34,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $resolution_note
  */
 #[Fillable(['billable_item_id', 'type', 'kind', 'field', 'message_key', 'message_params', 'context', 'detected_at', 'resolved_at', 'resolved_by', 'resolution', 'resolution_note'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class ItemBlocker extends Model
 {
     /** @use HasFactory<ItemBlockerFactory> */

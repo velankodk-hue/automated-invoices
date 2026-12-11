@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Models\Concerns\StoresMicroseconds;
 use Database\Factories\CityCountryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $country_code
  */
 #[Fillable(['source_id', 'city_normalized', 'country_code'])]
-#[\Illuminate\Database\Eloquent\Attributes\WithoutTimestamps]
+#[WithoutTimestamps]
 final class CityCountry extends Model
 {
     /** @use HasFactory<CityCountryFactory> */

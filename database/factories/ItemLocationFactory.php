@@ -20,20 +20,19 @@ final class ItemLocationFactory extends Factory
      */
     public function definition(): array
     {
-        $address = fake()->streetAddress().', Copenhagen, Denmark, 1050';
-
         return [
             'billable_item_id' => BillableItem::factory(),
             'sequence' => 0,
             'role' => LocationRole::Pickup,
-            'address' => $address,
-            'address_hash' => AddressHash::of($address),
+            'address' => fake()->streetAddress().', Copenhagen, Denmark, 1050',
+            // From the final address, so overriding only 'address' keeps the hash right.
+            'address_hash' => fn (array $attributes): string => AddressHash::of($attributes['address']),
             'is_placeholder' => false,
         ];
     }
 
     public function placeholder(string $text = 'As directed'): static
     {
-        return $this->state(['address' => $text, 'address_hash' => AddressHash::of($text), 'is_placeholder' => true]);
+        return $this->state(['address' => $text, 'is_placeholder' => true]);
     }
 }

@@ -66,6 +66,7 @@ return new class extends Migration
         });
 
         Check::in('invoice_lines', 'kind', InvoiceLineKind::class);
+        Check::add('invoice_lines', 'discount_bps', 'discount_bps <= 10000');
     }
 
     public function down(): void

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Database\Check;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -27,6 +28,8 @@ return new class extends Migration
 
             $table->unique(['source_id', 'external_ref']);
         });
+
+        Check::add('merchant_charge_decisions', 'rate_bps', 'rate_bps <= 10000');
     }
 
     public function down(): void

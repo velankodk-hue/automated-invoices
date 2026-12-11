@@ -14,12 +14,14 @@ use Brick\Money\Money as BrickMoney;
 use Carbon\CarbonImmutable;
 use Database\Factories\BillableItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\RouteKey;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use InvalidArgumentException;
 
 /**
  * One thing to invoice: for CDS a completed hire (UI: "Hires"). Status changes only through transitionTo().
@@ -63,8 +65,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status', 'status_in_source', 'service_type', 'service_started_at', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'payload_hash', 'open_blocker_count', 'changed_after_draft_at', 'excluded_at', 'excluded_by', 'excluded_reason'])]
-#[\Illuminate\Database\Eloquent\Attributes\RouteKey('ulid')]
+#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'payload_hash', 'open_blocker_count', 'changed_after_draft_at', 'excluded_at', 'excluded_by', 'excluded_reason'])]
+#[RouteKey('ulid')]
 final class BillableItem extends Model
 {
     /** @use HasFactory<BillableItemFactory> */
@@ -79,7 +81,7 @@ final class BillableItem extends Model
      * @var array<string, string|int|bool|null>
      */
     protected $attributes = [
-        'status' => 'received',
+        'status' => ItemStatus::Received->value,
         'open_blocker_count' => 0,
         'booking_ref' => null,
         'service_type' => null,
@@ -194,15 +196,24 @@ final class BillableItem extends Model
     }
 
     /**
-     * Moves the item to $to in one conditional UPDATE, so two workers can't both take it:
-     * the row changes only if it still has the status this model last saw.
+     * Moves the item to $to in one conditional UPDATE, so two workers can't both take it: the
+     * row changes only if it still has the status this model was loaded with. $attributes are
+     * written in the same UPDATE, e.g. excluded_at / excluded_by / excluded_reason, so the row
+     * is never half-changed. status is not fillable: this is the only way to change it.
+     *
+     * @param  array<string, mixed>  $attributes  other columns to set (not status); values as for fill()
      *
      * @throws InvalidStatusTransition when the lifecycle forbids the change
      * @throws StaleStatusTransition when the row's status changed in the meantime
      */
-    public function transitionTo(ItemStatus $to): void
+    public function transitionTo(ItemStatus $to, array $attributes = []): void
     {
-        $from = $this->status;
+        if (array_key_exists('status', $attributes)) {
+            throw new InvalidArgumentException('Pass the new status as $to, not in $attributes.');
+        }
+
+        /** @var ItemStatus $from */
+        $from = $this->getOriginal('status');
 
         if (! $from->canTransitionTo($to)) {
             throw InvalidStatusTransition::between($this->external_ref, $from, $to);
@@ -210,19 +221,23 @@ final class BillableItem extends Model
 
         $now = CarbonImmutable::now();
 
+        // A throwaway copy turns the values into their stored form (casts, dates, enums)
+        // without touching this model before the UPDATE succeeded.
+        $stored = (clone $this)->forceFill([...$attributes, 'status' => $to, 'updated_at' => $now]);
+        $columns = [...array_keys($attributes), 'status', 'updated_at'];
+
         $affected = $this->newQuery()
             ->whereKey($this->getKey())
             ->where('status', $from->value)
             ->toBase()
-            ->update(['status' => $to->value, 'updated_at' => $this->fromDateTime($now)]);
+            ->update(array_intersect_key($stored->getAttributes(), array_flip($columns)));
 
         if ($affected !== 1) {
             throw StaleStatusTransition::expected($this->external_ref, $from, $to);
         }
 
-        $this->status = $to;
-        $this->updated_at = $now;
-        $this->syncOriginalAttributes(['status', 'updated_at']);
+        $this->forceFill([...$attributes, 'status' => $to, 'updated_at' => $now]);
+        $this->syncOriginalAttributes($columns);
     }
 
     /**

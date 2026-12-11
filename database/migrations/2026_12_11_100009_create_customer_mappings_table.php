@@ -30,6 +30,7 @@ return new class extends Migration
         });
 
         Check::in('customer_mappings', 'match_method', MatchMethod::class);
+        Check::add('customer_mappings', 'invalidated', '(invalidated_at IS NULL) = (invalidated_reason IS NULL)');
     }
 
     public function down(): void

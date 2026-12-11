@@ -19,11 +19,9 @@ final class AddressCountryCacheFactory extends Factory
      */
     public function definition(): array
     {
-        $address = fake()->streetAddress().', Copenhagen, Denmark, 1050';
-
         return [
-            'address_hash' => AddressHash::of($address),
-            'normalized_address' => AddressHash::normalize($address),
+            'normalized_address' => AddressHash::normalize(fake()->streetAddress().', Copenhagen, Denmark, 1050'),
+            'address_hash' => fn (array $attributes): string => AddressHash::of($attributes['normalized_address']),
             'country_code' => 'DK',
             'source' => CountrySource::Rule,
             'confidence' => 100,
