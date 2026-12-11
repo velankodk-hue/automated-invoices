@@ -215,5 +215,117 @@ values, and anything you assumed.
 
 ---
 
+## Phase 2: Users and access
+
+```
+PHASE 2: USERS AND ACCESS.
+
+Read first: CLAUDE.md, docs/decisions-log.md, docs/database-schema.md §3.1 (users,
+roles and permissions), docs/application-spec.md §3.9 (Users & roles) and §3.11
+(Account), and docs/design/design-direction.md. Use only x-ui components and Fjord
+tokens for every screen. Work on a branch phase-2-users-access; merge into main at the end.
+
+Goal: real accounts with roles and permissions. A super admin can do everything; other
+users can do only what their role allows. No public registration: admins create users.
+
+1. Users table
+   - Add is_active (boolean, default true) and last_login_at (datetime(6), null) if
+     missing; locale already exists. Update last_login_at on successful login
+     (Fortify's login pipeline or a Login event listener).
+   - Inactive users can't log in (clear message on the login page) and are logged out
+     on their next request if deactivated while signed in.
+
+2. Roles and permissions (spatie/laravel-permission)
+   - App\Enums\Permission: a backed enum with exactly the permissions in
+     database-schema.md §3.1 (items.view, items.edit, items.exclude,
+     blockers.resolve.product, blockers.resolve.merchant_charge, customers.link,
+     customers.create, invoices.view, invoices.retry, sources.manage,
+     settings.manage, users.manage). Each case has a translated label and a group
+     (Hires, Blockers, Clients, Invoices, Administration).
+   - App\Enums\Role: super-admin, billing, viewer.
+     - super-admin: everything, via Gate::before (no permission rows needed).
+     - billing: items.view, items.edit, items.exclude, blockers.resolve.product,
+       blockers.resolve.merchant_charge, customers.link, customers.create,
+       invoices.view, invoices.retry.
+     - viewer: items.view, invoices.view.
+   - A seeder (RolesAndPermissionsSeeder) that is idempotent: creates/syncs the
+     permissions and the three roles. Safe to run in production.
+   - Admins can edit which permissions billing and viewer have, and create extra
+     roles; super-admin itself can't be edited or deleted.
+   - Never let the last active super admin be demoted, deactivated or deleted.
+
+3. Creating the first super admin
+   - Artisan command: php artisan app:create-super-admin (prompts for name, email,
+     password with Laravel's Password defaults; --email etc. options for scripts).
+     Idempotent: refuses if the email exists, unless --promote is given.
+   - Document it in the README. Promote the existing local user
+     umer@automated-invoices.test to super admin as part of verification.
+
+4. Settings → Users & roles tab (permission users.manage)
+   - Users table: name, email, role, 2FA on/off, status (Active / Deactivated pill),
+     last login (x-ui.datetime). Filter by role and status; search by name or email.
+   - "Invite user" (modal): name, email, role, language. Creates the user with no
+     usable password and sends Laravel's password-reset email as the invitation
+     (custom "You've been invited to Automated Invoices" wording, EN/DA by the user's
+     locale). Locally MAIL_MAILER=log, so the link appears in storage/logs.
+   - User detail in the bottom sheet: change role, deactivate/reactivate, resend
+     invite, reset two-factor (clears 2FA so they set it up again). Every change
+     needs a confirmation for destructive actions and is written to the activity log.
+   - Roles sub-tab: a permission matrix (permissions grouped by area as rows, roles as
+     columns, x-ui.checkbox cells). Super admin column is shown checked and locked.
+
+5. Account → Two-factor tab (replaces the phase-2 placeholder)
+   - Enable 2FA with Fortify: show the QR code and setup key, confirm with a code,
+     then show recovery codes once with a copy button; regenerate codes; disable 2FA
+     (requires password confirmation).
+   - A setting require_two_factor_for_admins (default true): users with users.manage
+     or settings.manage who haven't enabled 2FA are sent to the Two-factor tab after
+     login until they do. Super admins included.
+
+6. Authorization everywhere
+   - Policies or Gate abilities for every page and action that exists so far.
+     Pages check their permission: Hires → items.view, Invoices → invoices.view,
+     Clients → customers.link, Payment links → blockers.resolve.merchant_charge,
+     Imports → items.view, Settings → settings.manage (Users & roles tab →
+     users.manage), Account → any logged-in user.
+   - The sidebar only shows items the user may open (the MainMenu items gain a
+     permission). Forbidden pages return 403 with a Fjord-styled error page
+     (also style 404, 419 and 500).
+   - Horizon's viewHorizon gate: super admins only (replace the phase-0 deny-all).
+   - The sidebar user block shows the role label instead of the email.
+
+7. Audit
+   - spatie/laravel-activitylog logs user created/invited, role changed, permissions
+     of a role changed, deactivated/reactivated, 2FA reset, and log-ins (with IP).
+   - Show a user's recent activity in their bottom sheet (last 20 entries).
+
+Tests (Pest):
+- Every protected route and Livewire action: allowed for the right permission, 403
+  otherwise (a dataset over routes × roles).
+- Super admin passes every check without permission rows.
+- Last active super admin can't be demoted, deactivated or deleted.
+- Inactive user can't log in and is logged out when deactivated.
+- Invite sends the reset email in the user's language; the link sets a password.
+- create-super-admin command: creates, refuses duplicates, --promote works.
+- 2FA: enable, confirm, recovery codes, disable; admins without 2FA are redirected.
+- The seeder is idempotent (run twice, same result).
+- Translations: every new key exists in en.json and da.json.
+
+Acceptance criteria:
+- A user without a permission gets 403 on every protected page and action.
+- I can log in as a super admin, invite a billing user and a viewer, and see that
+  their sidebars and pages differ.
+- 2FA works end to end with an authenticator app.
+- /check passes; CI is green after merging.
+
+Out of scope: hires, clients, invoices, e-conomic, MCP. Their permissions exist now
+and are enforced on the placeholder pages; the real screens come in later phases.
+
+When finished, list the roles with their permissions, the new routes and commands,
+and anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 2–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 3–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
