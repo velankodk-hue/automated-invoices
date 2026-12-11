@@ -57,19 +57,15 @@
                 </div>
 
                 @if ($recoveryCodes !== [])
-                    <div x-data="{ copied: false }" class="flex flex-col gap-3 rounded-control border border-attention-border bg-attention-panel p-4">
+                    <div class="flex flex-col gap-3 rounded-control border border-attention-border bg-attention-panel p-4">
                         <p class="text-sm font-medium text-attention-title">{{ __('Save these recovery codes now. Each works once if you lose your phone. They are not shown again.') }}</p>
-                        <ul x-ref="codes" class="grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm text-text">
+                        <ul id="recovery-codes" class="grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm text-text">
                             @foreach ($recoveryCodes as $recoveryCode)
                                 <li wire:key="code-{{ $loop->index }}">{{ $recoveryCode }}</li>
                             @endforeach
                         </ul>
                         <div>
-                            <x-ui.button size="sm" variant="secondary" icon="clipboard-document"
-                                x-on:click="navigator.clipboard.writeText($refs.codes.innerText).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
-                                <span x-show="! copied">{{ __('Copy codes') }}</span>
-                                <span x-cloak x-show="copied">{{ __('Copied') }}</span>
-                            </x-ui.button>
+                            <x-ui.copy-button target="recovery-codes" :failed="__('Couldn\'t copy, select the codes manually')">{{ __('Copy codes') }}</x-ui.copy-button>
                         </div>
                     </div>
                 @endif

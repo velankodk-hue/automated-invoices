@@ -136,3 +136,45 @@ it('does not mark a valid control invalid', function (): void {
 it('rejects money that is not integer minor units', function (): void {
     $this->blade('<x-ui.money :minor="12.5" />');
 })->throws(ViewException::class, 'integer minor units');
+
+it('renders a copy button that falls back when the clipboard API is missing', function (): void {
+    $html = (string) $this->blade('<x-ui.copy-button target="codes" :failed="$failed">Copy codes</x-ui.copy-button>', [
+        'failed' => "Couldn't copy, select the codes manually",
+    ]);
+
+    expect($html)
+        ->toContain("getElementById('codes')")
+        ->toContain('window.isSecureContext')
+        ->toContain("document.execCommand('copy')")
+        ->toContain('Copy codes')
+        ->toContain('select the codes manually')
+        ->toContain('type="button"');
+});
+
+it('passes attributes such as disabled through to the copy button', function (): void {
+    $this->blade('<x-ui.copy-button target="codes" disabled />')
+        ->assertSee('disabled="disabled"', escape: false)
+        ->assertSee('Copy');
+});
+
+it('gives a table row a pointer only when it is clickable', function (): void {
+    $this->blade('<table><tbody><x-ui.table.tr wire:click="open(1)"><td>H1</td></x-ui.table.tr></tbody></table>')
+        ->assertSee('cursor-pointer', escape: false);
+
+    $this->blade('<table><tbody><x-ui.table.tr><td>H1</td></x-ui.table.tr></tbody></table>')
+        ->assertDontSee('cursor-pointer', escape: false);
+});
+
+it('keeps the copy button attribute intact when a message has quotes', function (): void {
+    app()->setLocale('da');
+
+    $html = (string) $this->blade('<x-ui.copy-button target="codes" :copied="$copied" />', [
+        'copied' => 'Copied "all" </span><script>',
+    ]);
+
+    expect($html)
+        ->toContain('Kunne ikke kopiere, markér teksten manuelt')
+        ->toContain('Kopiér')
+        ->not->toContain('<script>')
+        ->not->toContain('"all"');
+});
