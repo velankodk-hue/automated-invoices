@@ -1,8 +1,8 @@
 <div class="contents">
-    <x-ui.page-header :title="__('Settings')" :subtitle="__('The e-conomic connection, invoicing defaults and import sources.')" />
+    <x-ui.page-header :title="__('Settings')" :subtitle="__('The e-conomic connection, invoicing defaults, import sources and who can do what.')" />
 
     <x-ui.tabs :label="__('Settings sections')">
-        @foreach (\App\Livewire\Pages\Settings::TABS as $key => $label)
+        @foreach ($tabs as $key => $label)
             <x-ui.tabs.tab
                 wire:key="tab-{{ $key }}"
                 wire:click="$set('tab', '{{ $key }}')"
@@ -12,10 +12,36 @@
         @endforeach
     </x-ui.tabs>
 
-    <div id="settings-panel" role="tabpanel">
-        @include('partials.coming-soon', [
-            'icon' => 'cog-6-tooth',
-            'phase' => match ($tab) { 'connection', 'invoicing' => 4, 'sources' => 5, 'addresses' => 6, 'users' => 2, default => 9 },
-        ])
+    <div id="settings-panel" role="tabpanel" class="flex flex-col gap-5">
+        @if ($tab === 'users')
+            <x-ui.tabs :label="__('Users & roles')" class="-mt-1">
+                @foreach ($sections as $key => $label)
+                    <x-ui.tabs.tab
+                        wire:key="section-{{ $key }}"
+                        wire:click="$set('section', '{{ $key }}')"
+                        :active="$section === $key"
+                        controls="users-panel"
+                    >{{ __($label) }}</x-ui.tabs.tab>
+                @endforeach
+            </x-ui.tabs>
+
+            <div id="users-panel" role="tabpanel">
+                @switch ($section)
+                    @case('roles')
+                        <livewire:settings.roles wire:key="settings-roles" />
+                        @break
+                    @case('security')
+                        <livewire:settings.security wire:key="settings-security" />
+                        @break
+                    @default
+                        <livewire:settings.users wire:key="settings-users" />
+                @endswitch
+            </div>
+        @else
+            @include('partials.coming-soon', [
+                'icon' => 'cog-6-tooth',
+                'phase' => match ($tab) { 'connection', 'invoicing' => 4, 'sources' => 5, 'addresses' => 6, default => 9 },
+            ])
+        @endif
     </div>
 </div>

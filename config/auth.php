@@ -101,6 +101,15 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Invitations from Settings → Users & roles: the link lives for 7 days. Its own
+        // table, so a password reset token can never be used as an invitation.
+        'invitations' => [
+            'provider' => 'users',
+            'table' => 'user_invitation_tokens',
+            'expire' => 10080,
+            'throttle' => 0,
+        ],
     ],
 
     /*

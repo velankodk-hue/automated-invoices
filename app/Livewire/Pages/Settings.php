@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Livewire\Pages;
 
+use App\Enums\Permission;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -20,26 +22,77 @@ final class Settings extends Component
         'logs' => 'Logs',
     ];
 
+    /** Sub-tabs of Users & roles: key => label translation key. */
+    public const array USER_SECTIONS = [
+        'users' => 'Users',
+        'roles' => 'Roles',
+        'security' => 'Security',
+    ];
+
     #[Url]
     public string $tab = 'connection';
 
+    #[Url(except: 'users')]
+    public string $section = 'users';
+
     public function mount(): void
     {
-        $this->normaliseTab();
+        $this->authorize('viewSettings');
+        $this->normalise();
     }
 
     public function updatedTab(): void
     {
-        $this->normaliseTab();
+        $this->normalise();
+    }
+
+    public function updatedSection(): void
+    {
+        $this->normalise();
+    }
+
+    /**
+     * The tabs this user may open, in display order.
+     *
+     * @return array<string, string>
+     */
+    public function tabs(): array
+    {
+        return array_filter(
+            self::TABS,
+            fn (string $key): bool => Gate::allows($this->abilityFor($key)),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * The Users & roles sub-tabs this user may open: Security is for super admins.
+     *
+     * @return array<string, string>
+     */
+    public function sections(): array
+    {
+        return array_filter(
+            self::USER_SECTIONS,
+            fn (string $key): bool => $key !== 'security' || Gate::allows('manageSecuritySettings'),
+            ARRAY_FILTER_USE_KEY,
+        );
     }
 
     public function render(): View
     {
-        return view('livewire.pages.settings')->title(__('Settings'));
+        return view('livewire.pages.settings', ['tabs' => $this->tabs(), 'sections' => $this->sections()])->title(__('Settings'));
     }
 
-    private function normaliseTab(): void
+    private function abilityFor(string $tab): string
     {
-        $this->tab = array_key_exists($this->tab, self::TABS) ? $this->tab : 'connection';
+        return $tab === 'users' ? Permission::UsersManage->value : Permission::SettingsManage->value;
+    }
+
+    private function normalise(): void
+    {
+        $tabs = $this->tabs();
+        $this->tab = array_key_exists($this->tab, $tabs) ? $this->tab : (string) array_key_first($tabs);
+        $this->section = array_key_exists($this->section, $this->sections()) ? $this->section : 'users';
     }
 }
