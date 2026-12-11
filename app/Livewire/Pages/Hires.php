@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Pages;
 
 use App\Enums\HireFilter;
+use App\Enums\Permission;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -20,6 +21,8 @@ final class Hires extends Component
 
     public function mount(): void
     {
+        $this->authorize(Permission::ItemsView->value);
+
         $this->status = $this->filter()->value;
     }
 

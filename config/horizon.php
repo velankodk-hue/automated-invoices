@@ -85,7 +85,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', App\Http\Middleware\RequireTwoFactor::class],
 
     /*
     |--------------------------------------------------------------------------

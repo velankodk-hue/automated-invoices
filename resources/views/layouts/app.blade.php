@@ -63,8 +63,7 @@
                                 <x-ui.avatar :initials="$user->initials()" />
                                 <span class="min-w-0 flex-1 text-sm leading-tight">
                                     <span class="block truncate text-white">{{ $user->name }}</span>
-                                    {{-- Phase 2 shows the role here. --}}
-                                    <span class="block truncate text-ink-text-muted">{{ $user->email }}</span>
+                                    <span class="block truncate text-ink-text-muted">{{ $user->roleLabel() }}</span>
                                 </span>
                                 @svg('heroicon-m-chevron-up-down', 'size-4 shrink-0 text-ink-text-muted', ['aria-hidden' => 'true'])
                                 <span class="sr-only">{{ __('Account menu') }}</span>

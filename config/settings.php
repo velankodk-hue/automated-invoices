@@ -9,7 +9,7 @@ return [
      * put them (manually) here.
      */
     'settings' => [
-
+        App\Settings\SecuritySettings::class,
     ],
 
     /*

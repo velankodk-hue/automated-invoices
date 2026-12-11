@@ -1,0 +1,1 @@
+<x-layouts::error code="500" :title="__('Something went wrong')" :message="__('The error has been logged. Try again in a moment.')" :action="url('/dashboard')" :action-label="__('Back to dashboard')" />

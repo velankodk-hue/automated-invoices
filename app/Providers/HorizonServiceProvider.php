@@ -11,11 +11,10 @@ use Laravel\Horizon\HorizonApplicationServiceProvider;
 final class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
     /**
-     * Outside the local environment Horizon asks this gate. Nobody is allowed
-     * until phase 2 wires it to the super-admin role.
+     * Outside the local environment Horizon asks this gate: super admins only.
      */
     protected function gate(): void
     {
-        Gate::define('viewHorizon', fn (?User $user = null): bool => false);
+        Gate::define('viewHorizon', fn (?User $user = null): bool => $user?->isSuperAdmin() === true);
     }
 }

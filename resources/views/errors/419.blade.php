@@ -1,0 +1,1 @@
+<x-layouts::error code="419" :title="__('Your session expired')" :message="__('For your security the page timed out. Go back, reload it and try again.')" :action="url('/login')" :action-label="__('Log in')" />

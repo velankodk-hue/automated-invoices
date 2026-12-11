@@ -1,0 +1,1 @@
+<x-layouts::error code="403" :title="__('You don\'t have access to this page')" :message="__('Your role doesn\'t include this. Ask an administrator if you need it.')" :action="url('/dashboard')" :action-label="__('Back to dashboard')" />
