@@ -17,6 +17,7 @@ use App\Services\Economic\Exceptions\EconomicException;
 use App\Services\Economic\Exceptions\ProductionAgreementGuardException;
 use App\Services\Economic\Resources\SelfApi;
 use App\Services\Economic\Support\CredentialsResolver;
+use App\Services\Economic\Support\EconomicCredentials;
 use App\Support\Audit;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
@@ -49,11 +50,14 @@ final readonly class ConnectEconomicAgreement
             'grantToken' => ['required', 'string', 'max:255', 'regex:/^\S+$/'],
         ])->validate();
 
-        $remote = $this->verify($grantToken);
+        $remote = $this->verify($this->resolver->forGrantToken($grantToken));
         $existing = EconomicAgreement::current();
 
-        if ($existing instanceof EconomicAgreement && $existing->agreement_number !== $remote->agreementNumber && $existing->invoices()->exists()) {
-            throw ValidationException::withMessages(['grantToken' => __('This token opens agreement :new, but invoices were already created in agreement :old. Use a token for agreement :old.', [
+        // Invoices and customer links hold numbers that only mean something in the old agreement.
+        if ($existing instanceof EconomicAgreement
+            && $existing->agreement_number !== $remote->agreementNumber
+            && ($existing->invoices()->exists() || $existing->customerMappings()->exists())) {
+            throw ValidationException::withMessages(['grantToken' => __('This token opens agreement :new, but invoices or client links already belong to agreement :old. Use a token for agreement :old.', [
                 'new' => $remote->agreementNumber,
                 'old' => $existing->agreement_number,
             ])]);
@@ -84,12 +88,10 @@ final readonly class ConnectEconomicAgreement
         return $agreement;
     }
 
-    private function verify(string $grantToken): AgreementData
+    private function verify(EconomicCredentials $credentials): AgreementData
     {
-        $client = $this->client->withCredentials($this->resolver->forGrantToken($grantToken));
-
         try {
-            return new SelfApi($client)->get();
+            return new SelfApi($this->client->withCredentials($credentials))->get();
         } catch (EconomicAuthenticationException) {
             throw ValidationException::withMessages(['grantToken' => __('e-conomic rejected this grant token. Check that it belongs to this app and has not been revoked.')]);
         } catch (ProductionAgreementGuardException $exception) {

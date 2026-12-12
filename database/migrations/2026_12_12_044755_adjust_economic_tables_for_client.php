@@ -30,6 +30,12 @@ return new class extends Migration
 
     public function down(): void
     {
+        // A disconnected agreement has no token, and invoices may still point at its row.
+        throw_if(
+            DB::table('economic_agreements')->whereNull('grant_token')->exists(),
+            new RuntimeException('Reconnect or remove the disconnected e-conomic agreement before rolling back: grant_token cannot become NOT NULL.'),
+        );
+
         Schema::table('api_logs', function (Blueprint $table): void {
             $table->dropColumn('remote_log_id');
         });

@@ -29,8 +29,23 @@ return [
 
     'connect_timeout' => (int) env('ECONOMIC_CONNECT_TIMEOUT', 5),
 
-    // Extra attempts after the first, only for connection errors, 429 and 5xx.
-    'retries' => (int) env('ECONOMIC_RETRIES', 3),
+    /*
+    | Retries happen only for connection errors, 429 and 5xx (a POST only when e-conomic
+    | surely didn't act: 429 or a connection that never opened). A web request gets short
+    | limits so a page never hangs; console commands and queued jobs can wait longer.
+    */
+    'limits' => [
+        'web' => [
+            'retries' => 1,
+            'max_retry_after_seconds' => 5,
+            'max_rate_limit_wait_seconds' => 5,
+        ],
+        'background' => [
+            'retries' => (int) env('ECONOMIC_RETRIES', 3),
+            'max_retry_after_seconds' => 60,
+            'max_rate_limit_wait_seconds' => 30,
+        ],
+    ],
 
     // First backoff in milliseconds; doubled per attempt, plus up to the same again as jitter.
     'retry_base_ms' => (int) env('ECONOMIC_RETRY_BASE_MS', 500),

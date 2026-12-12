@@ -365,7 +365,7 @@
     "This invitation link is invalid or has expired. Ask an administrator to send a new one.": "Invitationslinket er ugyldigt eller udløbet. Bed en administrator om at sende et nyt.",
     "This link expires in :days days.": "Linket udløber om :days dage.",
     "This section is built in phase :phase.": "Dette afsnit bygges i fase :phase.",
-    "This token opens agreement :new, but invoices were already created in agreement :old. Use a token for agreement :old.": "Dette token åbner aftale :new, men der er allerede oprettet fakturaer i aftale :old. Brug et token til aftale :old.",
+    "This token opens agreement :new, but invoices or client links already belong to agreement :old. Use a token for agreement :old.": "Dette token åbner aftale :new, men fakturaer eller kundetilknytninger hører allerede til aftale :old. Brug et token til aftale :old.",
     "This user has already signed in.": "Brugeren har allerede logget ind.",
     "Tick what each role may do. Super admin can do everything and cannot be changed. You can only grant permissions you have yourself.": "Sæt flueben ved, hvad hver rolle må. Superadministrator kan alt og kan ikke ændres. Du kan kun give rettigheder, du selv har.",
     "Time": "Tidspunkt",

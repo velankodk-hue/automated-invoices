@@ -242,3 +242,23 @@ describe('the reference cache', function (): void {
         expect(array_map(fn (App\Services\Economic\Data\LayoutData $layout): int => $layout->number, app(EconomicReferenceData::class)->layouts()))->toBe([21]);
     });
 });
+
+it('reads cached reference lists back from a serializing cache store', function (): void {
+    // Like Redis in production: the store serializes and refuses to unserialize objects.
+    config(['cache.stores.array.serialize' => true, 'cache.serializable_classes' => false]);
+    app('cache')->forgetDriver('array');
+    Http::fake([
+        'restapi.e-conomic.com/layouts*' => economicResponse('layouts'),
+        'restapi.e-conomic.com/products*' => economicResponse('products'),
+    ]);
+    $reference = app(EconomicReferenceData::class);
+
+    $reference->layouts();
+    $reference->products();
+    $layouts = $reference->layouts();
+    $products = $reference->products();
+
+    Http::assertSentCount(2);
+    expect($layouts[0]->number)->toBe(21)
+        ->and($products[0]->productNumber)->toBe('1002');
+});

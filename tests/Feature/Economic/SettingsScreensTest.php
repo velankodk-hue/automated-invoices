@@ -138,6 +138,19 @@ describe('e-conomic connection', function (): void {
         expect($agreement->refresh()->agreement_number)->toBe(1111111);
     });
 
+    it('refuses a token for another agreement once clients are linked', function (): void {
+        $agreement = EconomicAgreement::factory()->create(['agreement_number' => 1111111]);
+        App\Models\CustomerMapping::factory()->create(['economic_agreement_id' => $agreement->id]);
+        Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
+
+        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+            ->set('grantToken', 'other-agreement-token')
+            ->call('connect')
+            ->assertHasErrors('grantToken');
+
+        expect($agreement->refresh()->agreement_number)->toBe(1111111);
+    });
+
     it('tests the connection and marks it verified', function (): void {
         $this->freezeTime();
         $agreement = EconomicAgreement::factory()->invalid()->create(['agreement_number' => 2477189, 'verified_at' => now()->subDay()]);
@@ -169,7 +182,7 @@ describe('e-conomic connection', function (): void {
     });
 
     it('keeps the status when e-conomic is down', function (): void {
-        config(['economic.retries' => 0]);
+        config(['economic.limits.background.retries' => 0]);
         $agreement = EconomicAgreement::factory()->create(['agreement_number' => 2477189]);
         Http::fake(['restapi.e-conomic.com/self' => Http::response('', 503)]);
 
@@ -347,6 +360,16 @@ describe('API log', function (): void {
             ->assertDontSee('/old');
     });
 });
+
+it('refuses every e-conomic settings action without settings.manage', function (Closure $action): void {
+    $action(userWithRole(App\Enums\Role::Billing));
+})->throws(Illuminate\Auth\Access\AuthorizationException::class)->with([
+    'connect' => [fn (App\Models\User $user) => app(App\Actions\Economic\ConnectEconomicAgreement::class)->handle($user, 'token')],
+    'test' => [fn (App\Models\User $user) => app(App\Actions\Economic\TestEconomicConnection::class)->handle($user)],
+    'disconnect' => [fn (App\Models\User $user) => app(App\Actions\Economic\DisconnectEconomicAgreement::class)->handle($user)],
+    'refresh' => [fn (App\Models\User $user) => app(App\Actions\Economic\RefreshEconomicReferenceData::class)->handle($user)],
+    'save defaults' => [fn (App\Models\User $user) => app(App\Actions\Economic\UpdateInvoicingSettings::class)->handle($user, [])],
+]);
 
 describe('commands', function (): void {
     it('pings e-conomic and counts the reference data', function (): void {

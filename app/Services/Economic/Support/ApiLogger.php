@@ -66,11 +66,15 @@ final class ApiLogger
             return null;
         }
 
+        if (strlen($body) > $this->maxBytes()) {
+            return ['truncated' => true, 'bytes' => strlen($body), 'excerpt' => $this->excerpt($body)];
+        }
+
         try {
             // EconomicJson keeps amounts as sent ("135.00"); plain json_decode would log 135.
             return $this->redactKeys(EconomicJson::decode($body));
         } catch (JsonException) {
-            return ['raw' => mb_scrub(mb_strcut($body, 0, $this->maxBytes()))];
+            return ['raw' => mb_scrub($body)];
         }
     }
 
@@ -93,7 +97,7 @@ final class ApiLogger
         }
 
         if ($bytes > $this->maxBytes()) {
-            return ['truncated' => true, 'bytes' => $bytes, 'excerpt' => mb_scrub(mb_strcut($body, 0, $this->maxBytes()))];
+            return ['truncated' => true, 'bytes' => $bytes, 'excerpt' => $this->excerpt($body)];
         }
 
         try {
@@ -148,6 +152,15 @@ final class ApiLogger
         $secrets = array_filter($secrets, fn (string $secret): bool => $secret !== '');
 
         return $secrets === [] ? $text : str_replace($secrets, self::REDACTED, $text);
+    }
+
+    /**
+     * The start of an oversized body. Half the limit, so JSON escaping of the excerpt (quotes,
+     * backslashes, unicode) can't push the stored value past the limit.
+     */
+    private function excerpt(string $body): string
+    {
+        return mb_scrub(mb_strcut($body, 0, intdiv($this->maxBytes(), 2)));
     }
 
     private function maxBytes(): int

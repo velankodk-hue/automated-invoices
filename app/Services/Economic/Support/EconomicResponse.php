@@ -38,20 +38,29 @@ final readonly class EconomicResponse
      */
     public function collection(): array
     {
-        $items = $this->json()['collection'] ?? null;
+        return $this->page()['items'];
+    }
+
+    /**
+     * One page of a collection, decoded once.
+     *
+     * @return array{items: list<Fields>, hasNextPage: bool}
+     */
+    public function page(): array
+    {
+        $json = $this->json();
+        $items = $json['collection'] ?? null;
 
         if (! is_array($items)) {
             throw new UnexpectedEconomicResponseException('e-conomic sent no "collection".', $this->status);
         }
 
-        return array_values(array_map(
-            static fn (mixed $item): Fields => new Fields(is_array($item) ? $item : []),
-            $items,
-        ));
-    }
-
-    public function hasNextPage(): bool
-    {
-        return is_string(data_get($this->json(), 'pagination.nextPage'));
+        return [
+            'items' => array_values(array_map(
+                static fn (mixed $item): Fields => new Fields(is_array($item) ? $item : []),
+                $items,
+            )),
+            'hasNextPage' => is_string(data_get($json, 'pagination.nextPage')),
+        ];
     }
 }

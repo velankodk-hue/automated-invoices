@@ -32,7 +32,9 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureAuthorization();
 
         // A job inherits the dispatching request's Context; each job gets its own id instead.
-        Queue::before(static fn (): string => CorrelationId::refresh());
+        Queue::before(static fn () => CorrelationId::startJob());
+        Queue::after(static fn () => CorrelationId::endJob());
+        Queue::exceptionOccurred(static fn () => CorrelationId::endJob());
 
         // Livewire re-applies these on its update requests, so a blocked admin can't
         // keep using an already-open page.

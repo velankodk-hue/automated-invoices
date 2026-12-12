@@ -11,19 +11,16 @@ use App\Services\Economic\Data\PaymentTermsData;
 use App\Services\Economic\Data\ProductData;
 use App\Services\Economic\Data\VatZoneData;
 use App\Services\Economic\Exceptions\EconomicNotConnectedException;
-use App\Services\Economic\Resources\CurrenciesApi;
-use App\Services\Economic\Resources\CustomerGroupsApi;
-use App\Services\Economic\Resources\LayoutsApi;
-use App\Services\Economic\Resources\PaymentTermsApi;
-use App\Services\Economic\Resources\ProductsApi;
-use App\Services\Economic\Resources\VatZonesApi;
 use App\Services\Economic\Support\CredentialsResolver;
-use Closure;
+use App\Services\Economic\Support\Fields;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * Reference lists, cached per agreement (config economic.reference_cache_minutes) so
  * dropdowns and blocker checks don't call e-conomic each time. refresh() forgets them.
+ *
+ * The cache holds e-conomic's plain JSON objects, never the DTOs: the cache store refuses
+ * to unserialize objects (config cache.serializable_classes), so DTOs are built after reading.
  */
 final readonly class EconomicReferenceData
 {
@@ -31,12 +28,7 @@ final readonly class EconomicReferenceData
 
     public function __construct(
         private CredentialsResolver $resolver,
-        private VatZonesApi $vatZones,
-        private PaymentTermsApi $paymentTerms,
-        private LayoutsApi $layouts,
-        private ProductsApi $products,
-        private CurrenciesApi $currencies,
-        private CustomerGroupsApi $customerGroups,
+        private EconomicClient $client,
     ) {}
 
     /**
@@ -44,7 +36,7 @@ final readonly class EconomicReferenceData
      */
     public function vatZones(): array
     {
-        return $this->remember('vat-zones', $this->vatZones->all(...));
+        return array_map(VatZoneData::fromFields(...), $this->remember('vat-zones'));
     }
 
     /**
@@ -52,7 +44,7 @@ final readonly class EconomicReferenceData
      */
     public function paymentTerms(): array
     {
-        return $this->remember('payment-terms', $this->paymentTerms->all(...));
+        return array_map(PaymentTermsData::fromFields(...), $this->remember('payment-terms'));
     }
 
     /**
@@ -62,10 +54,10 @@ final readonly class EconomicReferenceData
      */
     public function layouts(): array
     {
-        return $this->remember('layouts', fn (): array => array_values(array_filter(
-            $this->layouts->all(),
+        return array_values(array_filter(
+            array_map(LayoutData::fromFields(...), $this->remember('layouts')),
             static fn (LayoutData $layout): bool => ! $layout->deleted,
-        )));
+        ));
     }
 
     /**
@@ -73,7 +65,7 @@ final readonly class EconomicReferenceData
      */
     public function products(): array
     {
-        return $this->remember('products', $this->products->all(...));
+        return array_map(ProductData::fromFields(...), $this->remember('products'));
     }
 
     /**
@@ -81,7 +73,7 @@ final readonly class EconomicReferenceData
      */
     public function currencies(): array
     {
-        return $this->remember('currencies', $this->currencies->all(...));
+        return array_map(CurrencyData::fromFields(...), $this->remember('currencies'));
     }
 
     /**
@@ -89,7 +81,7 @@ final readonly class EconomicReferenceData
      */
     public function customerGroups(): array
     {
-        return $this->remember('customer-groups', $this->customerGroups->all(...));
+        return array_map(CustomerGroupData::fromFields(...), $this->remember('customer-groups'));
     }
 
     /**
@@ -109,15 +101,19 @@ final readonly class EconomicReferenceData
     }
 
     /**
-     * @template T
+     * The list's objects, from the cache or from e-conomic (the list name is its endpoint).
      *
-     * @param  Closure(): list<T>  $load
-     * @return list<T>
+     * @return list<Fields>
      */
-    private function remember(string $list, Closure $load): array
+    private function remember(string $list): array
     {
-        /** @var list<T> */
-        return Cache::remember($this->key($list), now()->addMinutes((int) config('economic.reference_cache_minutes')), $load);
+        $raw = Cache::remember(
+            $this->key($list),
+            now()->addMinutes((int) config('economic.reference_cache_minutes')),
+            fn (): array => array_map(static fn (Fields $fields): array => $fields->data, $this->client->all('/'.$list)),
+        );
+
+        return array_map(static fn (array $item): Fields => new Fields($item), $raw);
     }
 
     private function key(string $list, ?string $scope = null): string

@@ -93,7 +93,7 @@ final class ApiLogs extends Component
     #[Computed]
     public function logs(): Collection
     {
-        $search = trim($this->search);
+        $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($this->search));
 
         return ApiLog::query()
             ->select(['id', 'service', 'method', 'endpoint', 'status_code', 'duration_ms', 'error', 'created_at'])
@@ -116,7 +116,7 @@ final class ApiLogs extends Component
     #[Computed]
     public function selectedLog(): ?ApiLog
     {
-        return $this->selectedLogId === null ? null : ApiLog::query()->with('loggable')->find($this->selectedLogId);
+        return $this->selectedLogId === null ? null : ApiLog::query()->find($this->selectedLogId);
     }
 
     public static function toneFor(?int $status): Tone
@@ -130,6 +130,9 @@ final class ApiLogs extends Component
 
     public function render(): View
     {
+        // Every filter change re-renders: a revoked permission stops the next one.
+        $this->authorize(Permission::SettingsManage->value);
+
         return view('livewire.settings.api-logs', [
             'outcomes' => self::OUTCOMES,
             'services' => collect(ApiService::cases())->mapWithKeys(fn (ApiService $service): array => [$service->value => $service->label()])->all(),

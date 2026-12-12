@@ -36,13 +36,16 @@ use JsonException;
  */
 final class EconomicClient
 {
-    /** Give up waiting for a rate-limit slot after this many seconds. */
-    private const int MAX_RATE_LIMIT_WAIT_SECONDS = 30;
+    /** Methods that are safe to send twice; anything else is only retried when e-conomic surely didn't act. */
+    private const array IDEMPOTENT_METHODS = ['GET', 'HEAD', 'PUT', 'DELETE'];
 
-    /** Never sleep longer than this for a Retry-After header. */
-    private const int MAX_RETRY_AFTER_SECONDS = 60;
+    /** cURL errors raised before the request left this machine (resolve, connect): nothing was sent. */
+    private const string NOT_SENT_PATTERN = '/cURL error (5|6|7):/';
 
     private ?EconomicCredentials $credentials = null;
+
+    /** null: decide by context (a web request is interactive, console and queue are not). */
+    private ?bool $interactive = null;
 
     public function __construct(
         private readonly CredentialsResolver $resolver,
@@ -56,6 +59,18 @@ final class EconomicClient
     {
         $client = clone $this;
         $client->credentials = $credentials;
+
+        return $client;
+    }
+
+    /**
+     * A copy with the short limits of a web request (fewer retries, short waits), so a
+     * Livewire call fails fast instead of holding the page for minutes.
+     */
+    public function asInteractive(bool $interactive = true): self
+    {
+        $client = clone $this;
+        $client->interactive = $interactive;
 
         return $client;
     }
@@ -94,10 +109,10 @@ final class EconomicClient
         $page = 0;
 
         do {
-            $response = $this->get($path, [...$query, 'skippages' => $page, 'pagesize' => 1000]);
-            array_push($items, ...$response->collection());
+            $result = $this->get($path, [...$query, 'skippages' => $page, 'pagesize' => 1000])->page();
+            array_push($items, ...$result['items']);
             $page++;
-        } while ($response->hasNextPage());
+        } while ($result['hasNextPage']);
 
         return $items;
     }
@@ -161,7 +176,10 @@ final class EconomicClient
     private function send(EconomicCredentials $credentials, string $method, string $path, array $query, ?string $jsonBody, ?Model $loggable, string $accept = 'application/json'): EconomicResponse
     {
         $endpoint = $query === [] ? $path : $path.'?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
-        $retries = max(0, (int) config('economic.retries'));
+        $retries = $this->limit('retries');
+        // A POST that timed out or got a 5xx may have been carried out: sending it again could
+        // create a second draft or customer. The caller checks (findByReference) instead.
+        $idempotent = in_array($method, self::IDEMPOTENT_METHODS, true);
 
         for ($attempt = 0; ; $attempt++) {
             $this->throttle($credentials);
@@ -172,7 +190,7 @@ final class EconomicClient
             } catch (ConnectionException $exception) {
                 $this->log($credentials, $method, $endpoint, $jsonBody, $started, null, $exception->getMessage(), $loggable);
 
-                if ($attempt < $retries) {
+                if ($attempt < $retries && ($idempotent || preg_match(self::NOT_SENT_PATTERN, $exception->getMessage()) === 1)) {
                     $this->backoff($attempt);
 
                     continue;
@@ -188,7 +206,8 @@ final class EconomicClient
                 return new EconomicResponse($response->status(), $response->body());
             }
 
-            if (($response->status() === 429 || $response->serverError()) && $attempt < $retries) {
+            // A 429 means e-conomic refused before doing anything, so it is safe for every method.
+            if ($attempt < $retries && ($response->status() === 429 || ($response->serverError() && $idempotent))) {
                 $this->backoff($attempt, $response->status() === 429 ? $this->retryAfter($response) : null);
 
                 continue;
@@ -213,6 +232,16 @@ final class EconomicClient
         return $jsonBody === null ? $request : $request->withBody($jsonBody, 'application/json');
     }
 
+    /**
+     * A limit from config economic.limits.{web|background}.
+     */
+    private function limit(string $name): int
+    {
+        $profile = ($this->interactive ?? ! app()->runningInConsole()) ? 'web' : 'background';
+
+        return max(0, (int) config(sprintf('economic.limits.%s.%s', $profile, $name)));
+    }
+
     private function credentials(): EconomicCredentials
     {
         return $this->credentials ?? $this->resolver->resolve();
@@ -229,7 +258,7 @@ final class EconomicClient
         $waited = 0;
 
         while (! RateLimiter::attempt($key, $perSecond, static fn (): bool => true, 1)) {
-            if ($waited >= self::MAX_RATE_LIMIT_WAIT_SECONDS) {
+            if ($waited >= $this->limit('max_rate_limit_wait_seconds')) {
                 throw new EconomicRateLimitedException(__('Too many e-conomic calls at once. Try again shortly.'), 429);
             }
 
@@ -245,7 +274,7 @@ final class EconomicClient
     private function backoff(int $attempt, ?int $retryAfterSeconds = null): void
     {
         if ($retryAfterSeconds !== null) {
-            Sleep::for(min($retryAfterSeconds, self::MAX_RETRY_AFTER_SECONDS))->seconds();
+            Sleep::for(min($retryAfterSeconds, $this->limit('max_retry_after_seconds')))->seconds();
 
             return;
         }
@@ -254,6 +283,9 @@ final class EconomicClient
         Sleep::for($base + random_int(0, $base))->milliseconds();
     }
 
+    /**
+     * Only whole seconds are read; an HTTP-date Retry-After falls back to the normal backoff.
+     */
     private function retryAfter(Response $response): ?int
     {
         $header = trim($response->header('Retry-After'));

@@ -111,7 +111,7 @@ it('retries a 429, waiting as long as Retry-After says', function (): void {
 });
 
 it('gives up with a rate-limited exception when 429 never stops', function (): void {
-    config(['economic.retries' => 2]);
+    config(['economic.limits.background.retries' => 2]);
     Http::fake(['restapi.e-conomic.com/self' => Http::response(['message' => 'Slow down'], 429)]);
 
     expect(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->get('/self'))->toThrow(EconomicRateLimitedException::class);
@@ -133,7 +133,7 @@ it('retries a 5xx and then succeeds', function (): void {
 });
 
 it('backs off exponentially, with jitter, between retries', function (): void {
-    config(['economic.retries' => 2, 'economic.retry_base_ms' => 100]);
+    config(['economic.limits.background.retries' => 2, 'economic.retry_base_ms' => 100]);
     Http::fake(['restapi.e-conomic.com/self' => Http::response('', 502)]);
 
     expect(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->get('/self'))->toThrow(EconomicUnavailableException::class);
@@ -143,7 +143,7 @@ it('backs off exponentially, with jitter, between retries', function (): void {
 });
 
 it('retries a timeout and fails as unavailable when it persists', function (): void {
-    config(['economic.retries' => 1]);
+    config(['economic.limits.background.retries' => 1]);
     Http::fake(['restapi.e-conomic.com/self' => Http::failedConnection('cURL error 28: Operation timed out')]);
 
     expect(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->get('/self'))->toThrow(EconomicUnavailableException::class, 'Operation timed out');
@@ -185,7 +185,7 @@ it('never writes a token value to api_logs', function (): void {
         'restapi.e-conomic.com/customers' => economicResponse('error-validation', 400),
         'restapi.e-conomic.com/products*' => Http::failedConnection('could not resolve host for '.APP_SECRET),
     ]);
-    config(['economic.retries' => 0]);
+    config(['economic.limits.background.retries' => 0]);
 
     economicClient()->get('/self');
     rescue(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->post('/customers', ['name' => 'X', 'accessToken' => 'body-token-value']), report: false);
@@ -208,7 +208,8 @@ it('truncates a response body over 64 KB', function (): void {
     $body = ApiLog::query()->sole()->response_body;
     expect($body['truncated'])->toBeTrue()
         ->and($body['bytes'])->toBeGreaterThan(70_000)
-        ->and(strlen($body['excerpt']))->toBe(65_536);
+        ->and($body['excerpt'])->toStartWith('{"agreementNumber":1')
+        ->and(strlen((string) ApiLog::query()->sole()->getRawOriginal('response_body')))->toBeLessThanOrEqual(65_536);
 });
 
 it('records a PDF response by size, not content', function (): void {
@@ -277,4 +278,68 @@ it('gives each queued job its own correlation id', function (): void {
     });
 
     expect(cache()->get('job-correlation-id'))->toBeString()->not->toBe($requestId);
+});
+
+describe('non-idempotent requests', function (): void {
+    it('does not resend a POST after a 5xx: e-conomic may have created the draft', function (): void {
+        Http::fake(['restapi.e-conomic.com/invoices/drafts' => Http::response(['message' => 'Gateway timeout'], 504)]);
+
+        expect(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->post('/invoices/drafts', []))->toThrow(EconomicUnavailableException::class);
+
+        Http::assertSentCount(1);
+    });
+
+    it('does not resend a POST after a read timeout', function (): void {
+        Http::fake(['restapi.e-conomic.com/invoices/drafts' => Http::failedConnection('cURL error 28: Operation timed out after 15001 milliseconds')]);
+
+        expect(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->post('/invoices/drafts', []))->toThrow(EconomicUnavailableException::class);
+
+        expect(ApiLog::query()->count())->toBe(1);
+    });
+
+    it('resends a POST that never left (connection refused) or got a 429', function (): void {
+        Http::fake(['restapi.e-conomic.com/customers' => Http::sequence()
+            ->pushFailedConnection('cURL error 7: Failed to connect to restapi.e-conomic.com')
+            ->push(['message' => 'Slow down'], 429)
+            ->push(economicJson('customer-created'), 201)]);
+
+        expect(economicClient()->post('/customers', ['name' => 'X'])->status)->toBe(201);
+
+        expect(ApiLog::query()->orderBy('id')->pluck('status_code')->all())->toBe([null, 429, 201]);
+    });
+});
+
+it('falls back to backoff for a 429 without Retry-After', function (): void {
+    config(['economic.retry_base_ms' => 100]);
+    Http::fake(['restapi.e-conomic.com/self' => Http::sequence()->push(['message' => 'Slow down'], 429)->push(economicJson('self'))]);
+
+    economicClient()->get('/self');
+
+    Sleep::assertSlept(fn (Carbon\CarbonInterval $duration): bool => $duration->totalMilliseconds >= 100 && $duration->totalMilliseconds <= 200, 1);
+});
+
+it('keeps web requests short: one retry and Retry-After capped at five seconds', function (): void {
+    Http::fake(['restapi.e-conomic.com/self' => Http::response(['message' => 'Slow down'], 429, ['Retry-After' => '120'])]);
+
+    expect(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->asInteractive()->get('/self'))->toThrow(EconomicRateLimitedException::class);
+
+    Http::assertSentCount(2);
+    Sleep::assertSequence([Sleep::for(5)->seconds()]);
+});
+
+it('scrubs a token from a connection error message', function (): void {
+    config(['economic.limits.background.retries' => 0]);
+    Http::fake(['restapi.e-conomic.com/self' => Http::failedConnection('proxy refused header '.ENV_GRANT)]);
+
+    rescue(fn (): App\Services\Economic\Support\EconomicResponse => economicClient()->get('/self'), report: false);
+
+    expect(ApiLog::query()->sole()->error)->toBe('proxy refused header [redacted]');
+});
+
+it('restores the request correlation id after a job ran in the request', function (): void {
+    $requestId = App\Support\CorrelationId::current();
+
+    dispatch(fn (): null => null);
+
+    expect(App\Support\CorrelationId::current())->toBe($requestId);
 });

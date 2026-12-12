@@ -5,16 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Settings;
 
 use App\Actions\Economic\CheckInvoicingDefaults;
+use App\Actions\Economic\LoadInvoicingReferenceOptions;
 use App\Actions\Economic\RefreshEconomicReferenceData;
 use App\Actions\Economic\UpdateInvoicingSettings;
 use App\Enums\Permission;
 use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\User;
-use App\Services\Economic\Data\LayoutData;
-use App\Services\Economic\Data\PaymentTermsData;
-use App\Services\Economic\Data\ProductData;
-use App\Services\Economic\Data\VatZoneData;
-use App\Services\Economic\EconomicReferenceData;
 use App\Services\Economic\Exceptions\EconomicException;
 use App\Services\Economic\Support\CredentialsResolver;
 use App\Settings\InvoicingSettings;
@@ -106,8 +102,6 @@ final class InvoicingDefaults extends Component
     }
 
     /**
-     * Dropdown options (value => label) from e-conomic.
-     *
      * @return array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, products: array<string, string>}
      *
      * @throws EconomicException
@@ -115,17 +109,7 @@ final class InvoicingDefaults extends Component
     #[Computed]
     public function reference(): array
     {
-        $data = app(EconomicReferenceData::class);
-
-        return [
-            'layouts' => collect($data->layouts())->mapWithKeys(fn (LayoutData $item): array => [$item->number => $item->number.' · '.$item->name])->all(),
-            'paymentTerms' => collect($data->paymentTerms())->mapWithKeys(fn (PaymentTermsData $item): array => [$item->number => $item->number.' · '.$item->name])->all(),
-            'vatZones' => collect($data->vatZones())->mapWithKeys(fn (VatZoneData $item): array => [$item->number => $item->number.' · '.$item->name])->all(),
-            'products' => collect($data->products())
-                ->reject(fn (ProductData $item): bool => $item->barred)
-                ->mapWithKeys(fn (ProductData $item): array => [$item->productNumber => $item->productNumber.' · '.$item->name])
-                ->all(),
-        ];
+        return app(LoadInvoicingReferenceOptions::class)->handle();
     }
 
     public function render(CredentialsResolver $resolver): View

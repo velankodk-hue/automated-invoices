@@ -365,7 +365,7 @@
     "This invitation link is invalid or has expired. Ask an administrator to send a new one.": "This invitation link is invalid or has expired. Ask an administrator to send a new one.",
     "This link expires in :days days.": "This link expires in :days days.",
     "This section is built in phase :phase.": "This section is built in phase :phase.",
-    "This token opens agreement :new, but invoices were already created in agreement :old. Use a token for agreement :old.": "This token opens agreement :new, but invoices were already created in agreement :old. Use a token for agreement :old.",
+    "This token opens agreement :new, but invoices or client links already belong to agreement :old. Use a token for agreement :old.": "This token opens agreement :new, but invoices or client links already belong to agreement :old. Use a token for agreement :old.",
     "This user has already signed in.": "This user has already signed in.",
     "Tick what each role may do. Super admin can do everything and cannot be changed. You can only grant permissions you have yourself.": "Tick what each role may do. Super admin can do everything and cannot be changed. You can only grant permissions you have yourself.",
     "Time": "Time",
