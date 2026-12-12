@@ -1,0 +1,927 @@
+{
+	"info": {
+		"_postman_id": "774f6580-6e08-4b5e-9dad-e001585dea84",
+		"name": "Economic",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "60697594",
+		"_collection_link": "https://umarwaqas862-1241128.postman.co/workspace/Umar-Malik's-Workspace~3231320f-d0b4-4b62-80d5-738a7fce330f/collection/60697594-774f6580-6e08-4b5e-9dad-e001585dea84?action=share&source=collection_link&creator=60697594"
+	},
+	"item": [
+		{
+			"name": "https://restapi.e-conomic.com/self",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{economic_base_url}}/self",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"self"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Create Payment Terms",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{ \"name\": \"Net 8 days\", \"paymentTermsType\": \"net\", \"daysOfCredit\": 8 }",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{economic_base_url}}/payment-terms",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"payment-terms"
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Create Payment Terms",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"name\": \"Net 8 days\", \"paymentTermsType\": \"net\", \"daysOfCredit\": 8 }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{economic_base_url}}/payment-terms",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"payment-terms"
+							]
+						}
+					},
+					"status": "Created",
+					"code": 201,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 03:24:03 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "141"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "location",
+							"value": "https://restapi.e-conomic.com/payment-terms/5"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a6899d24b9ba03e8-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "5"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9995/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a6899d24b9ba03e8-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"paymentTermsNumber\": 5,\n    \"daysOfCredit\": 8,\n    \"name\": \"Net 8 days\",\n    \"paymentTermsType\": \"net\",\n    \"self\": \"https://restapi.e-conomic.com/payment-terms/5\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Create Product",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"productNumber\": \"1007\",\n  \"name\": \"Merchant Service Charge\",\n  \"productGroup\": { \"productGroupNumber\": 1 },\n  \"salesPrice\": 0\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{economic_base_url}}/products",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"products"
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Create Product Example",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productNumber\": \"1007\",\n  \"name\": \"Merchant Service Charge\",\n  \"productGroup\": { \"productGroupNumber\": 1 },\n  \"salesPrice\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{economic_base_url}}/products",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"status": "Created",
+					"code": 201,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 03:29:06 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "1109"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "location",
+							"value": "https://restapi.e-conomic.com/products/1007"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a689a48cdb7703e8-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "5"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9995/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a689a48cdb7703e8-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"productNumber\": \"1007\",\n    \"name\": \"Merchant Service Charge\",\n    \"costPrice\": 0,\n    \"recommendedPrice\": 0,\n    \"salesPrice\": 0,\n    \"barred\": false,\n    \"lastUpdated\": \"2026-12-12T03:29:00Z\",\n    \"productGroup\": {\n        \"productGroupNumber\": 1,\n        \"name\": \"Varer m/moms\",\n        \"salesAccounts\": \"https://restapi.e-conomic.com/product-groups/1/sales-accounts\",\n        \"products\": \"https://restapi.e-conomic.com/product-groups/1/products\",\n        \"inventoryEnabled\": false,\n        \"self\": \"https://restapi.e-conomic.com/product-groups/1\"\n    },\n    \"invoices\": {\n        \"drafts\": \"https://restapi.e-conomic.com/products/1007/invoices/drafts\",\n        \"booked\": \"https://restapi.e-conomic.com/products/1007/invoices/booked\",\n        \"self\": \"https://restapi.e-conomic.com/products/1007/invoices\"\n    },\n    \"pricing\": {\n        \"currencySpecificSalesPrices\": \"https://restapi.e-conomic.com/products/1007/pricing/currency-specific-sales-prices\"\n    },\n    \"metaData\": {\n        \"delete\": {\n            \"description\": \"Delete this product.\",\n            \"href\": \"https://restapi.e-conomic.com/products/1007\",\n            \"httpMethod\": \"delete\"\n        },\n        \"replace\": {\n            \"description\": \"Replace this product.\",\n            \"href\": \"https://restapi.e-conomic.com/products/1007\",\n            \"httpMethod\": \"put\"\n        }\n    },\n    \"self\": \"https://restapi.e-conomic.com/products/1007\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Create Customer",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"customerNumber\": 111,\n  \"name\": \"Adhoc Clients\",\n  \"currency\": \"EUR\",\n  \"customerGroup\": { \"customerGroupNumber\": 1 },\n  \"paymentTerms\": { \"paymentTermsNumber\": <from step 1> },\n  \"vatZone\": { \"vatZoneNumber\": <Abroad or EU, from GET /vat-zones> }\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{economic_base_url}}/customers",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"customers"
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Create Customer Example",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Flux Tours\",\n  \"currency\": \"EUR\",\n  \"customerGroup\": { \"customerGroupNumber\": 1 },\n  \"paymentTerms\": { \"paymentTermsNumber\": 1 },\n  \"vatZone\": { \"vatZoneNumber\": 2 }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{economic_base_url}}/customers",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"customers"
+							]
+						}
+					},
+					"status": "Created",
+					"code": 201,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 03:44:49 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "1577"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "location",
+							"value": "https://restapi.e-conomic.com/customers/112"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a689bb915c8303e8-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "5"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9995/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a689bb915c8303e8-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"customerNumber\": 112,\n    \"currency\": \"EUR\",\n    \"paymentTerms\": {\n        \"paymentTermsNumber\": 1,\n        \"self\": \"https://restapi.e-conomic.com/payment-terms/1\"\n    },\n    \"customerGroup\": {\n        \"customerGroupNumber\": 1,\n        \"self\": \"https://restapi.e-conomic.com/customer-groups/1\"\n    },\n    \"balance\": 0,\n    \"dueAmount\": 0,\n    \"name\": \"Flux Tours\",\n    \"vatZone\": {\n        \"vatZoneNumber\": 2,\n        \"self\": \"https://restapi.e-conomic.com/vat-zones/2\"\n    },\n    \"lastUpdated\": \"2026-12-12T03:44:48Z\",\n    \"contacts\": \"https://restapi.e-conomic.com/customers/112/contacts\",\n    \"templates\": {\n        \"invoice\": \"https://restapi.e-conomic.com/customers/112/templates/invoice\",\n        \"invoiceLine\": \"https://restapi.e-conomic.com/customers/112/templates/invoiceline\",\n        \"self\": \"https://restapi.e-conomic.com/customers/112/templates\"\n    },\n    \"totals\": {\n        \"drafts\": \"https://restapi.e-conomic.com/invoices/totals/drafts/customers/112\",\n        \"booked\": \"https://restapi.e-conomic.com/invoices/totals/booked/customers/112\",\n        \"self\": \"https://restapi.e-conomic.com/customers/112/totals\"\n    },\n    \"deliveryLocations\": \"https://restapi.e-conomic.com/customers/112/delivery-locations\",\n    \"invoices\": {\n        \"drafts\": \"https://restapi.e-conomic.com/customers/112/invoices/drafts\",\n        \"booked\": \"https://restapi.e-conomic.com/customers/112/invoices/booked\",\n        \"self\": \"https://restapi.e-conomic.com/customers/112/invoices\"\n    },\n    \"eInvoicingDisabledByDefault\": false,\n    \"metaData\": {\n        \"delete\": {\n            \"description\": \"Delete this customer.\",\n            \"href\": \"https://restapi.e-conomic.com/customers/112\",\n            \"httpMethod\": \"delete\"\n        },\n        \"replace\": {\n            \"description\": \"Replace this customer.\",\n            \"href\": \"https://restapi.e-conomic.com/customers/112\",\n            \"httpMethod\": \"put\"\n        }\n    },\n    \"self\": \"https://restapi.e-conomic.com/customers/112\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Create Draft Invoice",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"date\": \"2026-12-12\",\n  \"currency\": \"EUR\",\n  \"customer\": { \"customerNumber\": 112 },\n  \"recipient\": { \"name\": \"Flux Tours\", \"vatZone\": { \"vatZoneNumber\": 2 } },\n  \"paymentTerms\": { \"paymentTermsNumber\": 1 },\n  \"layout\": { \"layoutNumber\": 19 },\n  \"references\": { \"other\": \"H1699\" },\n  \"lines\": [\n    { \"product\": { \"productNumber\": \"1002\" }, \"description\": \"Test transfer H1699\",\n      \"quantity\": 1, \"unitNetPrice\": 135.00 }\n  ]\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{economic_base_url}}/invoices/drafts",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"invoices",
+						"drafts"
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Create Draft Invoice Example",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"date\": \"2026-12-12\",\n  \"currency\": \"EUR\",\n  \"customer\": { \"customerNumber\": 112 },\n  \"recipient\": { \"name\": \"Flux Tours\", \"vatZone\": { \"vatZoneNumber\": 2 } },\n  \"paymentTerms\": { \"paymentTermsNumber\": 1 },\n  \"layout\": { \"layoutNumber\": 21 },\n  \"references\": { \"other\": \"H1699\" },\n  \"lines\": [\n    { \"product\": { \"productNumber\": \"1002\" }, \"description\": \"Test transfer H1699\",\n      \"quantity\": 1, \"unitNetPrice\": 135.00 }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{economic_base_url}}/invoices/drafts",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"invoices",
+								"drafts"
+							]
+						}
+					},
+					"status": "Created",
+					"code": 201,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 04:05:29 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "1734"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "location",
+							"value": "https://restapi.e-conomic.com/invoices/drafts/1"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a689d9d9d98bb7f7-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "8"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9992/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a689d9d9d98bb7f7-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"draftInvoiceNumber\": 1,\n    \"soap\": {\n        \"currentInvoiceHandle\": {\n            \"id\": 1\n        }\n    },\n    \"templates\": {\n        \"bookingInstructions\": \"https://restapi.e-conomic.com/invoices/drafts/1/templates/booking-instructions\",\n        \"self\": \"https://restapi.e-conomic.com/invoices/drafts/1/templates\"\n    },\n    \"orderNumberDb\": 1,\n    \"attachment\": \"https://restapi.e-conomic.com/invoices/drafts/1/attachment\",\n    \"lines\": [\n        {\n            \"lineNumber\": 1,\n            \"sortKey\": 1,\n            \"description\": \"Test transfer H1699\",\n            \"product\": {\n                \"productNumber\": \"1002\",\n                \"self\": \"https://restapi.e-conomic.com/products/1002\"\n            },\n            \"quantity\": 1,\n            \"unitNetPrice\": 135,\n            \"discountPercentage\": 0,\n            \"unitCostPrice\": 0,\n            \"totalNetAmount\": 135,\n            \"marginInBaseCurrency\": 1009.11,\n            \"marginPercentage\": 100\n        }\n    ],\n    \"date\": \"2026-12-12\",\n    \"currency\": \"EUR\",\n    \"exchangeRate\": 747.486442,\n    \"netAmount\": 135,\n    \"netAmountInBaseCurrency\": 1009.11,\n    \"grossAmount\": 135,\n    \"grossAmountInBaseCurrency\": 1009.11,\n    \"marginInBaseCurrency\": 1009.11,\n    \"marginPercentage\": 100,\n    \"vatAmount\": 0,\n    \"roundingAmount\": 0,\n    \"costPriceInBaseCurrency\": 0,\n    \"dueDate\": \"2026-12-20\",\n    \"paymentTerms\": {\n        \"paymentTermsNumber\": 1,\n        \"daysOfCredit\": 8,\n        \"description\": \"Netto 8 dage\",\n        \"name\": \"Netto 8 dage\",\n        \"paymentTermsType\": \"net\",\n        \"self\": \"https://restapi.e-conomic.com/payment-terms/1\"\n    },\n    \"customer\": {\n        \"customerNumber\": 112,\n        \"self\": \"https://restapi.e-conomic.com/customers/112\"\n    },\n    \"recipient\": {\n        \"name\": \"Flux Tours\",\n        \"vatZone\": {\n            \"name\": \"EU\",\n            \"vatZoneNumber\": 2,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": true,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/2\"\n        }\n    },\n    \"references\": {\n        \"other\": \"H1699\"\n    },\n    \"layout\": {\n        \"layoutNumber\": 21,\n        \"self\": \"https://restapi.e-conomic.com/layouts/21\"\n    },\n    \"pdf\": {\n        \"download\": \"https://restapi.e-conomic.com/invoices/drafts/1/pdf\"\n    },\n    \"lastUpdated\": \"2026-12-12T04:05:00Z\",\n    \"self\": \"https://restapi.e-conomic.com/invoices/drafts/1\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Search Customers",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{economic_base_url}}/customers?filter=email$eq:",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"customers"
+					],
+					"query": [
+						{
+							"key": "filter",
+							"value": "email$eq:"
+						}
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Search Customers",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{economic_base_url}}/customers?filter=email$eq:fluxtours@gmail.com",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"customers"
+							],
+							"query": [
+								{
+									"key": "filter",
+									"value": "email$eq:fluxtours@gmail.com"
+								}
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 04:14:24 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Transfer-Encoding",
+							"value": "chunked"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a689e6eaee974b55-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "3"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9997/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Content-Encoding",
+							"value": "br"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a689e6eaee974b55-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"collection\": [\n        {\n            \"customerNumber\": 112,\n            \"currency\": \"EUR\",\n            \"paymentTerms\": {\n                \"paymentTermsNumber\": 1,\n                \"self\": \"https://restapi.e-conomic.com/payment-terms/1\"\n            },\n            \"customerGroup\": {\n                \"customerGroupNumber\": 1,\n                \"self\": \"https://restapi.e-conomic.com/customer-groups/1\"\n            },\n            \"balance\": 0,\n            \"dueAmount\": 0,\n            \"email\": \"fluxtours@gmail.com\",\n            \"name\": \"Flux Tours\",\n            \"vatZone\": {\n                \"vatZoneNumber\": 2,\n                \"self\": \"https://restapi.e-conomic.com/vat-zones/2\"\n            },\n            \"lastUpdated\": \"2026-12-12T04:12:53Z\",\n            \"contacts\": \"https://restapi.e-conomic.com/customers/112/contacts\",\n            \"templates\": {\n                \"invoice\": \"https://restapi.e-conomic.com/customers/112/templates/invoice\",\n                \"invoiceLine\": \"https://restapi.e-conomic.com/customers/112/templates/invoiceline\",\n                \"self\": \"https://restapi.e-conomic.com/customers/112/templates\"\n            },\n            \"totals\": {\n                \"drafts\": \"https://restapi.e-conomic.com/invoices/totals/drafts/customers/112\",\n                \"booked\": \"https://restapi.e-conomic.com/invoices/totals/booked/customers/112\",\n                \"self\": \"https://restapi.e-conomic.com/customers/112/totals\"\n            },\n            \"deliveryLocations\": \"https://restapi.e-conomic.com/customers/112/delivery-locations\",\n            \"invoices\": {\n                \"drafts\": \"https://restapi.e-conomic.com/customers/112/invoices/drafts\",\n                \"booked\": \"https://restapi.e-conomic.com/customers/112/invoices/booked\",\n                \"self\": \"https://restapi.e-conomic.com/customers/112/invoices\"\n            },\n            \"eInvoicingDisabledByDefault\": false,\n            \"self\": \"https://restapi.e-conomic.com/customers/112\"\n        }\n    ],\n    \"pagination\": {\n        \"skipPages\": 0,\n        \"pageSize\": 20,\n        \"maxPageSizeAllowed\": 1000,\n        \"results\": 1,\n        \"resultsWithoutFilter\": 2,\n        \"firstPage\": \"https://restapi.e-conomic.com/customers?filter=email%24eq%3Afluxtours%40gmail.com&skippages=0&pagesize=20\",\n        \"lastPage\": \"https://restapi.e-conomic.com/customers?filter=email%24eq%3Afluxtours%40gmail.com&skippages=0&pagesize=20\"\n    },\n    \"metaData\": {\n        \"create\": {\n            \"description\": \"Create a new customer\",\n            \"href\": \"https://restapi.e-conomic.com/customers?filter=email%24eq%3Afluxtours%40gmail.com\",\n            \"httpMethod\": \"post\"\n        }\n    },\n    \"self\": \"https://restapi.e-conomic.com/customers?filter=email%24eq%3Afluxtours%40gmail.com\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Search Invoice",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{economic_base_url}}/invoices/drafts?filter=references.other$eq:H1699",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"invoices",
+						"drafts"
+					],
+					"query": [
+						{
+							"key": "filter",
+							"value": "references.other$eq:H1699"
+						}
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Search Invoice",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{economic_base_url}}/invoices/drafts?filter=references.other$eq:H1699",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"invoices",
+								"drafts"
+							],
+							"query": [
+								{
+									"key": "filter",
+									"value": "references.other$eq:H1699"
+								}
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 04:11:13 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Transfer-Encoding",
+							"value": "chunked"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a689e23e2e7d4b55-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "3"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9997/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Content-Encoding",
+							"value": "br"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a689e23e2e7d4b55-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"collection\": [\n        {\n            \"draftInvoiceNumber\": 1,\n            \"soap\": {\n                \"currentInvoiceHandle\": {\n                    \"id\": 1\n                }\n            },\n            \"templates\": {\n                \"bookingInstructions\": \"https://restapi.e-conomic.com/invoices/drafts/1/templates/booking-instructions\",\n                \"self\": \"https://restapi.e-conomic.com/invoices/drafts/1/templates\"\n            },\n            \"orderNumberDb\": 1,\n            \"attachment\": \"https://restapi.e-conomic.com/invoices/drafts/1/attachment\",\n            \"date\": \"2026-12-12\",\n            \"currency\": \"EUR\",\n            \"exchangeRate\": 747.486442,\n            \"netAmount\": 135,\n            \"netAmountInBaseCurrency\": 1009.11,\n            \"grossAmount\": 135,\n            \"grossAmountInBaseCurrency\": 1009.11,\n            \"marginInBaseCurrency\": 1009.11,\n            \"marginPercentage\": 100,\n            \"vatAmount\": 0,\n            \"roundingAmount\": 0,\n            \"costPriceInBaseCurrency\": 0,\n            \"dueDate\": \"2026-12-20\",\n            \"paymentTerms\": {\n                \"paymentTermsNumber\": 1,\n                \"daysOfCredit\": 8,\n                \"description\": \"Netto 8 dage\",\n                \"name\": \"Netto 8 dage\",\n                \"paymentTermsType\": \"net\",\n                \"self\": \"https://restapi.e-conomic.com/payment-terms/1\"\n            },\n            \"customer\": {\n                \"customerNumber\": 112,\n                \"self\": \"https://restapi.e-conomic.com/customers/112\"\n            },\n            \"recipient\": {\n                \"name\": \"Flux Tours\",\n                \"vatZone\": {\n                    \"name\": \"EU\",\n                    \"vatZoneNumber\": 2,\n                    \"enabledForCustomer\": true,\n                    \"enabledForSupplier\": true,\n                    \"self\": \"https://restapi.e-conomic.com/vat-zones/2\"\n                }\n            },\n            \"references\": {\n                \"other\": \"H1699\"\n            },\n            \"layout\": {\n                \"layoutNumber\": 21,\n                \"self\": \"https://restapi.e-conomic.com/layouts/21\"\n            },\n            \"pdf\": {\n                \"download\": \"https://restapi.e-conomic.com/invoices/drafts/1/pdf\"\n            },\n            \"lastUpdated\": \"2026-12-12T04:05:00Z\",\n            \"self\": \"https://restapi.e-conomic.com/invoices/drafts/1\"\n        }\n    ],\n    \"pagination\": {\n        \"skipPages\": 0,\n        \"pageSize\": 20,\n        \"maxPageSizeAllowed\": 1000,\n        \"results\": 1,\n        \"resultsWithoutFilter\": 1,\n        \"firstPage\": \"https://restapi.e-conomic.com/invoices/drafts?filter=references.other%24eq%3AH1699&skippages=0&pagesize=20\",\n        \"lastPage\": \"https://restapi.e-conomic.com/invoices/drafts?filter=references.other%24eq%3AH1699&skippages=0&pagesize=20\"\n    },\n    \"self\": \"https://restapi.e-conomic.com/invoices/drafts?filter=references.other%24eq%3AH1699\"\n}"
+				}
+			]
+		},
+		{
+			"name": "VAT Zones",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{economic_base_url}}/vat-zones",
+					"host": [
+						"{{economic_base_url}}"
+					],
+					"path": [
+						"vat-zones"
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "VAT Zones",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{economic_base_url}}/vat-zones",
+							"host": [
+								"{{economic_base_url}}"
+							],
+							"path": [
+								"vat-zones"
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Date",
+							"value": "Sat, 12 Dec 2026 03:34:24 GMT"
+						},
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Transfer-Encoding",
+							"value": "chunked"
+						},
+						{
+							"key": "Connection",
+							"value": "keep-alive"
+						},
+						{
+							"key": "Cache-Control",
+							"value": "no-store, must-revalidate, no-cache, max-age=0"
+						},
+						{
+							"key": "expires",
+							"value": "Mon, 01 Jan 0001 00:00:00 GMT"
+						},
+						{
+							"key": "x-requestid",
+							"value": "a689ac52c9ff03e8-KHI"
+						},
+						{
+							"key": "x-economicversion",
+							"value": "v261211-1105-0ef7675bd3"
+						},
+						{
+							"key": "x-frame-options",
+							"value": "SAMEORIGIN"
+						},
+						{
+							"key": "x-callcost",
+							"value": "3"
+						},
+						{
+							"key": "x-ratelimiting",
+							"value": "token-limit-10000-per-60-seconds: 9997/10000"
+						},
+						{
+							"key": "via",
+							"value": "1.1 google"
+						},
+						{
+							"key": "cf-cache-status",
+							"value": "DYNAMIC"
+						},
+						{
+							"key": "Strict-Transport-Security",
+							"value": "max-age=15552000; includeSubDomains; preload"
+						},
+						{
+							"key": "Content-Encoding",
+							"value": "br"
+						},
+						{
+							"key": "Server",
+							"value": "cloudflare"
+						},
+						{
+							"key": "CF-RAY",
+							"value": "a689ac52c9ff03e8-KHI"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"collection\": [\n        {\n            \"name\": \"Domestic\",\n            \"vatZoneNumber\": 1,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": true,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/1\"\n        },\n        {\n            \"name\": \"EU\",\n            \"vatZoneNumber\": 2,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": true,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/2\"\n        },\n        {\n            \"name\": \"Abroad\",\n            \"vatZoneNumber\": 3,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": true,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/3\"\n        },\n        {\n            \"name\": \"Domestic exempt VAT\",\n            \"vatZoneNumber\": 4,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/4\"\n        },\n        {\n            \"name\": \"Austria\",\n            \"vatZoneNumber\": 8,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/8\"\n        },\n        {\n            \"name\": \"Belgium\",\n            \"vatZoneNumber\": 9,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/9\"\n        },\n        {\n            \"name\": \"Bulgaria\",\n            \"vatZoneNumber\": 10,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/10\"\n        },\n        {\n            \"name\": \"Cyprus\",\n            \"vatZoneNumber\": 11,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/11\"\n        },\n        {\n            \"name\": \"Czech republic\",\n            \"vatZoneNumber\": 12,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/12\"\n        },\n        {\n            \"name\": \"Germany\",\n            \"vatZoneNumber\": 13,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/13\"\n        },\n        {\n            \"name\": \"Estonia\",\n            \"vatZoneNumber\": 14,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/14\"\n        },\n        {\n            \"name\": \"Spain\",\n            \"vatZoneNumber\": 15,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/15\"\n        },\n        {\n            \"name\": \"Finland\",\n            \"vatZoneNumber\": 16,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/16\"\n        },\n        {\n            \"name\": \"France\",\n            \"vatZoneNumber\": 17,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/17\"\n        },\n        {\n            \"name\": \"Greece\",\n            \"vatZoneNumber\": 18,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/18\"\n        },\n        {\n            \"name\": \"Croatia\",\n            \"vatZoneNumber\": 19,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/19\"\n        },\n        {\n            \"name\": \"Hungary\",\n            \"vatZoneNumber\": 20,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/20\"\n        },\n        {\n            \"name\": \"Ireland\",\n            \"vatZoneNumber\": 21,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/21\"\n        },\n        {\n            \"name\": \"Italy\",\n            \"vatZoneNumber\": 22,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/22\"\n        },\n        {\n            \"name\": \"Lithuania\",\n            \"vatZoneNumber\": 23,\n            \"enabledForCustomer\": true,\n            \"enabledForSupplier\": false,\n            \"self\": \"https://restapi.e-conomic.com/vat-zones/23\"\n        }\n    ],\n    \"pagination\": {\n        \"skipPages\": 0,\n        \"pageSize\": 20,\n        \"maxPageSizeAllowed\": 1000,\n        \"results\": 32,\n        \"resultsWithoutFilter\": 32,\n        \"firstPage\": \"https://restapi.e-conomic.com/vat-zones?skippages=0&pagesize=20\",\n        \"nextPage\": \"https://restapi.e-conomic.com/vat-zones?skippages=1&pagesize=20\",\n        \"lastPage\": \"https://restapi.e-conomic.com/vat-zones?skippages=1&pagesize=20\"\n    },\n    \"self\": \"https://restapi.e-conomic.com/vat-zones\"\n}"
+				}
+			]
+		},
+		{
+			"name": "https://restapi.e-conomic.com/vat-zones/2",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://restapi.e-conomic.com/vat-zones/2",
+					"protocol": "https",
+					"host": [
+						"restapi",
+						"e-conomic",
+						"com"
+					],
+					"path": [
+						"vat-zones",
+						"2"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "economic_app_secret",
+			"value": ""
+		},
+		{
+			"key": "economic_agreement_grant",
+			"value": ""
+		},
+		{
+			"key": "economic_base_url",
+			"value": "https://restapi.e-conomic.com",
+			"type": "string"
+		}
+	]
+}
