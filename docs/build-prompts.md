@@ -450,5 +450,132 @@ anything you assumed or had to change from the schema (and why).
 
 ---
 
+## Phase 4: e-conomic client and settings
+
+```
+PHASE 4: E-CONOMIC CLIENT AND SETTINGS.
+
+Read first: CLAUDE.md, docs/decisions-log.md, docs/economic-api-findings.md,
+docs/application-spec.md §3.8 (Settings) and §1.5 (blockers that depend on e-conomic),
+docs/database-schema.md §3.3 and §3.9 (economic_agreements, settings, api_logs), and
+every file in docs/economic-samples/ (real requests and responses from our test
+company; build the DTOs and tests from them). Work on a branch phase-4-economic-client;
+merge into main at the end and push.
+
+Goal: one well-tested client for e-conomic's REST API, the Settings screens to connect
+it and choose invoicing defaults, and full request logging. No hires and no draft
+creation from hires yet (phase 8); this phase only builds and proves the client.
+
+1. Configuration and connection
+   - config/economic.php: rest_base_url, app_secret_token (env), timeout (15s),
+     connect_timeout (5s), retries, a list of production agreement numbers
+     (ECONOMIC_PRODUCTION_AGREEMENTS, comma-separated).
+   - The grant token lives encrypted in economic_agreements (one row). The
+     ECONOMIC_AGREEMENT_GRANT_TOKEN env value is a local-only fallback used when no
+     row exists.
+   - Production guard: outside production, refuse every call (typed exception, clear
+     message) if GET /self reports an agreement number in the production list.
+
+2. App\Services\Economic\EconomicClient (one place for HTTP)
+   - Http facade with base URL, X-AppSecretToken + X-AgreementGrantToken headers,
+     Content-Type/Accept JSON, timeout and connect timeout.
+   - Retries ONLY on connection errors, 429 (respect Retry-After) and 5xx, with
+     exponential backoff and jitter; never on other 4xx.
+   - Rate limiting with Laravel's RateLimiter (configurable per second), shared by
+     web requests and jobs.
+   - Error mapping to typed exceptions in App\Services\Economic\Exceptions:
+     EconomicValidationException (400, carrying "errors"/"developerHint"/"logId"),
+     EconomicAuthenticationException (401/403), EconomicNotFoundException (404),
+     EconomicRateLimitedException (429 after retries), EconomicUnavailableException
+     (5xx/connection after retries), ProductionAgreementGuardException.
+   - Every call is written to api_logs: method, path (never the tokens), status,
+     duration, sanitised request body, response body truncated to 64 KB,
+     correlation id (one per job/request), e-conomic's logId, and the morph target
+     when given. A test asserts no token value ever appears in api_logs.
+
+3. Resources (App\Services\Economic\Resources), returning readonly DTOs
+   (App\Services\Economic\Data), built from the sample files:
+   - SelfApi: get() → agreement number, company name, user.
+   - CustomersApi: find(int $number), findByEmail(string), searchByName(string)
+     (filter on name, max 5), create(CustomerData) — customerNumber is OMITTED from
+     the JSON when null (e-conomic rejects null and assigns the next free number);
+     the response's customerNumber is returned.
+   - Reference data: VatZonesApi, PaymentTermsApi, LayoutsApi, ProductsApi,
+     CurrenciesApi, CustomerGroupsApi — all() with paging (pagesize up to 1000,
+     follow nextPage).
+   - DraftInvoicesApi: create(DraftInvoiceData) → draft number + totals;
+     find(int $number); findByReference(string $reference) using
+     filter=references.other$eq:<ref>; pdf(int $number) → binary.
+   - Filter values are URL-encoded correctly ($eq:, special characters in emails,
+     names with spaces or "&").
+   - Money: amounts go to e-conomic as JSON numbers with exactly 2 decimals, built
+     from minor units without float arithmetic (e.g. 13500 → 135.00); amounts read
+     back are converted to minor units with brick/money (never via float).
+   - Product numbers are strings ("1002"), customer numbers integers.
+
+4. Reference-data cache
+   - Cache each reference list for 60 minutes per agreement; a "Refresh from
+     e-conomic" action clears it. Customers and drafts are never cached.
+
+5. Settings screens (Fjord, x-ui components only; permission settings.manage)
+   - "e-conomic connection" tab:
+     - Status pill (connected / invalid / revoked / not connected), agreement name
+       and number, last verified.
+     - "Connect" / "Replace grant token" (modal; the token is write-only, never shown
+       again), then an automatic GET /self; on success status connected.
+     - "Test connection" button (GET /self) with a toast result.
+     - "Disconnect" (confirmation; clears the token, status revoked).
+     - All changes are audited (AuditEvent: EconomicConnected, EconomicTokenReplaced,
+       EconomicDisconnected, EconomicConnectionTested).
+   - "Invoicing defaults" tab (InvoicingSettings):
+     - Dropdowns from live reference data: layout, payment terms, VAT zone; product
+       pickers for international (1002), domestic (1008) and merchant charge (1007)
+       that only allow existing products; ad hoc customer number checked to exist;
+       merchant charge rate (percent input, stored as basis points).
+     - "Refresh from e-conomic" button.
+     - Validation shows which saved value no longer exists in e-conomic.
+     - Audited (InvoicingSettingsChanged with old and new values).
+   - Logs tab: an API log table (service, method, path, status pill, duration,
+     time) with filters; the bottom sheet shows the sanitised request and response.
+     (Permission settings.manage.)
+
+6. Commands
+   - php artisan economic:ping → prints agreement name/number and the reference-data
+     counts; non-zero exit on failure.
+   - php artisan economic:reference → prints layouts, payment terms, VAT zones and
+     products as tables (useful for setup).
+
+Tests (Pest; Http::fake + Http::preventStrayRequests; fixtures from
+docs/economic-samples/ copied to tests/Fixtures/economic/):
+- Each resource parses the real sample responses into DTOs.
+- create customer: number omitted when null, included when given; returns the number.
+- create draft: the JSON sent matches the sample request shape; 135.00 is sent as a
+  number with 2 decimals from 13500 minor units; totals parsed to minor units.
+- findByReference and findByEmail: correct URL encoding; empty collection → null.
+- Error mapping: 400 (with errors/logId), 401, 404, 429 then success (retried),
+  429 forever (rate-limited exception), 500 then success, timeout.
+- No retry on 400/404.
+- api_logs: one row per call, no token values anywhere, response truncated.
+- Production guard: a production agreement number blocks calls outside production.
+- Settings screens: permission checks (403 without settings.manage), connect flow
+  with a faked GET /self, the token never rendered back, defaults validation.
+- Commands: ping success and failure exit codes.
+
+Verification (in addition to /check):
+- Against our TEST company (never production): economic:ping succeeds; Settings →
+  connection shows the company; the defaults dropdowns are filled; Test connection
+  works; the API log shows the calls without tokens.
+- Report the reference values you see (layout numbers, payment terms, VAT zones,
+  products) so I can confirm the defaults.
+
+Out of scope: hires, building invoices from hires, the draft job, customer
+linking UI (phases 5–8). The client methods for them exist and are tested now.
+
+When finished, list the client methods, the exceptions, the settings fields, and
+anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 4–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 5–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
