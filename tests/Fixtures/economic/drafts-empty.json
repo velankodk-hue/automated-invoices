@@ -1,0 +1,12 @@
+{
+    "self": "https://restapi.e-conomic.com/invoices/drafts?filter=references.other%24eq%3ANOPE-x%26y+z",
+    "collection": [],
+    "pagination": {
+        "results": 0,
+        "pageSize": 20,
+        "skipPages": 0,
+        "developerHint": "Pagination links are suppressed when there are no results.",
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 1
+    }
+}

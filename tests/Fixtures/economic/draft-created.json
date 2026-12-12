@@ -1,0 +1,79 @@
+{
+    "draftInvoiceNumber": 1,
+    "soap": {
+        "currentInvoiceHandle": {
+            "id": 1
+        }
+    },
+    "templates": {
+        "bookingInstructions": "https://restapi.e-conomic.com/invoices/drafts/1/templates/booking-instructions",
+        "self": "https://restapi.e-conomic.com/invoices/drafts/1/templates"
+    },
+    "orderNumberDb": 1,
+    "attachment": "https://restapi.e-conomic.com/invoices/drafts/1/attachment",
+    "lines": [
+        {
+            "lineNumber": 1,
+            "sortKey": 1,
+            "description": "Test transfer H1699",
+            "product": {
+                "productNumber": "1002",
+                "self": "https://restapi.e-conomic.com/products/1002"
+            },
+            "quantity": 1,
+            "unitNetPrice": 135,
+            "discountPercentage": 0,
+            "unitCostPrice": 0,
+            "totalNetAmount": 135,
+            "marginInBaseCurrency": 1009.11,
+            "marginPercentage": 100
+        }
+    ],
+    "date": "2026-12-12",
+    "currency": "EUR",
+    "exchangeRate": 747.486442,
+    "netAmount": 135,
+    "netAmountInBaseCurrency": 1009.11,
+    "grossAmount": 135,
+    "grossAmountInBaseCurrency": 1009.11,
+    "marginInBaseCurrency": 1009.11,
+    "marginPercentage": 100,
+    "vatAmount": 0,
+    "roundingAmount": 0,
+    "costPriceInBaseCurrency": 0,
+    "dueDate": "2026-12-20",
+    "paymentTerms": {
+        "paymentTermsNumber": 1,
+        "daysOfCredit": 8,
+        "description": "Netto 8 dage",
+        "name": "Netto 8 dage",
+        "paymentTermsType": "net",
+        "self": "https://restapi.e-conomic.com/payment-terms/1"
+    },
+    "customer": {
+        "customerNumber": 112,
+        "self": "https://restapi.e-conomic.com/customers/112"
+    },
+    "recipient": {
+        "name": "Flux Tours",
+        "vatZone": {
+            "name": "EU",
+            "vatZoneNumber": 2,
+            "enabledForCustomer": true,
+            "enabledForSupplier": true,
+            "self": "https://restapi.e-conomic.com/vat-zones/2"
+        }
+    },
+    "references": {
+        "other": "H1699"
+    },
+    "layout": {
+        "layoutNumber": 21,
+        "self": "https://restapi.e-conomic.com/layouts/21"
+    },
+    "pdf": {
+        "download": "https://restapi.e-conomic.com/invoices/drafts/1/pdf"
+    },
+    "lastUpdated": "2026-12-12T04:05:00Z",
+    "self": "https://restapi.e-conomic.com/invoices/drafts/1"
+}

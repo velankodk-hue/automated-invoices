@@ -1,0 +1,91 @@
+{
+    "self": "https://restapi.e-conomic.com/self",
+    "user": {
+        "name": "Test User",
+        "email": "owner@example.test",
+        "loginId": "owner@example.test",
+        "language": {
+            "name": "English-UK",
+            "self": "https://restapi.e-conomic.com/languages/7",
+            "culture": "en-GB",
+            "languageNumber": 7
+        },
+        "agreementNumber": 2477189
+    },
+    "company": {
+        "zip": "1000",
+        "city": "København K",
+        "name": "Din virksomhed",
+        "email": "company@example.test",
+        "attention": "Test User",
+        "phoneNumber": "00000000",
+        "addressLine1": "Testvej 1"
+    },
+    "modules": [
+        {
+            "name": "Dimension (afdeling/kvantum)",
+            "self": "https://restapi.e-conomic.com/modules/agreement/14",
+            "moduleNumber": 14
+        },
+        {
+            "name": "Budget",
+            "self": "https://restapi.e-conomic.com/modules/agreement/57",
+            "moduleNumber": 57
+        },
+        {
+            "name": "Smart Bank",
+            "self": "https://restapi.e-conomic.com/modules/agreement/70",
+            "moduleNumber": 70
+        },
+        {
+            "name": "Smart Inbox",
+            "self": "https://restapi.e-conomic.com/modules/agreement/73",
+            "moduleNumber": 73
+        },
+        {
+            "name": "Subscription and Direct Debit",
+            "self": "https://restapi.e-conomic.com/modules/agreement/74",
+            "moduleNumber": 74
+        },
+        {
+            "name": "Fixed Assets and Accruals",
+            "self": "https://restapi.e-conomic.com/modules/agreement/75",
+            "moduleNumber": 75
+        },
+        {
+            "name": "Indscanning",
+            "self": "https://restapi.e-conomic.com/modules/agreement/3",
+            "moduleNumber": 3
+        }
+    ],
+    "settings": {
+        "baseCurrency": "DKK",
+        "defaultPaymentTerm": ""
+    },
+    "userName": "Test User",
+    "signupDate": "2026-12-02",
+    "application": {
+        "name": "CDS Integration",
+        "self": "https://restapi.e-conomic.com/apps/34470",
+        "created": "2026-12-02",
+        "appNumber": 34470,
+        "requiredRoles": [
+            {
+                "name": "SuperUser",
+                "roleNumber": 2
+            }
+        ],
+        "appPublicToken": "[redacted]"
+    },
+    "agreementType": {
+        "name": "denmark",
+        "agreementTypeNumber": 1,
+        "subscriptionPlanLevel": "complete"
+    },
+    "agreementNumber": 2477189,
+    "bankInformation": {
+        "pbsCustomerGroupNumber": "1"
+    },
+    "companyAffiliation": "Test User",
+    "canSendElectronicInvoice": false
+}

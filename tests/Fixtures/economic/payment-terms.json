@@ -1,0 +1,44 @@
+{
+    "self": "https://restapi.e-conomic.com/payment-terms?skippages=0&pagesize=1000",
+    "collection": [
+        {
+            "name": "Netto 8 dage",
+            "self": "https://restapi.e-conomic.com/payment-terms/1",
+            "description": "Netto 8 dage",
+            "daysOfCredit": 8,
+            "paymentTermsType": "net",
+            "paymentTermsNumber": 1
+        },
+        {
+            "name": "Løbende måned 30 dage",
+            "self": "https://restapi.e-conomic.com/payment-terms/2",
+            "description": "Løbende måned 30 dage",
+            "daysOfCredit": 30,
+            "paymentTermsType": "invoiceMonth",
+            "paymentTermsNumber": 2
+        },
+        {
+            "name": "Til omgående betaling",
+            "self": "https://restapi.e-conomic.com/payment-terms/3",
+            "daysOfCredit": 0,
+            "paymentTermsType": "net",
+            "paymentTermsNumber": 3
+        },
+        {
+            "name": "Netto 14 dage",
+            "self": "https://restapi.e-conomic.com/payment-terms/4",
+            "daysOfCredit": 14,
+            "paymentTermsType": "net",
+            "paymentTermsNumber": 4
+        }
+    ],
+    "pagination": {
+        "results": 4,
+        "lastPage": "https://restapi.e-conomic.com/payment-terms?skippages=0&pagesize=1000",
+        "pageSize": 1000,
+        "firstPage": "https://restapi.e-conomic.com/payment-terms?skippages=0&pagesize=1000",
+        "skipPages": 0,
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 4
+    }
+}

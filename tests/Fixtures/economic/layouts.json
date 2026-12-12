@@ -1,0 +1,24 @@
+{
+    "self": "https://restapi.e-conomic.com/layouts?skippages=0&pagesize=1000",
+    "collection": [
+        {
+            "name": "DK. std. m. bankoplys. 1.8",
+            "self": "https://restapi.e-conomic.com/layouts/21",
+            "layoutNumber": 21
+        },
+        {
+            "name": "DK. std. m. girokort 1.8",
+            "self": "https://restapi.e-conomic.com/layouts/22",
+            "layoutNumber": 22
+        }
+    ],
+    "pagination": {
+        "results": 2,
+        "lastPage": "https://restapi.e-conomic.com/layouts?skippages=0&pagesize=1000",
+        "pageSize": 1000,
+        "firstPage": "https://restapi.e-conomic.com/layouts?skippages=0&pagesize=1000",
+        "skipPages": 0,
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 2
+    }
+}

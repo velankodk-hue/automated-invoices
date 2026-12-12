@@ -1,0 +1,238 @@
+{
+    "self": "https://restapi.e-conomic.com/vat-zones?skippages=0&pagesize=1000",
+    "collection": [
+        {
+            "name": "Domestic",
+            "self": "https://restapi.e-conomic.com/vat-zones/1",
+            "vatZoneNumber": 1,
+            "enabledForCustomer": true,
+            "enabledForSupplier": true
+        },
+        {
+            "name": "EU",
+            "self": "https://restapi.e-conomic.com/vat-zones/2",
+            "vatZoneNumber": 2,
+            "enabledForCustomer": true,
+            "enabledForSupplier": true
+        },
+        {
+            "name": "Abroad",
+            "self": "https://restapi.e-conomic.com/vat-zones/3",
+            "vatZoneNumber": 3,
+            "enabledForCustomer": true,
+            "enabledForSupplier": true
+        },
+        {
+            "name": "Domestic exempt VAT",
+            "self": "https://restapi.e-conomic.com/vat-zones/4",
+            "vatZoneNumber": 4,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Austria",
+            "self": "https://restapi.e-conomic.com/vat-zones/8",
+            "vatZoneNumber": 8,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Belgium",
+            "self": "https://restapi.e-conomic.com/vat-zones/9",
+            "vatZoneNumber": 9,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Bulgaria",
+            "self": "https://restapi.e-conomic.com/vat-zones/10",
+            "vatZoneNumber": 10,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Cyprus",
+            "self": "https://restapi.e-conomic.com/vat-zones/11",
+            "vatZoneNumber": 11,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Czech republic",
+            "self": "https://restapi.e-conomic.com/vat-zones/12",
+            "vatZoneNumber": 12,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Germany",
+            "self": "https://restapi.e-conomic.com/vat-zones/13",
+            "vatZoneNumber": 13,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Estonia",
+            "self": "https://restapi.e-conomic.com/vat-zones/14",
+            "vatZoneNumber": 14,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Spain",
+            "self": "https://restapi.e-conomic.com/vat-zones/15",
+            "vatZoneNumber": 15,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Finland",
+            "self": "https://restapi.e-conomic.com/vat-zones/16",
+            "vatZoneNumber": 16,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "France",
+            "self": "https://restapi.e-conomic.com/vat-zones/17",
+            "vatZoneNumber": 17,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Greece",
+            "self": "https://restapi.e-conomic.com/vat-zones/18",
+            "vatZoneNumber": 18,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Croatia",
+            "self": "https://restapi.e-conomic.com/vat-zones/19",
+            "vatZoneNumber": 19,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Hungary",
+            "self": "https://restapi.e-conomic.com/vat-zones/20",
+            "vatZoneNumber": 20,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Ireland",
+            "self": "https://restapi.e-conomic.com/vat-zones/21",
+            "vatZoneNumber": 21,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Italy",
+            "self": "https://restapi.e-conomic.com/vat-zones/22",
+            "vatZoneNumber": 22,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Lithuania",
+            "self": "https://restapi.e-conomic.com/vat-zones/23",
+            "vatZoneNumber": 23,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Luxembourg",
+            "self": "https://restapi.e-conomic.com/vat-zones/24",
+            "vatZoneNumber": 24,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Latvia",
+            "self": "https://restapi.e-conomic.com/vat-zones/25",
+            "vatZoneNumber": 25,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Malta",
+            "self": "https://restapi.e-conomic.com/vat-zones/26",
+            "vatZoneNumber": 26,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Netherlands",
+            "self": "https://restapi.e-conomic.com/vat-zones/27",
+            "vatZoneNumber": 27,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Poland",
+            "self": "https://restapi.e-conomic.com/vat-zones/28",
+            "vatZoneNumber": 28,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Portugal",
+            "self": "https://restapi.e-conomic.com/vat-zones/29",
+            "vatZoneNumber": 29,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Romania",
+            "self": "https://restapi.e-conomic.com/vat-zones/30",
+            "vatZoneNumber": 30,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Sweden",
+            "self": "https://restapi.e-conomic.com/vat-zones/31",
+            "vatZoneNumber": 31,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Slovenia",
+            "self": "https://restapi.e-conomic.com/vat-zones/32",
+            "vatZoneNumber": 32,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "Slovakia",
+            "self": "https://restapi.e-conomic.com/vat-zones/33",
+            "vatZoneNumber": 33,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "North Ireland",
+            "self": "https://restapi.e-conomic.com/vat-zones/34",
+            "vatZoneNumber": 34,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        },
+        {
+            "name": "North Ireland Exc.",
+            "self": "https://restapi.e-conomic.com/vat-zones/35",
+            "vatZoneNumber": 35,
+            "enabledForCustomer": true,
+            "enabledForSupplier": false
+        }
+    ],
+    "pagination": {
+        "results": 32,
+        "lastPage": "https://restapi.e-conomic.com/vat-zones?skippages=0&pagesize=1000",
+        "pageSize": 1000,
+        "firstPage": "https://restapi.e-conomic.com/vat-zones?skippages=0&pagesize=1000",
+        "skipPages": 0,
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 32
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "logId": "a68a213b1efaa41c-KHI",
+    "errors": {
+        "customer": {
+            "errors": [
+                {
+                    "errorCode": "E07010",
+                    "inputValue": 999999,
+                    "errorMessage": "Customer '999999' not found.",
+                    "propertyName": "customer",
+                    "developerHint": "Find a list of customers at https://restapi.e-conomic.com/customers ."
+                }
+            ]
+        }
+    },
+    "logTime": "2026-12-12T05:54:13",
+    "message": "Validation failed. 1 error found.",
+    "errorCode": "E04300",
+    "errorCount": 1,
+    "developerHint": "Inspect validation errors and correct your request.",
+    "httpStatusCode": 400
+}

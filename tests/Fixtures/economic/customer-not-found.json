@@ -1,0 +1,7 @@
+{
+    "logId": "a68a20bc49e32704-KHI",
+    "logTime": "2026-12-12T05:53:52",
+    "message": "Customer '999999' was not found!",
+    "errorCode": "E06000",
+    "httpStatusCode": 404
+}

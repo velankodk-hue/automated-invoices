@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 arch('php preset')->preset()->php();
 arch('security preset')->preset()->security();
-arch('laravel preset')->preset()->laravel();
+// The e-conomic client's typed exceptions live next to it (App\Services\Economic\Exceptions),
+// as the phase 4 spec asks, instead of in App\Exceptions.
+arch('laravel preset')->preset()->laravel()->ignoring('App\Services\Economic\Exceptions');
 
 arch('strict types everywhere')
     ->expect(['App', 'Database', 'Tests'])
@@ -39,6 +41,18 @@ arch('no HTTP client is used outside the service layer')
 arch('policies, listeners and Livewire components are final')
     ->expect(['App\Policies', 'App\Listeners', 'App\Livewire\Pages', 'App\Livewire\Settings', 'App\Livewire\Account'])
     ->toBeFinal();
+
+arch('e-conomic DTOs are final and readonly')
+    ->expect('App\Services\Economic\Data')
+    ->classes()
+    ->toBeFinal()
+    ->toBeReadonly();
+
+arch('e-conomic exceptions extend EconomicException')
+    ->expect('App\Services\Economic\Exceptions')
+    ->classes()
+    ->toExtend(App\Services\Economic\Exceptions\EconomicException::class)
+    ->ignoring(App\Services\Economic\Exceptions\EconomicException::class);
 
 arch('models are final')
     ->expect('App\Models')

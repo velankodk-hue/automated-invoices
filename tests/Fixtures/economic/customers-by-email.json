@@ -1,0 +1,61 @@
+{
+    "collection": [
+        {
+            "customerNumber": 112,
+            "currency": "EUR",
+            "paymentTerms": {
+                "paymentTermsNumber": 1,
+                "self": "https://restapi.e-conomic.com/payment-terms/1"
+            },
+            "customerGroup": {
+                "customerGroupNumber": 1,
+                "self": "https://restapi.e-conomic.com/customer-groups/1"
+            },
+            "balance": 0,
+            "dueAmount": 0,
+            "email": "bookings@flux-tours.example",
+            "name": "Flux Tours",
+            "vatZone": {
+                "vatZoneNumber": 2,
+                "self": "https://restapi.e-conomic.com/vat-zones/2"
+            },
+            "lastUpdated": "2026-12-12T04:12:53Z",
+            "contacts": "https://restapi.e-conomic.com/customers/112/contacts",
+            "templates": {
+                "invoice": "https://restapi.e-conomic.com/customers/112/templates/invoice",
+                "invoiceLine": "https://restapi.e-conomic.com/customers/112/templates/invoiceline",
+                "self": "https://restapi.e-conomic.com/customers/112/templates"
+            },
+            "totals": {
+                "drafts": "https://restapi.e-conomic.com/invoices/totals/drafts/customers/112",
+                "booked": "https://restapi.e-conomic.com/invoices/totals/booked/customers/112",
+                "self": "https://restapi.e-conomic.com/customers/112/totals"
+            },
+            "deliveryLocations": "https://restapi.e-conomic.com/customers/112/delivery-locations",
+            "invoices": {
+                "drafts": "https://restapi.e-conomic.com/customers/112/invoices/drafts",
+                "booked": "https://restapi.e-conomic.com/customers/112/invoices/booked",
+                "self": "https://restapi.e-conomic.com/customers/112/invoices"
+            },
+            "eInvoicingDisabledByDefault": false,
+            "self": "https://restapi.e-conomic.com/customers/112"
+        }
+    ],
+    "pagination": {
+        "skipPages": 0,
+        "pageSize": 20,
+        "maxPageSizeAllowed": 1000,
+        "results": 1,
+        "resultsWithoutFilter": 2,
+        "firstPage": "https://restapi.e-conomic.com/customers?filter=email%24eq%3Abookings%40flux-tours.example&skippages=0&pagesize=20",
+        "lastPage": "https://restapi.e-conomic.com/customers?filter=email%24eq%3Abookings%40flux-tours.example&skippages=0&pagesize=20"
+    },
+    "metaData": {
+        "create": {
+            "description": "Create a new customer",
+            "href": "https://restapi.e-conomic.com/customers?filter=email%24eq%3Abookings%40flux-tours.example",
+            "httpMethod": "post"
+        }
+    },
+    "self": "https://restapi.e-conomic.com/customers?filter=email%24eq%3Abookings%40flux-tours.example"
+}

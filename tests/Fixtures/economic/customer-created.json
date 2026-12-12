@@ -1,0 +1,51 @@
+{
+    "customerNumber": 112,
+    "currency": "EUR",
+    "paymentTerms": {
+        "paymentTermsNumber": 1,
+        "self": "https://restapi.e-conomic.com/payment-terms/1"
+    },
+    "customerGroup": {
+        "customerGroupNumber": 1,
+        "self": "https://restapi.e-conomic.com/customer-groups/1"
+    },
+    "balance": 0,
+    "dueAmount": 0,
+    "name": "Flux Tours",
+    "vatZone": {
+        "vatZoneNumber": 2,
+        "self": "https://restapi.e-conomic.com/vat-zones/2"
+    },
+    "lastUpdated": "2026-12-12T03:44:48Z",
+    "contacts": "https://restapi.e-conomic.com/customers/112/contacts",
+    "templates": {
+        "invoice": "https://restapi.e-conomic.com/customers/112/templates/invoice",
+        "invoiceLine": "https://restapi.e-conomic.com/customers/112/templates/invoiceline",
+        "self": "https://restapi.e-conomic.com/customers/112/templates"
+    },
+    "totals": {
+        "drafts": "https://restapi.e-conomic.com/invoices/totals/drafts/customers/112",
+        "booked": "https://restapi.e-conomic.com/invoices/totals/booked/customers/112",
+        "self": "https://restapi.e-conomic.com/customers/112/totals"
+    },
+    "deliveryLocations": "https://restapi.e-conomic.com/customers/112/delivery-locations",
+    "invoices": {
+        "drafts": "https://restapi.e-conomic.com/customers/112/invoices/drafts",
+        "booked": "https://restapi.e-conomic.com/customers/112/invoices/booked",
+        "self": "https://restapi.e-conomic.com/customers/112/invoices"
+    },
+    "eInvoicingDisabledByDefault": false,
+    "metaData": {
+        "delete": {
+            "description": "Delete this customer.",
+            "href": "https://restapi.e-conomic.com/customers/112",
+            "httpMethod": "delete"
+        },
+        "replace": {
+            "description": "Replace this customer.",
+            "href": "https://restapi.e-conomic.com/customers/112",
+            "httpMethod": "put"
+        }
+    },
+    "self": "https://restapi.e-conomic.com/customers/112"
+}
