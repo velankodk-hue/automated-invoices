@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property int $agreement_number
- * @property string $grant_token
+ * @property string|null $grant_token null once disconnected
  * @property AgreementStatus $status
  * @property CarbonImmutable|null $verified_at
  * @property string|null $last_error
@@ -45,6 +45,19 @@ final class EconomicAgreement extends Model
         'verified_at' => null,
         'last_error' => null,
     ];
+
+    public function isConnected(): bool
+    {
+        return $this->status === AgreementStatus::Connected && $this->grant_token !== null;
+    }
+
+    /**
+     * The single agreement row, if one was ever connected.
+     */
+    public static function current(): ?self
+    {
+        return self::query()->oldest('id')->first();
+    }
 
     /**
      * @return HasMany<Invoice, $this>

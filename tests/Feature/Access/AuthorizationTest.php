@@ -10,6 +10,9 @@ use App\Livewire\Pages\Imports;
 use App\Livewire\Pages\Invoices;
 use App\Livewire\Pages\PaymentLinks;
 use App\Livewire\Pages\Settings;
+use App\Livewire\Settings\ApiLogs;
+use App\Livewire\Settings\EconomicConnection;
+use App\Livewire\Settings\InvoicingDefaults;
 use App\Livewire\Settings\Roles;
 use App\Livewire\Settings\Security;
 use App\Livewire\Settings\Users;
@@ -105,6 +108,15 @@ it('opens Horizon only to super admins', function (string $role, bool $allowed):
 it('refuses the Users & roles screens without users.manage', function (string $component, string $role): void {
     Livewire::actingAs(signInAs($role))->test($component)->assertForbidden();
 })->with([Users::class, Roles::class, Security::class])->with(['billing', 'viewer', NOBODY]);
+
+it('refuses the e-conomic settings screens without settings.manage', function (string $component, string $role): void {
+    if ($role === 'user-admin') {
+        (new Database\Seeders\RolesAndPermissionsSeeder)->run();
+        RoleModel::query()->firstOrCreate(['name' => 'user-admin', 'guard_name' => 'web'])->syncPermissions([Permission::UsersManage->value]);
+    }
+
+    Livewire::actingAs(signInAs($role))->test($component)->assertForbidden();
+})->with([EconomicConnection::class, InvoicingDefaults::class, ApiLogs::class])->with(['billing', 'viewer', 'user-admin']);
 
 it('shows the Users & roles tab only with users.manage', function (): void {
     $role = RoleModel::query()->firstOrCreate(['name' => 'user-admin', 'guard_name' => 'web']);

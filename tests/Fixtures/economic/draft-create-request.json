@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "currency": "EUR",
+  "customer": { "customerNumber": 112 },
+  "recipient": { "name": "Flux Tours", "vatZone": { "vatZoneNumber": 2 } },
+  "paymentTerms": { "paymentTermsNumber": 1 },
+  "layout": { "layoutNumber": 21 },
+  "references": { "other": "H1699" },
+  "lines": [
+    { "product": { "productNumber": "1002" }, "description": "Test transfer H1699",
+      "quantity": 1, "unitNetPrice": 135.00 }
+  ]
+}

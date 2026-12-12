@@ -1,0 +1,662 @@
+{
+    "self": "https://restapi.e-conomic.com/currencies?skippages=0&pagesize=1000",
+    "collection": [
+        {
+            "code": "AED",
+            "name": "United Arab Emirates Dirhams",
+            "self": "https://restapi.e-conomic.com/currencies/AED",
+            "isoNumber": "784"
+        },
+        {
+            "code": "ALL",
+            "name": "Albanian lek",
+            "self": "https://restapi.e-conomic.com/currencies/ALL",
+            "isoNumber": "008"
+        },
+        {
+            "code": "ARS",
+            "name": "Argentine peso",
+            "self": "https://restapi.e-conomic.com/currencies/ARS",
+            "isoNumber": "032"
+        },
+        {
+            "code": "AUD",
+            "name": "Australske dollar",
+            "self": "https://restapi.e-conomic.com/currencies/AUD",
+            "isoNumber": "036"
+        },
+        {
+            "code": "AZN",
+            "name": "Azerbaijanian Manat",
+            "self": "https://restapi.e-conomic.com/currencies/AZN",
+            "isoNumber": "944"
+        },
+        {
+            "code": "BAM",
+            "name": "Bosnia and Herzegovina convertible mark",
+            "self": "https://restapi.e-conomic.com/currencies/BAM",
+            "isoNumber": "977"
+        },
+        {
+            "code": "BDT",
+            "name": "Bangladesh Taka",
+            "self": "https://restapi.e-conomic.com/currencies/BDT",
+            "isoNumber": "050"
+        },
+        {
+            "code": "BGN",
+            "name": "Bulgarske lev",
+            "self": "https://restapi.e-conomic.com/currencies/BGN",
+            "isoNumber": "975"
+        },
+        {
+            "code": "BHD",
+            "name": "Bahraini Dinars",
+            "self": "https://restapi.e-conomic.com/currencies/BHD",
+            "isoNumber": "048"
+        },
+        {
+            "code": "BND",
+            "name": "Brunei dollar",
+            "self": "https://restapi.e-conomic.com/currencies/BND",
+            "isoNumber": "096"
+        },
+        {
+            "code": "BOB",
+            "name": "Bolivia boliviano",
+            "self": "https://restapi.e-conomic.com/currencies/BOB",
+            "isoNumber": "068"
+        },
+        {
+            "code": "BRL",
+            "name": "Brazil Reais",
+            "self": "https://restapi.e-conomic.com/currencies/BRL",
+            "isoNumber": "986"
+        },
+        {
+            "code": "BWP",
+            "name": "Botswana Pula",
+            "self": "https://restapi.e-conomic.com/currencies/BWP",
+            "isoNumber": "072"
+        },
+        {
+            "code": "BYR",
+            "name": "Belarusian Ruble",
+            "self": "https://restapi.e-conomic.com/currencies/BYR",
+            "isoNumber": "112"
+        },
+        {
+            "code": "CAD",
+            "name": "Canadiske dollar",
+            "self": "https://restapi.e-conomic.com/currencies/CAD",
+            "isoNumber": "124"
+        },
+        {
+            "code": "CDF",
+            "name": "Congolesiske francs",
+            "self": "https://restapi.e-conomic.com/currencies/CDF",
+            "isoNumber": "976"
+        },
+        {
+            "code": "CFA",
+            "name": "West african francs",
+            "self": "https://restapi.e-conomic.com/currencies/CFA",
+            "isoNumber": "950"
+        },
+        {
+            "code": "CHF",
+            "name": "Schweizerfranc",
+            "self": "https://restapi.e-conomic.com/currencies/CHF",
+            "isoNumber": "756"
+        },
+        {
+            "code": "CLP",
+            "name": "Chilean peso",
+            "self": "https://restapi.e-conomic.com/currencies/CLP",
+            "isoNumber": "152"
+        },
+        {
+            "code": "CNH",
+            "name": "Chinese Yuan Renminbi",
+            "self": "https://restapi.e-conomic.com/currencies/CNH",
+            "isoNumber": "156"
+        },
+        {
+            "code": "CNY",
+            "name": "Kinesiske yuan renminbi",
+            "self": "https://restapi.e-conomic.com/currencies/CNY",
+            "isoNumber": "156"
+        },
+        {
+            "code": "COP",
+            "name": "Colombian peso",
+            "self": "https://restapi.e-conomic.com/currencies/COP",
+            "isoNumber": "170"
+        },
+        {
+            "code": "CRC",
+            "name": "Costa Rican colón",
+            "self": "https://restapi.e-conomic.com/currencies/CRC",
+            "isoNumber": "188"
+        },
+        {
+            "code": "CYP",
+            "name": "Cypriotiske pund",
+            "self": "https://restapi.e-conomic.com/currencies/CYP",
+            "isoNumber": "196"
+        },
+        {
+            "code": "CZK",
+            "name": "Tjekkiske koruna",
+            "self": "https://restapi.e-conomic.com/currencies/CZK",
+            "isoNumber": "203"
+        },
+        {
+            "code": "DKK",
+            "name": "Danske kroner",
+            "self": "https://restapi.e-conomic.com/currencies/DKK",
+            "isoNumber": "208"
+        },
+        {
+            "code": "DZD",
+            "name": "Algeriske dinarer",
+            "self": "https://restapi.e-conomic.com/currencies/DZD",
+            "isoNumber": "012"
+        },
+        {
+            "code": "EEK",
+            "name": "Estland kroon",
+            "self": "https://restapi.e-conomic.com/currencies/EEK",
+            "isoNumber": "233"
+        },
+        {
+            "code": "EGP",
+            "name": "Egyptian Pound",
+            "self": "https://restapi.e-conomic.com/currencies/EGP",
+            "isoNumber": "818"
+        },
+        {
+            "code": "ETB",
+            "name": "Etiopiske birr",
+            "self": "https://restapi.e-conomic.com/currencies/ETB",
+            "isoNumber": "230"
+        },
+        {
+            "code": "EUR",
+            "name": "Euro",
+            "self": "https://restapi.e-conomic.com/currencies/EUR",
+            "isoNumber": "978"
+        },
+        {
+            "code": "GBP",
+            "name": "Pund sterling",
+            "self": "https://restapi.e-conomic.com/currencies/GBP",
+            "isoNumber": "826"
+        },
+        {
+            "code": "GEL",
+            "name": "Georgian Lari",
+            "self": "https://restapi.e-conomic.com/currencies/GEL",
+            "isoNumber": "981"
+        },
+        {
+            "code": "GHS",
+            "name": "Ghana Cedis",
+            "self": "https://restapi.e-conomic.com/currencies/GHS",
+            "isoNumber": "936"
+        },
+        {
+            "code": "GMD",
+            "name": "Gambian dalasi",
+            "self": "https://restapi.e-conomic.com/currencies/GMD",
+            "isoNumber": "270"
+        },
+        {
+            "code": "HKD",
+            "name": "Hong Kong-dollar",
+            "self": "https://restapi.e-conomic.com/currencies/HKD",
+            "isoNumber": "344"
+        },
+        {
+            "code": "HRK",
+            "name": "Kroatiske kuna",
+            "self": "https://restapi.e-conomic.com/currencies/HRK",
+            "isoNumber": "191"
+        },
+        {
+            "code": "HUF",
+            "name": "Ungarske forint",
+            "self": "https://restapi.e-conomic.com/currencies/HUF",
+            "isoNumber": "348"
+        },
+        {
+            "code": "IDR",
+            "name": "Indonesiske rupiah",
+            "self": "https://restapi.e-conomic.com/currencies/IDR",
+            "isoNumber": "360"
+        },
+        {
+            "code": "ILS",
+            "name": "New Israeli shekel",
+            "self": "https://restapi.e-conomic.com/currencies/ILS",
+            "isoNumber": "376"
+        },
+        {
+            "code": "INR",
+            "name": "Indian rupees",
+            "self": "https://restapi.e-conomic.com/currencies/INR",
+            "isoNumber": "356"
+        },
+        {
+            "code": "IQD",
+            "name": "Irakiske Dinarer",
+            "self": "https://restapi.e-conomic.com/currencies/IQD",
+            "isoNumber": "368"
+        },
+        {
+            "code": "ISK",
+            "name": "Islandske kroner",
+            "self": "https://restapi.e-conomic.com/currencies/ISK",
+            "isoNumber": "352"
+        },
+        {
+            "code": "JOD",
+            "name": "Jordanian Dinars",
+            "self": "https://restapi.e-conomic.com/currencies/JOD",
+            "isoNumber": "400"
+        },
+        {
+            "code": "JPY",
+            "name": "Japanske yen",
+            "self": "https://restapi.e-conomic.com/currencies/JPY",
+            "isoNumber": "392"
+        },
+        {
+            "code": "KES",
+            "name": "Kenya Shillings",
+            "self": "https://restapi.e-conomic.com/currencies/KES",
+            "isoNumber": "404"
+        },
+        {
+            "code": "KRW",
+            "name": "Sydkoreanske won",
+            "self": "https://restapi.e-conomic.com/currencies/KRW",
+            "isoNumber": "410"
+        },
+        {
+            "code": "KWD",
+            "name": "Kuwaiti Dinars",
+            "self": "https://restapi.e-conomic.com/currencies/KWD",
+            "isoNumber": "414"
+        },
+        {
+            "code": "KZT",
+            "name": "Kazakhstani Tenge",
+            "self": "https://restapi.e-conomic.com/currencies/KZT",
+            "isoNumber": "398"
+        },
+        {
+            "code": "LBP",
+            "name": "Libanesisk pund",
+            "self": "https://restapi.e-conomic.com/currencies/LBP",
+            "isoNumber": "422"
+        },
+        {
+            "code": "LKR",
+            "name": "Sri Lankan Rupee",
+            "self": "https://restapi.e-conomic.com/currencies/LKR",
+            "isoNumber": "144"
+        },
+        {
+            "code": "LTL",
+            "name": "Lithauen litas",
+            "self": "https://restapi.e-conomic.com/currencies/LTL",
+            "isoNumber": "440"
+        },
+        {
+            "code": "LVL",
+            "name": "Letland lat",
+            "self": "https://restapi.e-conomic.com/currencies/LVL",
+            "isoNumber": "428"
+        },
+        {
+            "code": "MAD",
+            "name": "Moroccan dirhams",
+            "self": "https://restapi.e-conomic.com/currencies/MAD",
+            "isoNumber": "504"
+        },
+        {
+            "code": "MDL",
+            "name": "Moldaviske lei",
+            "self": "https://restapi.e-conomic.com/currencies/MDL",
+            "isoNumber": "498"
+        },
+        {
+            "code": "MKD",
+            "name": "Macedonian Denars",
+            "self": "https://restapi.e-conomic.com/currencies/MKD",
+            "isoNumber": "807"
+        },
+        {
+            "code": "MMK",
+            "name": "Myanmar kyat",
+            "self": "https://restapi.e-conomic.com/currencies/MMK",
+            "isoNumber": "104"
+        },
+        {
+            "code": "MNT",
+            "name": "Mongolian Tugrik",
+            "self": "https://restapi.e-conomic.com/currencies/MNT",
+            "isoNumber": "496"
+        },
+        {
+            "code": "MTL",
+            "name": "Maltesiske lira",
+            "self": "https://restapi.e-conomic.com/currencies/MTL",
+            "isoNumber": "470"
+        },
+        {
+            "code": "MUR",
+            "name": "Mauritian rupee",
+            "self": "https://restapi.e-conomic.com/currencies/MUR",
+            "isoNumber": "480"
+        },
+        {
+            "code": "MWK",
+            "name": "Malawi Kwacha",
+            "self": "https://restapi.e-conomic.com/currencies/MWK",
+            "isoNumber": "454"
+        },
+        {
+            "code": "MXN",
+            "name": "Mexican Pesos",
+            "self": "https://restapi.e-conomic.com/currencies/MXN",
+            "isoNumber": "484"
+        },
+        {
+            "code": "MYR",
+            "name": "Malaysiske ringgit",
+            "self": "https://restapi.e-conomic.com/currencies/MYR",
+            "isoNumber": "458"
+        },
+        {
+            "code": "MZN",
+            "name": "Ny mozambiquiske metical",
+            "self": "https://restapi.e-conomic.com/currencies/MZN",
+            "isoNumber": "943"
+        },
+        {
+            "code": "NGN",
+            "name": "Nigerian Naira",
+            "self": "https://restapi.e-conomic.com/currencies/NGN",
+            "isoNumber": "566"
+        },
+        {
+            "code": "NIO",
+            "name": "Nicaraguanske Cordoba",
+            "self": "https://restapi.e-conomic.com/currencies/NIO",
+            "isoNumber": "558"
+        },
+        {
+            "code": "NOK",
+            "name": "Norske kroner",
+            "self": "https://restapi.e-conomic.com/currencies/NOK",
+            "isoNumber": "578"
+        },
+        {
+            "code": "NPR",
+            "name": "Nepalesisk rupee",
+            "self": "https://restapi.e-conomic.com/currencies/NPR",
+            "isoNumber": "524"
+        },
+        {
+            "code": "NZD",
+            "name": "Newzealandske dollar",
+            "self": "https://restapi.e-conomic.com/currencies/NZD",
+            "isoNumber": "554"
+        },
+        {
+            "code": "OMR",
+            "name": "Omani rial",
+            "self": "https://restapi.e-conomic.com/currencies/OMR",
+            "isoNumber": "512"
+        },
+        {
+            "code": "PEN",
+            "name": "Peru Nuevo Sol",
+            "self": "https://restapi.e-conomic.com/currencies/PEN",
+            "isoNumber": "604"
+        },
+        {
+            "code": "PGK",
+            "name": "Papua Ny Guinea Kina",
+            "self": "https://restapi.e-conomic.com/currencies/PGK",
+            "isoNumber": "598"
+        },
+        {
+            "code": "PHP",
+            "name": "Filippinske peso",
+            "self": "https://restapi.e-conomic.com/currencies/PHP",
+            "isoNumber": "608"
+        },
+        {
+            "code": "PKR",
+            "name": "Pakistan Rupee",
+            "self": "https://restapi.e-conomic.com/currencies/PKR",
+            "isoNumber": "586"
+        },
+        {
+            "code": "PLN",
+            "name": "Polske zloty, nye",
+            "self": "https://restapi.e-conomic.com/currencies/PLN",
+            "isoNumber": "985"
+        },
+        {
+            "code": "QAR",
+            "name": "Qatari Riyals",
+            "self": "https://restapi.e-conomic.com/currencies/QAR",
+            "isoNumber": "634"
+        },
+        {
+            "code": "RON",
+            "name": "Rumænske nye Lei",
+            "self": "https://restapi.e-conomic.com/currencies/RON",
+            "isoNumber": "946"
+        },
+        {
+            "code": "RSD",
+            "name": "Serbian Dinar",
+            "self": "https://restapi.e-conomic.com/currencies/RSD",
+            "isoNumber": "941"
+        },
+        {
+            "code": "RUB",
+            "name": "Russiske rubler",
+            "self": "https://restapi.e-conomic.com/currencies/RUB",
+            "isoNumber": "643"
+        },
+        {
+            "code": "RWF",
+            "name": "Rwandiske francs",
+            "self": "https://restapi.e-conomic.com/currencies/RWF",
+            "isoNumber": "646"
+        },
+        {
+            "code": "SAR",
+            "name": "Saudi riyals",
+            "self": "https://restapi.e-conomic.com/currencies/SAR",
+            "isoNumber": "682"
+        },
+        {
+            "code": "SCR",
+            "name": "Seychellois rupee",
+            "self": "https://restapi.e-conomic.com/currencies/SCR",
+            "isoNumber": "690"
+        },
+        {
+            "code": "SDG",
+            "name": "Sudanske pund",
+            "self": "https://restapi.e-conomic.com/currencies/SDG",
+            "isoNumber": "938"
+        },
+        {
+            "code": "SEK",
+            "name": "Svenske kroner",
+            "self": "https://restapi.e-conomic.com/currencies/SEK",
+            "isoNumber": "752"
+        },
+        {
+            "code": "SGD",
+            "name": "Singapore dollar",
+            "self": "https://restapi.e-conomic.com/currencies/SGD",
+            "isoNumber": "702"
+        },
+        {
+            "code": "SIT",
+            "name": "Slovenske tolar",
+            "self": "https://restapi.e-conomic.com/currencies/SIT",
+            "isoNumber": "705"
+        },
+        {
+            "code": "SKK",
+            "name": "Slovakiske koruna",
+            "self": "https://restapi.e-conomic.com/currencies/SKK",
+            "isoNumber": "703"
+        },
+        {
+            "code": "SLE",
+            "name": "Sierra Leonean Leone",
+            "self": "https://restapi.e-conomic.com/currencies/SLE",
+            "isoNumber": "694"
+        },
+        {
+            "code": "SLL",
+            "name": "Sierra Leonean leone",
+            "self": "https://restapi.e-conomic.com/currencies/SLL",
+            "isoNumber": "694"
+        },
+        {
+            "code": "SSP",
+            "name": "Sydsudanske pund",
+            "self": "https://restapi.e-conomic.com/currencies/SSP",
+            "isoNumber": "728"
+        },
+        {
+            "code": "SYP",
+            "name": "Syrian Pound",
+            "self": "https://restapi.e-conomic.com/currencies/SYP",
+            "isoNumber": "760"
+        },
+        {
+            "code": "THB",
+            "name": "Thailandske baht",
+            "self": "https://restapi.e-conomic.com/currencies/THB",
+            "isoNumber": "764"
+        },
+        {
+            "code": "TND",
+            "name": "Tunisian dinars",
+            "self": "https://restapi.e-conomic.com/currencies/TND",
+            "isoNumber": "788"
+        },
+        {
+            "code": "TRY",
+            "name": "Tyrkiske lira",
+            "self": "https://restapi.e-conomic.com/currencies/TRY",
+            "isoNumber": "949"
+        },
+        {
+            "code": "TWD",
+            "name": "New Taiwan dollar",
+            "self": "https://restapi.e-conomic.com/currencies/TWD",
+            "isoNumber": "901"
+        },
+        {
+            "code": "TZS",
+            "name": "Tanzanian shilling",
+            "self": "https://restapi.e-conomic.com/currencies/TZS",
+            "isoNumber": "834"
+        },
+        {
+            "code": "UAH",
+            "name": "Ukraine Hryvnia",
+            "self": "https://restapi.e-conomic.com/currencies/UAH",
+            "isoNumber": "980"
+        },
+        {
+            "code": "UGX",
+            "name": "Ugandan shilling",
+            "self": "https://restapi.e-conomic.com/currencies/UGX",
+            "isoNumber": "800"
+        },
+        {
+            "code": "USD",
+            "name": "US-dollar",
+            "self": "https://restapi.e-conomic.com/currencies/USD",
+            "isoNumber": "840"
+        },
+        {
+            "code": "UYU",
+            "name": "Uruguayan peso",
+            "self": "https://restapi.e-conomic.com/currencies/UYU",
+            "isoNumber": "858"
+        },
+        {
+            "code": "VEF",
+            "name": "Venezuelan bolivar fuerte",
+            "self": "https://restapi.e-conomic.com/currencies/VEF",
+            "isoNumber": "862"
+        },
+        {
+            "code": "VND",
+            "name": "Vietnamesiske dong",
+            "self": "https://restapi.e-conomic.com/currencies/VND",
+            "isoNumber": "704"
+        },
+        {
+            "code": "XCD",
+            "name": "East Caribbean dollar",
+            "self": "https://restapi.e-conomic.com/currencies/XCD",
+            "isoNumber": "951"
+        },
+        {
+            "code": "XOF",
+            "name": "West African Francs",
+            "self": "https://restapi.e-conomic.com/currencies/XOF",
+            "isoNumber": "952"
+        },
+        {
+            "code": "XPF",
+            "name": "CFP Franc",
+            "self": "https://restapi.e-conomic.com/currencies/XPF",
+            "isoNumber": "953"
+        },
+        {
+            "code": "ZAR",
+            "name": "Sydafrikanske rand",
+            "self": "https://restapi.e-conomic.com/currencies/ZAR",
+            "isoNumber": "710"
+        },
+        {
+            "code": "ZMK",
+            "name": "Zambian Kwacha",
+            "self": "https://restapi.e-conomic.com/currencies/ZMK",
+            "isoNumber": "894"
+        },
+        {
+            "code": "ZMW",
+            "name": "Zambiske Kwacha",
+            "self": "https://restapi.e-conomic.com/currencies/ZMW",
+            "isoNumber": "967"
+        }
+    ],
+    "pagination": {
+        "results": 108,
+        "lastPage": "https://restapi.e-conomic.com/currencies?skippages=0&pagesize=1000",
+        "pageSize": 1000,
+        "firstPage": "https://restapi.e-conomic.com/currencies?skippages=0&pagesize=1000",
+        "skipPages": 0,
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 108
+    }
+}

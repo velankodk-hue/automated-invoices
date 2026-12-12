@@ -25,6 +25,11 @@ enum AuditEvent: string
     case RecoveryCodesRegenerated = 'recovery_codes_regenerated';
     case SecuritySettingsChanged = 'security_settings_changed';
     case SuperAdminCreated = 'super_admin_created';
+    case EconomicConnected = 'economic_connected';
+    case EconomicTokenReplaced = 'economic_token_replaced';
+    case EconomicDisconnected = 'economic_disconnected';
+    case EconomicConnectionTested = 'economic_connection_tested';
+    case InvoicingSettingsChanged = 'invoicing_settings_changed';
 
     public function label(): string
     {
@@ -45,6 +50,11 @@ enum AuditEvent: string
             self::RecoveryCodesRegenerated => __('Recovery codes regenerated'),
             self::SecuritySettingsChanged => __('Security settings changed'),
             self::SuperAdminCreated => __('Made super admin'),
+            self::EconomicConnected => __('e-conomic connected'),
+            self::EconomicTokenReplaced => __('e-conomic grant token replaced'),
+            self::EconomicDisconnected => __('e-conomic disconnected'),
+            self::EconomicConnectionTested => __('e-conomic connection tested'),
+            self::InvoicingSettingsChanged => __('Invoicing defaults changed'),
         };
     }
 }

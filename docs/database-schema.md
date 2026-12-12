@@ -90,7 +90,7 @@ erDiagram
 | id | bigint unsigned PK | |
 | name | varchar(255) | From `GET /self` |
 | agreement_number | int unsigned unique | |
-| grant_token | text | **Encrypted cast**. The AppSecretToken stays in `.env`. |
+| grant_token | text null | **Encrypted cast**. The AppSecretToken stays in `.env`. Null after "Disconnect"; CHECK: `connected` needs a token |
 | status | varchar(32) | CHECK: `connected`, `invalid`, `revoked` |
 | verified_at | datetime(6) null | |
 | last_error | text null | |
@@ -329,7 +329,7 @@ Indexes: `(resolved_at, type)`, `(billable_item_id, resolved_at)`.
 **`invoice_lines`**: `invoice_id` FK cascade, `line_number` (unique with invoice), `kind` (CHECK `item`, `merchant_charge`), `product_number varchar(32)`, `description text`, `quantity decimal(12,2)`, `unit_net_price_minor bigint`, `discount_bps int unsigned default 0`, `total_net_minor bigint`.
 
 ### 3.9 Logs and audit
-**`api_logs`**: `service` (`economic`, `geocoder`, later source APIs), `method`, `endpoint` (no tokens), `status_code`, `duration_ms`, `request_body` json (sanitised), `response_body` json (truncated), `error`, `correlation_id char(36)`, morph `loggable`, `created_at`. Pruned after 180 days.
+**`api_logs`**: `service` (`economic`, `geocoder`, later source APIs), `method`, `endpoint` (no tokens), `status_code`, `duration_ms`, `request_body` json (sanitised), `response_body` json (truncated), `error`, `correlation_id char(36)`, `remote_log_id varchar(64)` (e-conomic's `logId`), morph `loggable`, `created_at`. Pruned after 180 days.
 
 **`activity_log`**: `spatie/laravel-activitylog`.
 

@@ -1,0 +1,93 @@
+{
+    "self": "https://restapi.e-conomic.com/products?skippages=0&pagesize=1000",
+    "metaData": {
+        "create": {
+            "href": "https://restapi.e-conomic.com/products?skippages=0&pagesize=1000",
+            "httpMethod": "post",
+            "description": "Create a new product"
+        }
+    },
+    "collection": [
+        {
+            "name": "Transfer (international)",
+            "self": "https://restapi.e-conomic.com/products/1002",
+            "barred": false,
+            "pricing": {
+                "currencySpecificSalesPrices": "https://restapi.e-conomic.com/products/1002/pricing/currency-specific-sales-prices"
+            },
+            "invoices": {
+                "self": "https://restapi.e-conomic.com/products/1002/invoices",
+                "booked": "https://restapi.e-conomic.com/products/1002/invoices/booked",
+                "drafts": "https://restapi.e-conomic.com/products/1002/invoices/drafts"
+            },
+            "salesPrice": 0,
+            "lastUpdated": "2026-12-12T03:27:00Z",
+            "productGroup": {
+                "name": "Varer m/moms",
+                "self": "https://restapi.e-conomic.com/product-groups/1",
+                "products": "https://restapi.e-conomic.com/product-groups/1/products",
+                "salesAccounts": "https://restapi.e-conomic.com/product-groups/1/sales-accounts",
+                "inventoryEnabled": false,
+                "productGroupNumber": 1
+            },
+            "productNumber": "1002"
+        },
+        {
+            "name": "Merchant Service Charge",
+            "self": "https://restapi.e-conomic.com/products/1007",
+            "barred": false,
+            "pricing": {
+                "currencySpecificSalesPrices": "https://restapi.e-conomic.com/products/1007/pricing/currency-specific-sales-prices"
+            },
+            "invoices": {
+                "self": "https://restapi.e-conomic.com/products/1007/invoices",
+                "booked": "https://restapi.e-conomic.com/products/1007/invoices/booked",
+                "drafts": "https://restapi.e-conomic.com/products/1007/invoices/drafts"
+            },
+            "salesPrice": 0,
+            "lastUpdated": "2026-12-12T03:29:00Z",
+            "productGroup": {
+                "name": "Varer m/moms",
+                "self": "https://restapi.e-conomic.com/product-groups/1",
+                "products": "https://restapi.e-conomic.com/product-groups/1/products",
+                "salesAccounts": "https://restapi.e-conomic.com/product-groups/1/sales-accounts",
+                "inventoryEnabled": false,
+                "productGroupNumber": 1
+            },
+            "productNumber": "1007"
+        },
+        {
+            "name": "Local (Denmark)",
+            "self": "https://restapi.e-conomic.com/products/1008",
+            "barred": false,
+            "pricing": {
+                "currencySpecificSalesPrices": "https://restapi.e-conomic.com/products/1008/pricing/currency-specific-sales-prices"
+            },
+            "invoices": {
+                "self": "https://restapi.e-conomic.com/products/1008/invoices",
+                "booked": "https://restapi.e-conomic.com/products/1008/invoices/booked",
+                "drafts": "https://restapi.e-conomic.com/products/1008/invoices/drafts"
+            },
+            "salesPrice": 0,
+            "lastUpdated": "2026-12-12T03:29:00Z",
+            "productGroup": {
+                "name": "Varer m/moms",
+                "self": "https://restapi.e-conomic.com/product-groups/1",
+                "products": "https://restapi.e-conomic.com/product-groups/1/products",
+                "salesAccounts": "https://restapi.e-conomic.com/product-groups/1/sales-accounts",
+                "inventoryEnabled": false,
+                "productGroupNumber": 1
+            },
+            "productNumber": "1008"
+        }
+    ],
+    "pagination": {
+        "results": 3,
+        "lastPage": "https://restapi.e-conomic.com/products?skippages=0&pagesize=1000",
+        "pageSize": 1000,
+        "firstPage": "https://restapi.e-conomic.com/products?skippages=0&pagesize=1000",
+        "skipPages": 0,
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 3
+    }
+}

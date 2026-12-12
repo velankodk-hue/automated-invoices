@@ -1,0 +1,79 @@
+{
+    "pdf": {
+        "download": "https://restapi.e-conomic.com/invoices/drafts/1/pdf"
+    },
+    "date": "2026-12-12",
+    "self": "https://restapi.e-conomic.com/invoices/drafts/1",
+    "soap": {
+        "currentInvoiceHandle": {
+            "id": 1
+        }
+    },
+    "lines": [
+        {
+            "product": {
+                "self": "https://restapi.e-conomic.com/products/1002",
+                "productNumber": "1002"
+            },
+            "sortKey": 1,
+            "quantity": 1,
+            "lineNumber": 1,
+            "description": "Test transfer H1699",
+            "unitNetPrice": 135,
+            "unitCostPrice": 0,
+            "totalNetAmount": 135,
+            "marginPercentage": 100,
+            "discountPercentage": 0,
+            "marginInBaseCurrency": 1009.11
+        }
+    ],
+    "layout": {
+        "self": "https://restapi.e-conomic.com/layouts/21",
+        "layoutNumber": 21
+    },
+    "dueDate": "2026-12-20",
+    "currency": "EUR",
+    "customer": {
+        "self": "https://restapi.e-conomic.com/customers/112",
+        "customerNumber": 112
+    },
+    "netAmount": 135,
+    "recipient": {
+        "name": "Flux Tours",
+        "vatZone": {
+            "name": "EU",
+            "self": "https://restapi.e-conomic.com/vat-zones/2",
+            "vatZoneNumber": 2,
+            "enabledForCustomer": true,
+            "enabledForSupplier": true
+        }
+    },
+    "templates": {
+        "self": "https://restapi.e-conomic.com/invoices/drafts/1/templates",
+        "bookingInstructions": "https://restapi.e-conomic.com/invoices/drafts/1/templates/booking-instructions"
+    },
+    "vatAmount": 0,
+    "attachment": "https://restapi.e-conomic.com/invoices/drafts/1/attachment",
+    "references": {
+        "other": "H1699"
+    },
+    "grossAmount": 135,
+    "lastUpdated": "2026-12-12T04:05:00Z",
+    "exchangeRate": 747.486442,
+    "paymentTerms": {
+        "name": "Netto 8 dage",
+        "self": "https://restapi.e-conomic.com/payment-terms/1",
+        "description": "Netto 8 dage",
+        "daysOfCredit": 8,
+        "paymentTermsType": "net",
+        "paymentTermsNumber": 1
+    },
+    "orderNumberDb": 1,
+    "roundingAmount": 0,
+    "marginPercentage": 100,
+    "draftInvoiceNumber": 1,
+    "marginInBaseCurrency": 1009.11,
+    "costPriceInBaseCurrency": 0,
+    "netAmountInBaseCurrency": 1009.11,
+    "grossAmountInBaseCurrency": 1009.11
+}

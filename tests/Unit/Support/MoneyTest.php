@@ -32,3 +32,14 @@ it('takes a percentage in basis points, rounding half-up to the cent', function 
     '0.5% of 1.00 (0.5 cent rounds up)' => [100, 50, 1],
     '4% of 100.00' => [10_000, 400, 400],
 ]);
+
+it('converts a typed percentage to basis points and back', function (string $percent, int $basisPoints, string $display): void {
+    expect(Money::percentToBasisPoints($percent))->toBe($basisPoints)
+        ->and(Money::basisPointsToPercent($basisPoints))->toBe($display);
+})->with([
+    ['4', 400, '4'],
+    ['2.5', 250, '2.5'],
+    ['4,25', 425, '4.25'],
+    ['0', 0, '0'],
+    ['100', 10_000, '100'],
+]);

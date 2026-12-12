@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Livewire\Pages\Account;
 use App\Livewire\Pages\Settings;
+use App\Livewire\Settings\ApiLogs;
 use App\Livewire\Settings\Users;
 use Symfony\Component\Finder\Finder;
 
@@ -53,6 +54,7 @@ function usedTranslationKeys(): array
         ...array_values(Settings::USER_SECTIONS),
         ...array_values(Account::TABS),
         ...array_values(Users::STATUSES),
+        ...array_values(ApiLogs::OUTCOMES),
     ]));
 }
 

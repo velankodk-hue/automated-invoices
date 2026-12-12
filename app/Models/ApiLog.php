@@ -26,11 +26,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property array<array-key, mixed>|null $response_body
  * @property string|null $error
  * @property string|null $correlation_id
+ * @property string|null $remote_log_id
  * @property string|null $loggable_type
  * @property int|null $loggable_id
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['service', 'method', 'endpoint', 'status_code', 'duration_ms', 'request_body', 'response_body', 'error', 'correlation_id', 'loggable_type', 'loggable_id'])]
+#[Fillable(['service', 'method', 'endpoint', 'status_code', 'duration_ms', 'request_body', 'response_body', 'error', 'correlation_id', 'remote_log_id', 'loggable_type', 'loggable_id'])]
 final class ApiLog extends Model
 {
     /** @use HasFactory<ApiLogFactory> */
@@ -52,6 +53,7 @@ final class ApiLog extends Model
         'response_body' => null,
         'error' => null,
         'correlation_id' => null,
+        'remote_log_id' => null,
         'loggable_type' => null,
         'loggable_id' => null,
     ];

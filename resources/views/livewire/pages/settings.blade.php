@@ -37,10 +37,16 @@
                         <livewire:settings.users wire:key="settings-users" />
                 @endswitch
             </div>
+        @elseif ($tab === 'connection')
+            <livewire:settings.economic-connection wire:key="settings-connection" />
+        @elseif ($tab === 'invoicing')
+            <livewire:settings.invoicing-defaults wire:key="settings-invoicing" />
+        @elseif ($tab === 'logs')
+            <livewire:settings.api-logs wire:key="settings-logs" />
         @else
             @include('partials.coming-soon', [
                 'icon' => 'cog-6-tooth',
-                'phase' => match ($tab) { 'connection', 'invoicing' => 4, 'sources' => 5, 'addresses' => 6, default => 9 },
+                'phase' => match ($tab) { 'sources' => 5, 'addresses' => 6, default => 9 },
             ])
         @endif
     </div>

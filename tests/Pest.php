@@ -34,3 +34,28 @@ function superAdmin(array $attributes = []): App\Models\User
 {
     return userWithRole(App\Enums\Role::SuperAdmin, $attributes);
 }
+
+/**
+ * A raw e-conomic response from tests/Fixtures/economic (real responses from the test company).
+ */
+function economicFixture(string $name): string
+{
+    return (string) file_get_contents(__DIR__.'/Fixtures/economic/'.$name.'.json');
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function economicJson(string $name): array
+{
+    /** @var array<array-key, mixed> */
+    return json_decode(economicFixture($name), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/**
+ * A fake e-conomic response with the fixture's body.
+ */
+function economicResponse(string $fixture, int $status = 200): GuzzleHttp\Promise\PromiseInterface
+{
+    return Illuminate\Support\Facades\Http::response(economicFixture($fixture), $status, ['Content-Type' => 'application/json']);
+}

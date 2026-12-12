@@ -17,6 +17,15 @@ enum AgreementStatus: string
     case Invalid = 'invalid';
     case Revoked = 'revoked';
 
+    public function tone(): Tone
+    {
+        return match ($this) {
+            self::Connected => Tone::Done,
+            self::Invalid => Tone::Danger,
+            self::Revoked => Tone::Attention,
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

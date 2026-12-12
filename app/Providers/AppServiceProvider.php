@@ -9,11 +9,13 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Models\User;
 use App\Policies\RolePolicy;
+use App\Support\CorrelationId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
@@ -28,6 +30,11 @@ final class AppServiceProvider extends ServiceProvider
         Date::use(CarbonImmutable::class);
 
         $this->configureAuthorization();
+
+        // A job inherits the dispatching request's Context; each job gets its own id instead.
+        Queue::before(static fn () => CorrelationId::startJob());
+        Queue::after(static fn () => CorrelationId::endJob());
+        Queue::exceptionOccurred(static fn () => CorrelationId::endJob());
 
         // Livewire re-applies these on its update requests, so a blocked admin can't
         // keep using an already-open page.

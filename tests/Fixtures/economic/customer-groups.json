@@ -1,0 +1,30 @@
+{
+    "self": "https://restapi.e-conomic.com/customer-groups?skippages=0&pagesize=1000",
+    "collection": [
+        {
+            "name": "Diverse",
+            "self": "https://restapi.e-conomic.com/customer-groups/1",
+            "account": {
+                "name": "Debitorer",
+                "self": "https://restapi.e-conomic.com/accounts/5600",
+                "balance": 0,
+                "accountType": "status",
+                "debitCredit": "debit",
+                "accountNumber": 5600,
+                "accountingYears": "https://restapi.e-conomic.com/accounts/5600/accounting-years",
+                "blockDirectEntries": true
+            },
+            "customers": "https://restapi.e-conomic.com/customer-groups/1/customers",
+            "customerGroupNumber": 1
+        }
+    ],
+    "pagination": {
+        "results": 1,
+        "lastPage": "https://restapi.e-conomic.com/customer-groups?skippages=0&pagesize=1000",
+        "pageSize": 1000,
+        "firstPage": "https://restapi.e-conomic.com/customer-groups?skippages=0&pagesize=1000",
+        "skipPages": 0,
+        "maxPageSizeAllowed": 1000,
+        "resultsWithoutFilter": 1
+    }
+}
