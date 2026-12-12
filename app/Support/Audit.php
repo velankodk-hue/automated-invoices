@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 final class Audit
 {
     /**
-     * @param  array<string, scalar|list<scalar>|null>  $properties
+     * @param  array<string, scalar|array<array-key, scalar|null>|null>  $properties
      */
     public static function record(AuditEvent $event, ?Model $subject = null, array $properties = [], ?Model $causer = null): void
     {

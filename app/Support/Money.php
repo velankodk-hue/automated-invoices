@@ -40,4 +40,24 @@ final class Money
             ->dividedBy(10_000, 0, RoundingMode::HalfUp)
             ->toInt();
     }
+
+    /**
+     * A percentage as typed ("4", "2.5", "4,25") in basis points (400, 250, 425). At most
+     * two decimals, so the conversion is exact.
+     */
+    public static function percentToBasisPoints(string $percent): int
+    {
+        return BigDecimal::of(str_replace(',', '.', trim($percent)))
+            ->multipliedBy(100)
+            ->toScale(0)
+            ->toInt();
+    }
+
+    /**
+     * Basis points for display: 400 → "4", 250 → "2.5".
+     */
+    public static function basisPointsToPercent(int $basisPoints): string
+    {
+        return (string) BigDecimal::ofUnscaledValue($basisPoints, 2)->strippedOfTrailingZeros();
+    }
 }

@@ -28,6 +28,10 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
+        <env name="ECONOMIC_APP_SECRET_TOKEN" value="test-app-secret-token"/>
+        <env name="ECONOMIC_AGREEMENT_GRANT_TOKEN" value="test-env-grant-token"/>
+        <env name="ECONOMIC_PRODUCTION_AGREEMENTS" value=""/>
+        <env name="ECONOMIC_REST_BASE_URL" value="https://restapi.e-conomic.com"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_DATABASE" value="automated_invoices_testing"/>
         <env name="DB_URL" value=""/>

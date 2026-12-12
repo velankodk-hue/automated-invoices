@@ -31,4 +31,9 @@ final class EconomicAgreementFactory extends Factory
     {
         return $this->state(['status' => AgreementStatus::Invalid, 'last_error' => 'Grant token was rejected.']);
     }
+
+    public function revoked(): static
+    {
+        return $this->state(['status' => AgreementStatus::Revoked, 'grant_token' => null]);
+    }
 }

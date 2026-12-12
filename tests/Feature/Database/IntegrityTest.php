@@ -217,3 +217,11 @@ it('deletes an item\'s locations with it, and an invoice\'s lines with it', func
     expect(App\Models\ItemLocation::query()->count())->toBe(0)
         ->and(App\Models\InvoiceLine::query()->count())->toBe(0);
 });
+
+it('refuses a connected e-conomic agreement without a grant token', function (): void {
+    EconomicAgreement::factory()->create(['grant_token' => null]);
+})->throws(QueryException::class, 'economic_agreements_connected_token_check');
+
+it('allows a revoked e-conomic agreement without a grant token', function (): void {
+    expect(EconomicAgreement::factory()->revoked()->create()->grant_token)->toBeNull();
+});

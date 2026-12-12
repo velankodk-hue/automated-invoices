@@ -89,6 +89,16 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
 - **MySQL mode:** the connection adds `TIME_TRUNCATE_FRACTIONAL`, so a date written with microseconds is never rounded up to the next day.
 - **Seeding:** production seeding creates roles, the CDS source and its 48 cities, never users.
 
+## Phase 4 outcomes (2026-12-12)
+- **Leaked tokens:** the Postman collection had the live test-company tokens as variables. The unpushed commits were rewritten with the values blanked; both tokens are to be rotated in e-conomic.
+- **Schema:** `economic_agreements.grant_token` is nullable (Disconnect clears it; CHECK: `connected` needs a token); `api_logs.remote_log_id` keeps e-conomic's `logId`.
+- **API log:** one row per HTTP attempt (retries visible, sharing a correlation id); a fresh correlation id per web request and per queued job.
+- **Connection states:** "not connected" = no `economic_agreements` row. The `.env` grant token is a fallback only outside production and only while no row exists (a revoked row does not fall back).
+- **Client:** retries on connection errors, 429 (Retry-After) and 5xx only; shared rate limit (default 5 calls/second, `ECONOMIC_RATE_LIMIT_PER_SECOND`); production guard via `ECONOMIC_PRODUCTION_AGREEMENTS`.
+- **Amounts:** sent as JSON numbers with two decimals built from minor units, read back as exact decimal strings (no floats either way).
+- **Token for another agreement:** refused while invoices exist for the stored agreement.
+- **Test company reference values:** layouts 21/22, payment terms 1–4 (1 = Netto 8 dage), VAT zones (2 = EU), products 1002/1007/1008, customer group 1.
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.
