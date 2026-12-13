@@ -151,6 +151,6 @@ it('never replaces the secret of a confirmed setup', function (): void {
 it('keeps Horizon behind the two-factor requirement', function (): void {
     $this->actingAs(superAdmin())->get('/horizon')->assertOk();
 
-    $this->actingAs(userWithRole(Role::SuperAdmin, twoFactor: false))->get('/horizon')
+    $this->actingAs(userWithRole(Role::SuperAdmin, ['created_at' => now()->subDays(8)], twoFactor: false))->get('/horizon')
         ->assertRedirect(route('account', ['tab' => 'two-factor']));
 });

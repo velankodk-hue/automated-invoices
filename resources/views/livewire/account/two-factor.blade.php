@@ -1,5 +1,9 @@
 <div class="flex flex-col gap-4">
-    @if ($required && ! $enabled)
+    @if ($required && ! $enabled && $graceEndsAt)
+        <x-ui.alert variant="warning" :title="__('Set up two-factor authentication')">
+            {{ __('Your role can manage users or settings, so two-factor is required. Set it up by :date; after that you can only open your account page until you do.', ['date' => \App\Support\Format::datetime($graceEndsAt)]) }}
+        </x-ui.alert>
+    @elseif ($required && ! $enabled)
         <x-ui.alert variant="warning" :title="__('Set up two-factor to continue')">
             {{ __('Your role can manage users or settings, so two-factor authentication is required before you can use the rest of the app.') }}
         </x-ui.alert>

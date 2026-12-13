@@ -242,11 +242,11 @@ describe('the Users screen', function (): void {
 
 it('saves the two-factor requirement and logs the change', function (): void {
     $admin = superAdmin();
-    app(UpdateSecuritySettings::class)->handle($admin, false);
+    app(UpdateSecuritySettings::class)->handle($admin, false, 7);
 
     $audit = lastAudit(AuditEvent::SecuritySettingsChanged);
     expect(app(SecuritySettings::class)->require_two_factor_for_admins)->toBeFalse()
-        ->and($audit?->properties?->all())->toBe(['require_two_factor_for_admins' => false])
+        ->and($audit?->properties?->all())->toEqual(['old' => ['require_two_factor_for_admins' => true], 'new' => ['require_two_factor_for_admins' => false]])
         ->and($audit?->causer_id)->toBe($admin->id);
 });
 
@@ -254,7 +254,7 @@ it('lets only super admins change the two-factor requirement', function (): void
     $admin = userWithRole(Role::Billing);
     RoleModel::findByName(Role::Billing->value)->givePermissionTo(Permission::UsersManage->value);
 
-    expect(fn () => app(UpdateSecuritySettings::class)->handle($admin->fresh() ?? $admin, false))->toThrow(AuthorizationException::class);
+    expect(fn () => app(UpdateSecuritySettings::class)->handle($admin->fresh() ?? $admin, false, 7))->toThrow(AuthorizationException::class);
     expect(app(SecuritySettings::class)->require_two_factor_for_admins)->toBeTrue();
 
     Livewire::withQueryParams(['tab' => 'users', 'section' => 'security'])

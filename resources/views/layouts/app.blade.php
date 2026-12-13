@@ -87,6 +87,7 @@
             </div>
 
             <main id="main" class="flex min-w-0 flex-1 flex-col gap-5 px-content-x py-content-y">
+                @include('partials.two-factor-grace')
                 {{ $slot }}
             </main>
         </div>
