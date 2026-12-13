@@ -210,3 +210,43 @@ it('never adds wire:navigate to a button without a link', function (): void {
     $this->blade('<x-ui.button>Save</x-ui.button><x-ui.dropdown.item type="submit">Log out</x-ui.dropdown.item>')
         ->assertDontSee('wire:navigate', escape: false);
 });
+
+it('gives every form control an id and a name, and points its label at the id', function (string $template, string $id, string $name): void {
+    $html = (string) $this->blade($template);
+
+    expect($html)
+        ->toContain('id="'.$id.'"')
+        ->toContain('name="'.$name.'"')
+        ->toContain('for="'.$id.'"');
+})->with([
+    'input from wire:model' => ['<x-ui.field label="Name"><x-ui.input wire:model="profile.name" /></x-ui.field>', 'profile-name', 'profile.name'],
+    'input from name' => ['<x-ui.field label="Email"><x-ui.input name="email" /></x-ui.field>', 'email', 'email'],
+    'explicit id and name win' => ['<x-ui.field label="Email" for="mail"><x-ui.input id="mail" name="address" /></x-ui.field>', 'mail', 'address'],
+    'select' => ['<x-ui.field label="Role"><x-ui.select wire:model="role" :options="[]" /></x-ui.field>', 'role', 'role'],
+    'textarea' => ['<x-ui.field label="Note"><x-ui.textarea wire:model="note" /></x-ui.field>', 'note', 'note'],
+    'date input' => ['<x-ui.field label="From"><x-ui.date-input wire:model.live="from" /></x-ui.field>', 'from', 'from'],
+    'toggle' => ['<x-ui.toggle wire:model="autoLink" label="Link" />', 'autolink', 'autoLink'],
+    'checkbox' => ['<x-ui.checkbox name="remember" label="Remember me" />', 'remember', 'remember'],
+]);
+
+it('keeps row checkboxes bound to one property apart by value', function (): void {
+    $html = (string) $this->blade('<x-ui.checkbox wire:model.live="selected" value="7" aria-label="Row 7" /><x-ui.checkbox wire:model.live="selected" value="8" aria-label="Row 8" />');
+
+    expect($html)->toContain('id="selected-7"')->toContain('id="selected-8"')->toContain('name="selected"');
+});
+
+it('names a control that has neither a name nor a wire:model', function (): void {
+    $html = (string) $this->blade('<x-ui.input aria-label="Anything" /><x-ui.search label="Search" />');
+
+    expect(preg_match_all('/\sid="(control-\d+)"/', $html, $ids))->toBe(2)
+        ->and($ids[1][0])->not->toBe($ids[1][1]);
+});
+
+it('renders a hidden username for password-only forms', function (): void {
+    $this->actingAs(superAdmin(['email' => 'admin@example.com']));
+
+    $this->blade('<x-ui.username-field />')
+        ->assertSee('autocomplete="username"', escape: false)
+        ->assertSee('value="admin@example.com"', escape: false)
+        ->assertSee('readonly', escape: false);
+});

@@ -12,6 +12,7 @@
     @if (! $this->passwordConfirmed())
         <x-ui.card>
             <form wire:submit="submitPassword" class="flex flex-col gap-4">
+                <x-ui.username-field />
                 <p class="text-base text-text-secondary">
                     {{ $enabled ? __('Two-factor authentication is on.') : __('Two-factor authentication is off.') }}
                     {{ __('Confirm your password to change it.') }}
@@ -41,6 +42,7 @@
                     </div>
                 </div>
                 <form wire:submit="confirm" class="flex flex-col gap-4">
+                    <x-ui.username-field />
                     <x-ui.section-heading>{{ __('2. Enter the 6-digit code') }}</x-ui.section-heading>
                     <x-ui.field :label="__('Code')" for="two-factor-code" name="code">
                         <x-ui.input id="two-factor-code" wire:model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="max-w-40 font-mono tracking-label" required :invalid="$errors->has('code')" />

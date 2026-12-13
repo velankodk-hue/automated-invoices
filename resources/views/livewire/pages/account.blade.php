@@ -25,7 +25,7 @@
                             <x-ui.input id="name" wire:model="name" autocomplete="name" :invalid="$errors->has('name')" />
                         </x-ui.field>
                         <x-ui.field :label="__('Email')" for="email">
-                            <x-ui.input id="email" type="email" wire:model.live.debounce.500ms="email" autocomplete="email" :invalid="$errors->has('email')" />
+                            <x-ui.input id="email" type="email" wire:model.blur="email" autocomplete="email" :invalid="$errors->has('email')" />
                         </x-ui.field>
                         @if ($this->emailChanged)
                             <x-ui.field :label="__('Current password')" for="email-password" name="current_password" :hint="__('Needed to change your email address.')">
@@ -40,6 +40,7 @@
             @case('password')
                 <x-ui.card>
                     <form wire:submit="savePassword" class="flex flex-col gap-4">
+                        <x-ui.username-field />
                         <x-ui.field :label="__('Current password')" for="current-password" name="current_password">
                             <x-ui.input id="current-password" type="password" wire:model="currentPassword" autocomplete="current-password" :invalid="$errors->has('current_password')" />
                         </x-ui.field>

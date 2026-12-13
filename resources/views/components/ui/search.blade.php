@@ -5,13 +5,14 @@
       placeholder
       shortcut     k | f   (⌘K / Ctrl+K or ⌘F / Ctrl+F; default k)
       width        Tailwind width class (default w-70)
-      model        Livewire property to bind (wire:model.live.debounce.300ms)
+      model        Livewire property to bind (wire:model.live.debounce.400ms)
     Other attributes pass to the <input>.
 --}}
 @props(['label', 'placeholder' => null, 'shortcut' => 'k', 'width' => 'w-70', 'model' => null])
 
 @php
     $key = strtolower($shortcut);
+    $inputAttributes = \App\Support\View\ControlState::identify($model ? $attributes->merge(['name' => $model]) : $attributes);
 @endphp
 
 <label
@@ -26,8 +27,8 @@
         x-ref="input"
         type="search"
         placeholder="{{ $placeholder }}"
-        @if ($model) wire:model.live.debounce.300ms="{{ $model }}" @endif
-        {{ $attributes->class('min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-muted') }}
+        @if ($model) wire:model.live.debounce.400ms="{{ $model }}" @endif
+        {{ $inputAttributes->class('min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-muted') }}
     >
     <kbd class="rounded-sm border border-border-strong px-1.5 font-sans text-xs text-text-muted" aria-hidden="true">
         <span x-text="mac ? '⌘' : 'Ctrl+'">⌘</span>{{ strtoupper($key) }}
