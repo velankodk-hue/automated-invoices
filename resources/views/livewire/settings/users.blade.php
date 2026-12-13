@@ -96,7 +96,7 @@
                     <x-ui.button variant="secondary" icon="paper-airplane" wire:click="resendInvitation">{{ __('Resend invite') }}</x-ui.button>
                 @endif
                 @if ($selected->hasTwoFactorEnabled())
-                    <x-ui.button variant="secondary" icon="key" wire:click="$set('confirmResetTwoFactor', true)">{{ __('Reset two-factor') }}</x-ui.button>
+                    <x-ui.button variant="secondary" icon="key" wire:click="askResetTwoFactor">{{ __('Reset two-factor') }}</x-ui.button>
                 @endif
                 @if ($selected->is_active)
                     @unless ($selected->is($actor))
@@ -185,4 +185,6 @@
             <x-ui.button variant="danger" wire:click="resetTwoFactor">{{ __('Reset two-factor') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
+
+    <x-ui.password-confirmation id="users-password-confirmation" />
 </div>

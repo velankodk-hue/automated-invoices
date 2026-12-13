@@ -11,6 +11,7 @@ use Database\Factories\ApiLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
@@ -27,11 +28,13 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string|null $error
  * @property string|null $correlation_id
  * @property string|null $remote_log_id
+ * @property int|null $user_id the signed-in user who caused the call; null for jobs and commands
  * @property string|null $loggable_type
  * @property int|null $loggable_id
  * @property CarbonImmutable $created_at
+ * @property-read User|null $user
  */
-#[Fillable(['service', 'method', 'endpoint', 'status_code', 'duration_ms', 'request_body', 'response_body', 'error', 'correlation_id', 'remote_log_id', 'loggable_type', 'loggable_id'])]
+#[Fillable(['service', 'method', 'endpoint', 'status_code', 'duration_ms', 'request_body', 'response_body', 'error', 'correlation_id', 'remote_log_id', 'user_id', 'loggable_type', 'loggable_id'])]
 final class ApiLog extends Model
 {
     /** @use HasFactory<ApiLogFactory> */
@@ -54,9 +57,18 @@ final class ApiLog extends Model
         'error' => null,
         'correlation_id' => null,
         'remote_log_id' => null,
+        'user_id' => null,
         'loggable_type' => null,
         'loggable_id' => null,
     ];
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * @return MorphTo<Model, $this>
@@ -77,6 +89,7 @@ final class ApiLog extends Model
             'duration_ms' => 'integer',
             'request_body' => 'array',
             'response_body' => 'array',
+            'user_id' => 'integer',
             'loggable_id' => 'integer',
         ];
     }

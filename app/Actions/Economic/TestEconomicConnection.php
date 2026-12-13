@@ -62,12 +62,14 @@ final readonly class TestEconomicConnection
 
         $agreement?->update([
             'name' => $remote->companyName,
+            'granted_by_name' => $remote->userName,
+            'granted_by_email' => $remote->userEmail,
             'status' => AgreementStatus::Connected,
             'verified_at' => now(),
             'last_error' => null,
         ]);
 
-        Audit::record(AuditEvent::EconomicConnectionTested, $agreement, ['result' => 'ok', 'agreement_number' => $remote->agreementNumber], $actor);
+        Audit::record(AuditEvent::EconomicConnectionTested, $agreement, ['result' => 'ok', 'agreement_number' => $remote->agreementNumber], $actor, withCorrelationId: true);
 
         return $remote;
     }
@@ -82,6 +84,6 @@ final readonly class TestEconomicConnection
             ], static fn (mixed $value): bool => $value !== null));
         }
 
-        Audit::record(AuditEvent::EconomicConnectionTested, $agreement, ['result' => 'failed', 'error' => class_basename($exception)], $actor);
+        Audit::record(AuditEvent::EconomicConnectionTested, $agreement, ['result' => 'failed', 'error' => class_basename($exception)], $actor, withCorrelationId: true);
     }
 }

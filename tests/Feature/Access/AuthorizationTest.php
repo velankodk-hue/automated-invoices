@@ -10,6 +10,7 @@ use App\Livewire\Pages\Imports;
 use App\Livewire\Pages\Invoices;
 use App\Livewire\Pages\PaymentLinks;
 use App\Livewire\Pages\Settings;
+use App\Livewire\Settings\ActivityLog;
 use App\Livewire\Settings\ApiLogs;
 use App\Livewire\Settings\EconomicConnection;
 use App\Livewire\Settings\InvoicingDefaults;
@@ -116,7 +117,7 @@ it('refuses the e-conomic settings screens without settings.manage', function (s
     }
 
     Livewire::actingAs(signInAs($role))->test($component)->assertForbidden();
-})->with([EconomicConnection::class, InvoicingDefaults::class, ApiLogs::class])->with(['billing', 'viewer', 'user-admin']);
+})->with([EconomicConnection::class, InvoicingDefaults::class, ApiLogs::class, ActivityLog::class])->with(['billing', 'viewer', 'user-admin']);
 
 it('shows the Users & roles tab only with users.manage', function (): void {
     $role = RoleModel::query()->firstOrCreate(['name' => 'user-admin', 'guard_name' => 'web']);

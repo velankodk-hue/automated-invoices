@@ -7,20 +7,25 @@ namespace App\Livewire\Settings;
 use App\Enums\ApiService;
 use App\Enums\Permission;
 use App\Enums\Tone;
+use App\Livewire\Concerns\FiltersByDisplayDate;
 use App\Models\ApiLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * Settings → Logs: the API log. Bodies are stored sanitised (no tokens) by the API logger.
  */
 final class ApiLogs extends Component
 {
+    use FiltersByDisplayDate;
+
     /** Shown at most, newest first; narrow the filters to look further back. */
     public const int LIMIT = 200;
 
@@ -48,6 +53,10 @@ final class ApiLogs extends Component
     #[Url(except: '')]
     public string $search = '';
 
+    /** Set from an Activity entry's "View API calls": the calls of that one request. */
+    #[Url(as: 'correlation', except: '')]
+    public string $correlationFilter = '';
+
     #[Url(as: 'log')]
     public ?int $selectedLogId = null;
 
@@ -59,6 +68,7 @@ final class ApiLogs extends Component
 
         $this->outcomeFilter = array_key_exists($this->outcomeFilter, self::OUTCOMES) ? $this->outcomeFilter : 'all';
         $this->serviceFilter = ApiService::tryFrom($this->serviceFilter) instanceof ApiService ? $this->serviceFilter : '';
+        $this->correlationFilter = Str::isUuid($this->correlationFilter) ? $this->correlationFilter : '';
 
         if ($this->selectedLogId !== null) {
             $this->openLog($this->selectedLogId);
@@ -77,7 +87,7 @@ final class ApiLogs extends Component
 
         $this->selectedLogId = $logId;
         $this->showSheet = true;
-        unset($this->selectedLog);
+        unset($this->selectedLog, $this->relatedActivityId);
     }
 
     public function updatedShowSheet(bool $open): void
@@ -96,14 +106,16 @@ final class ApiLogs extends Component
         $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($this->search));
 
         return ApiLog::query()
-            ->select(['id', 'service', 'method', 'endpoint', 'status_code', 'duration_ms', 'error', 'created_at'])
+            ->select(['id', 'service', 'method', 'endpoint', 'status_code', 'duration_ms', 'error', 'user_id', 'created_at'])
+            ->with('user:id,name')
+            ->when(Str::isUuid($this->correlationFilter), fn (Builder $query) => $query->where('correlation_id', $this->correlationFilter))
             ->when(ApiService::tryFrom($this->serviceFilter), fn (Builder $query, ApiService $service) => $query->where('service', $service))
             ->when($this->outcomeFilter === 'success', fn (Builder $query) => $query->whereBetween('status_code', [200, 399]))
             ->when($this->outcomeFilter === 'client', fn (Builder $query) => $query->whereBetween('status_code', [400, 499]))
             ->when($this->outcomeFilter === 'server', fn (Builder $query) => $query->where('status_code', '>=', 500))
             ->when($this->outcomeFilter === 'failed', fn (Builder $query) => $query->whereNull('status_code'))
-            ->when($this->date($this->from), fn (Builder $query, CarbonImmutable $from) => $query->where('created_at', '>=', $from))
-            ->when($this->date($this->to), fn (Builder $query, CarbonImmutable $to) => $query->where('created_at', '<', $to->addDay()))
+            ->when($this->startOfDisplayDay($this->from), fn (Builder $query, CarbonImmutable $from) => $query->where('created_at', '>=', $from))
+            ->when($this->startOfDisplayDay($this->to), fn (Builder $query, CarbonImmutable $to) => $query->where('created_at', '<', $to->addDay()))
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereLike('endpoint', "%{$search}%")
                 ->orWhere('correlation_id', $search)
@@ -116,7 +128,28 @@ final class ApiLogs extends Component
     #[Computed]
     public function selectedLog(): ?ApiLog
     {
-        return $this->selectedLogId === null ? null : ApiLog::query()->find($this->selectedLogId);
+        return $this->selectedLogId === null ? null : ApiLog::query()->with('user:id,name')->find($this->selectedLogId);
+    }
+
+    /**
+     * The audit entry recorded by the same request as the selected call, if any.
+     */
+    #[Computed]
+    public function relatedActivityId(): ?int
+    {
+        $correlationId = $this->selectedLog()?->correlation_id;
+
+        if ($correlationId === null) {
+            return null;
+        }
+
+        $id = Activity::query()
+            ->where('log_name', ActivityLog::LOG_NAME)
+            ->where('properties->correlation_id', $correlationId)
+            ->latest('id')
+            ->value('id');
+
+        return is_int($id) ? $id : null;
     }
 
     public static function toneFor(?int $status): Tone
@@ -139,25 +172,10 @@ final class ApiLogs extends Component
         ]);
     }
 
-    /**
-     * A Y-m-d filter value as the start of that day in the display time zone, in UTC.
-     */
-    private function date(string $value): ?CarbonImmutable
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-
-        $timezone = (string) config('app.display_timezone');
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value, $timezone);
-
-        return $date instanceof CarbonImmutable ? $date->utc() : null;
-    }
-
     private function closeSheet(): void
     {
         $this->showSheet = false;
         $this->selectedLogId = null;
-        unset($this->selectedLog);
+        unset($this->selectedLog, $this->relatedActivityId);
     }
 }

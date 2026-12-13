@@ -73,7 +73,7 @@ it('still asks for the two-factor code before recording a login', function (): v
 });
 
 it('sends an admin without two-factor to the setup until it is on', function (): void {
-    $admin = superAdmin();
+    $admin = superAdmin(['created_at' => now()->subDays(8)]);
     $admin->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->save();
 
     $this->actingAs($admin)->get(route('hires'))->assertRedirect(route('account', ['tab' => 'two-factor']));
@@ -81,8 +81,8 @@ it('sends an admin without two-factor to the setup until it is on', function ():
 });
 
 it('lets admins without two-factor in when the requirement is off', function (): void {
-    app(App\Actions\Settings\UpdateSecuritySettings::class)->handle(superAdmin(), false);
-    $admin = userWithRole(Role::SuperAdmin, twoFactor: false);
+    app(App\Actions\Settings\UpdateSecuritySettings::class)->handle(superAdmin(), false, 7);
+    $admin = userWithRole(Role::SuperAdmin, ['created_at' => now()->subDays(8)], twoFactor: false);
 
     $this->actingAs($admin)->get(route('hires'))->assertOk();
 });
@@ -92,7 +92,7 @@ it('never sends non-admins to the two-factor setup', function (): void {
 });
 
 it('keeps the account page reachable for a blocked admin', function (): void {
-    $admin = userWithRole(Role::SuperAdmin, twoFactor: false);
+    $admin = userWithRole(Role::SuperAdmin, ['created_at' => now()->subDays(8)], twoFactor: false);
 
     Livewire\Livewire::actingAs($admin)->test(Account::class, ['tab' => 'two-factor'])->assertOk();
 });

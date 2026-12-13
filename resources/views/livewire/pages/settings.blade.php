@@ -42,7 +42,24 @@
         @elseif ($tab === 'invoicing')
             <livewire:settings.invoicing-defaults wire:key="settings-invoicing" />
         @elseif ($tab === 'logs')
-            <livewire:settings.api-logs wire:key="settings-logs" />
+            <x-ui.tabs :label="__('Logs')" class="-mt-1">
+                @foreach ($logSections as $key => $label)
+                    <x-ui.tabs.tab
+                        wire:key="log-section-{{ $key }}"
+                        wire:click="$set('logSection', '{{ $key }}')"
+                        :active="$logSection === $key"
+                        controls="logs-panel"
+                    >{{ __($label) }}</x-ui.tabs.tab>
+                @endforeach
+            </x-ui.tabs>
+
+            <div id="logs-panel" role="tabpanel">
+                @if ($logSection === 'activity')
+                    <livewire:settings.activity-log wire:key="settings-activity" />
+                @else
+                    <livewire:settings.api-logs wire:key="settings-logs" />
+                @endif
+            </div>
         @else
             @include('partials.coming-soon', [
                 'icon' => 'cog-6-tooth',

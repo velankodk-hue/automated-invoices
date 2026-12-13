@@ -19,13 +19,22 @@
         </div>
     </div>
 
-    <x-ui.table :columns="6" :rows="$this->logs->count()" :label="__('API log')" min-width="min-w-200" max-height="max-h-[calc(100vh-380px)]">
+    @if ($correlationFilter !== '')
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-text-secondary">{{ __('Showing the calls of one action') }}</span>
+            <span class="font-mono text-xs text-text">{{ $correlationFilter }}</span>
+            <x-ui.button variant="ghost" size="sm" icon="x-mark" wire:click="$set('correlationFilter', '')">{{ __('Show all calls') }}</x-ui.button>
+        </div>
+    @endif
+
+    <x-ui.table :columns="7" :rows="$this->logs->count()" :label="__('API log')" min-width="min-w-200" max-height="max-h-[calc(100vh-380px)]">
         <x-slot:head>
             <x-ui.table.th>{{ __('Service') }}</x-ui.table.th>
             <x-ui.table.th>{{ __('Method') }}</x-ui.table.th>
             <x-ui.table.th>{{ __('Path') }}</x-ui.table.th>
             <x-ui.table.th>{{ __('Status') }}</x-ui.table.th>
             <x-ui.table.th>{{ __('Duration') }}</x-ui.table.th>
+            <x-ui.table.th>{{ __('User') }}</x-ui.table.th>
             <x-ui.table.th>{{ __('Time') }}</x-ui.table.th>
         </x-slot:head>
 
@@ -40,6 +49,7 @@
                     <x-ui.status-pill :status="\App\Livewire\Settings\ApiLogs::toneFor($log->status_code)">{{ $log->status_code ?? __('No response') }}</x-ui.status-pill>
                 </x-ui.table.td>
                 <x-ui.table.td muted class="tabular-nums">{{ $log->duration_ms !== null ? __(':ms ms', ['ms' => $log->duration_ms]) : '—' }}</x-ui.table.td>
+                <x-ui.table.td muted>{{ $log->user?->name ?? __('System') }}</x-ui.table.td>
                 <x-ui.table.td muted><x-ui.datetime :value="$log->created_at" /></x-ui.table.td>
             </x-ui.table.tr>
         @endforeach
@@ -63,8 +73,14 @@
                 <dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
                     <dt class="text-text-muted">{{ __('Duration') }}</dt>
                     <dd class="tabular-nums">{{ $selected->duration_ms !== null ? __(':ms ms', ['ms' => $selected->duration_ms]) : '—' }}</dd>
+                    <dt class="text-text-muted">{{ __('User') }}</dt>
+                    <dd>{{ $selected->user?->name ?? __('System') }}</dd>
                     <dt class="text-text-muted">{{ __('Correlation id') }}</dt>
                     <dd class="font-mono text-xs">{{ $selected->correlation_id ?? '—' }}</dd>
+                    @if ($this->relatedActivityId)
+                        <dt class="text-text-muted">{{ __('Activity') }}</dt>
+                        <dd><a href="{{ route('settings', ['tab' => 'logs', 'logs' => 'activity', 'entry' => $this->relatedActivityId]) }}" wire:navigate class="font-medium text-accent hover:underline">{{ __('Open the activity entry') }}</a></dd>
+                    @endif
                     <dt class="text-text-muted">{{ __('e-conomic log id') }}</dt>
                     <dd class="font-mono text-xs">{{ $selected->remote_log_id ?? '—' }}</dd>
                 </dl>

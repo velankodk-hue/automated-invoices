@@ -20,9 +20,9 @@
                 @endif
                 @if ($agreement?->grant_token !== null)
                     <x-ui.button variant="secondary" icon="key" wire:click="openConnect">{{ __('Replace grant token') }}</x-ui.button>
-                    <x-ui.button variant="danger" icon="link-slash" wire:click="$set('confirmDisconnect', true)">{{ __('Disconnect') }}</x-ui.button>
+                    <x-ui.button variant="danger" icon="link-slash" wire:click="askDisconnect">{{ __('Disconnect') }}</x-ui.button>
                 @else
-                    <x-ui.button icon="link" wire:click="openConnect">{{ __('Connect') }}</x-ui.button>
+                    <x-ui.button icon="link" wire:click="openConnect">{{ __('Connect company e-conomic account') }}</x-ui.button>
                 @endif
             </div>
         </div>
@@ -31,6 +31,8 @@
             <dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
                 <dt class="text-text-muted">{{ __('Agreement number') }}</dt>
                 <dd class="tabular-nums">{{ $agreement->agreement_number }}</dd>
+                <dt class="text-text-muted">{{ __('Granted by') }}</dt>
+                <dd>{{ $agreement->grantedBy() ?? __('Unknown') }}</dd>
                 <dt class="text-text-muted">{{ __('Last verified') }}</dt>
                 <dd>
                     @if ($agreement->verified_at)
@@ -42,6 +44,8 @@
             </dl>
         @endif
 
+        <x-ui.alert variant="info" class="mt-4">{{ __('This connection is shared by everyone who uses the app and by background jobs. Replacing it affects all users immediately.') }}</x-ui.alert>
+
         @if ($agreement?->last_error)
             <x-ui.alert variant="danger" :title="__('Last error')" class="mt-4">{{ $agreement->last_error }}</x-ui.alert>
         @endif
@@ -51,16 +55,47 @@
         @endif
     </x-ui.card>
 
-    <x-ui.modal wire:model="showConnect" :title="$agreement?->grant_token !== null ? __('Replace grant token') : __('Connect e-conomic')">
-        <form id="connect-form" wire:submit="connect" class="flex flex-col gap-4">
-            <p class="text-base text-text-secondary">{{ __('Paste the agreement grant token from e-conomic. It is checked with e-conomic, stored encrypted and never shown again.') }}</p>
-            <x-ui.field :label="__('Agreement grant token')" for="grant-token" name="grantToken" required>
-                <x-ui.input id="grant-token" type="password" wire:model="grantToken" autocomplete="off" spellcheck="false" required />
-            </x-ui.field>
-        </form>
+    @php($replacing = $agreement?->grant_token !== null)
+    <x-ui.modal wire:model="showConnect" :title="$replacing ? __('Replace grant token') : __('Connect company e-conomic account')">
+        <div class="flex flex-col gap-4">
+            <x-ui.alert variant="info">{{ __('This connection is shared by everyone who uses the app and by background jobs. Replacing it affects all users immediately.') }}</x-ui.alert>
+
+            @if ($pendingSwitch)
+                <x-ui.alert variant="warning" :title="__('This token opens a different company')">
+                    {{ __('The token belongs to :new (agreement :newNumber), not :current (agreement :currentNumber). Every user and job will switch to :new.', [
+                        'new' => $pendingSwitch['name'],
+                        'newNumber' => $pendingSwitch['number'],
+                        'current' => $agreement?->name,
+                        'currentNumber' => $agreement?->agreement_number,
+                    ]) }}
+                </x-ui.alert>
+                <form id="switch-form" wire:submit="confirmSwitch" class="flex flex-col gap-4">
+                    <x-ui.field :label="__('Type :number to switch to :name', ['number' => $pendingSwitch['number'], 'name' => $pendingSwitch['name']])" for="confirm-agreement-number" name="confirmAgreementNumber" required>
+                        <x-ui.input id="confirm-agreement-number" wire:model="confirmAgreementNumber" inputmode="numeric" autocomplete="off" required :invalid="$errors->has('confirmAgreementNumber')" />
+                    </x-ui.field>
+                    @error('grantToken')
+                        <p class="text-sm text-danger" role="alert">{{ $message }}</p>
+                    @enderror
+                </form>
+            @else
+                @if ($replacing)
+                    <x-ui.alert variant="warning">{{ __('You are replacing the token for :name (agreement :number).', ['name' => $agreement->name, 'number' => $agreement->agreement_number]) }}</x-ui.alert>
+                @endif
+                <form id="connect-form" wire:submit="connect" class="flex flex-col gap-4">
+                    <p class="text-base text-text-secondary">{{ __('Paste the agreement grant token from e-conomic. It is checked with e-conomic, stored encrypted and never shown again.') }}</p>
+                    <x-ui.field :label="__('Agreement grant token')" for="grant-token" name="grantToken" required>
+                        <x-ui.input id="grant-token" type="password" wire:model="grantToken" autocomplete="off" spellcheck="false" required />
+                    </x-ui.field>
+                </form>
+            @endif
+        </div>
         <x-slot:footer>
-            <x-ui.button variant="secondary" wire:click="$set('showConnect', false)">{{ __('Cancel') }}</x-ui.button>
-            <x-ui.button type="submit" form="connect-form" target="connect" icon="link">{{ __('Connect') }}</x-ui.button>
+            <x-ui.button variant="secondary" wire:click="closeConnect">{{ __('Cancel') }}</x-ui.button>
+            @if ($pendingSwitch)
+                <x-ui.button variant="danger" type="submit" form="switch-form" target="confirmSwitch" icon="arrows-right-left">{{ __('Switch company') }}</x-ui.button>
+            @else
+                <x-ui.button type="submit" form="connect-form" target="connect" icon="link">{{ $replacing ? __('Replace grant token') : __('Connect') }}</x-ui.button>
+            @endif
         </x-slot:footer>
     </x-ui.modal>
 
@@ -71,4 +106,6 @@
             <x-ui.button variant="danger" wire:click="disconnect">{{ __('Disconnect') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
+
+    <x-ui.password-confirmation id="economic-password-confirmation" />
 </div>

@@ -36,6 +36,14 @@ function superAdmin(array $attributes = []): App\Models\User
 }
 
 /**
+ * Marks the password as just confirmed, as the step-up modal does (ConfirmsPassword).
+ */
+function confirmPasswordInSession(): void
+{
+    session()->put(App\Actions\Account\ConfirmPassword::SESSION_KEY, time());
+}
+
+/**
  * A raw e-conomic response from tests/Fixtures/economic (real responses from the test company).
  */
 function economicFixture(string $name): string

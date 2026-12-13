@@ -52,6 +52,14 @@ final class CorrelationId
         }
     }
 
+    /**
+     * Whether a queued job is running (also with the sync driver, inside a web request).
+     */
+    public static function inJob(): bool
+    {
+        return self::$suspended !== [];
+    }
+
     public static function refresh(): string
     {
         $id = (string) Str::uuid();

@@ -12,6 +12,7 @@ use App\Actions\Users\ResendInvitation;
 use App\Actions\Users\ResetTwoFactor;
 use App\Enums\Locale;
 use App\Enums\Role;
+use App\Livewire\Concerns\ConfirmsPassword;
 use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\User;
 use App\Support\RoleAssignment;
@@ -30,6 +31,7 @@ use Spatie\Permission\Models\Role as RoleModel;
  */
 final class Users extends Component
 {
+    use ConfirmsPassword;
     use DispatchesToasts;
 
     /** Status filter key => label translation key. */
@@ -181,10 +183,22 @@ final class Users extends Component
         $this->toast(__('Invitation sent to :email.', ['email' => $user->email]));
     }
 
+    public function askResetTwoFactor(): void
+    {
+        $this->authorizedSelectedUser();
+
+        if (! $this->confirmPasswordThen(__FUNCTION__)) {
+            return;
+        }
+
+        $this->confirmResetTwoFactor = true;
+    }
+
     public function resetTwoFactor(ResetTwoFactor $resetTwoFactor): void
     {
         $this->resetErrorBag();
         $user = $this->authorizedSelectedUser();
+        $this->ensurePasswordConfirmed();
         $this->confirmResetTwoFactor = false;
 
         $resetTwoFactor->handle($this->actor(), $user);
@@ -288,6 +302,16 @@ final class Users extends Component
             'actor' => $this->actor(),
             'canManageSelected' => $this->selectedUser() instanceof User && RoleAssignment::canManage($this->actor(), $this->selectedUser()),
         ]);
+    }
+
+    /**
+     * Resetting someone's two-factor lets whoever holds their password in: step-up first.
+     *
+     * @return list<string>
+     */
+    protected function passwordProtectedMethods(): array
+    {
+        return ['askResetTwoFactor'];
     }
 
     private function authorizedSelectedUser(): User

@@ -10,24 +10,28 @@ use Carbon\CarbonImmutable;
 use Database\Factories\EconomicAgreementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The e-conomic agreement invoices are created in. One row (single company).
+ * The e-conomic agreement invoices are created in. One row (single company): its grant
+ * token is shared by every user and by background jobs.
  *
  * @property int $id
  * @property string $name
  * @property int $agreement_number
  * @property string|null $grant_token null once disconnected
+ * @property string|null $granted_by_name the e-conomic user the token was granted under
+ * @property string|null $granted_by_email
  * @property AgreementStatus $status
  * @property CarbonImmutable|null $verified_at
  * @property string|null $last_error
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'agreement_number', 'grant_token', 'status', 'verified_at', 'last_error'])]
+#[Fillable(['name', 'agreement_number', 'grant_token', 'granted_by_name', 'granted_by_email', 'status', 'verified_at', 'last_error'])]
 #[Hidden(['grant_token'])]
 final class EconomicAgreement extends Model
 {
@@ -42,6 +46,8 @@ final class EconomicAgreement extends Model
      * @var array<string, string|int|bool|null>
      */
     protected $attributes = [
+        'granted_by_name' => null,
+        'granted_by_email' => null,
         'verified_at' => null,
         'last_error' => null,
     ];
@@ -49,6 +55,17 @@ final class EconomicAgreement extends Model
     public function isConnected(): bool
     {
         return $this->status === AgreementStatus::Connected && $this->grant_token !== null;
+    }
+
+    /**
+     * "Name (email)" of the e-conomic user the token was granted under, if e-conomic said.
+     */
+    public function grantedBy(): ?string
+    {
+        return match (true) {
+            $this->granted_by_name !== null && $this->granted_by_email !== null => sprintf('%s (%s)', $this->granted_by_name, $this->granted_by_email),
+            default => $this->granted_by_name ?? $this->granted_by_email,
+        };
     }
 
     /**
@@ -73,6 +90,24 @@ final class EconomicAgreement extends Model
     public function customerMappings(): HasMany
     {
         return $this->hasMany(CustomerMapping::class);
+    }
+
+    /**
+     * e-conomic's value goes into varchar(255): a longer one must not fail the connect.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function grantedByName(): Attribute
+    {
+        return Attribute::set(static fn (?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255));
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function grantedByEmail(): Attribute
+    {
+        return Attribute::set(static fn (?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255));
     }
 
     /**

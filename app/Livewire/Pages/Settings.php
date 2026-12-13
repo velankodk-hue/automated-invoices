@@ -29,11 +29,20 @@ final class Settings extends Component
         'security' => 'Security',
     ];
 
+    /** Sub-tabs of Logs: key => label translation key. */
+    public const array LOG_SECTIONS = [
+        'api' => 'API calls',
+        'activity' => 'Activity',
+    ];
+
     #[Url]
     public string $tab = 'connection';
 
     #[Url(except: 'users')]
     public string $section = 'users';
+
+    #[Url(as: 'logs', except: 'api')]
+    public string $logSection = 'api';
 
     public function mount(): void
     {
@@ -47,6 +56,11 @@ final class Settings extends Component
     }
 
     public function updatedSection(): void
+    {
+        $this->normalise();
+    }
+
+    public function updatedLogSection(): void
     {
         $this->normalise();
     }
@@ -81,7 +95,7 @@ final class Settings extends Component
 
     public function render(): View
     {
-        return view('livewire.pages.settings', ['tabs' => $this->tabs(), 'sections' => $this->sections()])->title(__('Settings'));
+        return view('livewire.pages.settings', ['tabs' => $this->tabs(), 'sections' => $this->sections(), 'logSections' => self::LOG_SECTIONS])->title(__('Settings'));
     }
 
     private function abilityFor(string $tab): string
@@ -94,5 +108,6 @@ final class Settings extends Component
         $tabs = $this->tabs();
         $this->tab = array_key_exists($this->tab, $tabs) ? $this->tab : (string) array_key_first($tabs);
         $this->section = array_key_exists($this->section, $this->sections()) ? $this->section : 'users';
+        $this->logSection = array_key_exists($this->logSection, self::LOG_SECTIONS) ? $this->logSection : 'api';
     }
 }

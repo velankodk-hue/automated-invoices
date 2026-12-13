@@ -52,6 +52,8 @@ function usedTranslationKeys(): array
         ...$keys,
         ...array_values(Settings::TABS),
         ...array_values(Settings::USER_SECTIONS),
+        ...array_values(Settings::LOG_SECTIONS),
+        ...App\Support\AuditEntryPresenter::translationKeys(),
         ...array_values(Account::TABS),
         ...array_values(Users::STATUSES),
         ...array_values(ApiLogs::OUTCOMES),

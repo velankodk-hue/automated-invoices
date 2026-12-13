@@ -104,6 +104,7 @@ final class TwoFactor extends Component
             'enabled' => $user->hasTwoFactorEnabled(),
             'pending' => $user->two_factor_secret !== null && ! $user->hasTwoFactorEnabled(),
             'required' => $requirement->appliesTo($user),
+            'graceEndsAt' => $requirement->inGracePeriod($user) ? $requirement->graceEndsAt($user) : null,
             'recoveryCodes' => $this->showRecoveryCodes ? $user->recoveryCodes() : [],
         ]);
     }
