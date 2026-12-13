@@ -72,7 +72,7 @@ final readonly class UpdateInvoicingSettings
         ];
 
         try {
-            $problems = $this->checkInvoicingDefaults->handle($new);
+            $problems = $this->checkInvoicingDefaults->handle($new, freshCustomer: true);
         } catch (EconomicException $exception) {
             throw ValidationException::withMessages(['economic' => __('e-conomic could not be asked: :reason', ['reason' => $exception->getMessage()])]);
         }

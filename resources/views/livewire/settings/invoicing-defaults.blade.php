@@ -1,4 +1,4 @@
-<div class="flex max-w-3xl flex-col gap-5">
+<div class="flex max-w-3xl flex-col gap-5" @if ($connected && $loadError === null && ! $checked) wire:init="checkDefaults" @endif>
     @if (! $connected)
         <x-ui.card :padded="false">
             <x-ui.empty-state icon="link" :title="__('e-conomic is not connected')">
@@ -11,6 +11,14 @@
     @else
         @if ($loadError)
             <x-ui.alert variant="danger" :title="__('e-conomic could not be read')">{{ $loadError }}</x-ui.alert>
+        @endif
+
+        @if ($connected && $loadError === null && ! $checked)
+            {{-- The saved values are being checked against e-conomic (cached answers, so usually instant). --}}
+            <p class="flex items-center gap-2 text-sm text-text-muted" role="status">
+                <x-ui.skeleton width="w-4" height="h-4" class="rounded-full" />
+                {{ __('Checking the saved values against e-conomic…') }}
+            </p>
         @endif
 
         @error('economic')

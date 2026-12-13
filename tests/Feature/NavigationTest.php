@@ -203,3 +203,17 @@ it('leaves preload tags out of navigate responses, which would re-insert them', 
             ->and($navigate)->not->toContain($preload);
     }
 });
+
+it('renders each persisted element, the toasts and the announcer exactly once', function (array $headers): void {
+    $html = $this->actingAs(superAdmin())->get(route('settings', ['tab' => 'invoicing']), $headers)->assertOk()->getContent();
+
+    expect(substr_count($html, 'x-persist="sidebar"'))->toBe(1)
+        ->and(substr_count($html, 'x-persist="toasts"'))->toBe(1)
+        ->and(substr_count($html, 'x-persist="page-announcer"'))->toBe(1)
+        ->and(substr_count($html, 'id="page-announcer"'))->toBe(1)
+        ->and(substr_count($html, 'x-on:toast.window'))->toBe(1)
+        ->and(substr_count($html, 'id="main-navigation"'))->toBe(1);
+})->with([
+    'full page load' => [[]],
+    'wire:navigate request' => [[NavigateRequest::HEADER => '1']],
+]);

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Livewire\Pages;
 
 use App\Enums\Permission;
+use App\Livewire\Settings\InvoicingDefaults;
+use App\Services\Economic\EconomicReferenceData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -93,9 +95,15 @@ final class Settings extends Component
         );
     }
 
-    public function render(): View
+    public function render(EconomicReferenceData $referenceData): View
     {
-        return view('livewire.pages.settings', ['tabs' => $this->tabs(), 'sections' => $this->sections(), 'logSections' => self::LOG_SECTIONS])->title(__('Settings'));
+        return view('livewire.pages.settings', [
+            'tabs' => $this->tabs(),
+            'sections' => $this->sections(),
+            'logSections' => self::LOG_SECTIONS,
+            // Invoicing defaults renders at once from cached lists, else loads them after the page.
+            'deferInvoicing' => $this->tab === 'invoicing' && ! $referenceData->isCached(InvoicingDefaults::REFERENCE_LISTS),
+        ])->title(__('Settings'));
     }
 
     private function abilityFor(string $tab): string

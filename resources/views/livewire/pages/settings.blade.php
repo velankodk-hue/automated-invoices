@@ -40,7 +40,8 @@
         @elseif ($tab === 'connection')
             <livewire:settings.economic-connection wire:key="settings-connection" />
         @elseif ($tab === 'invoicing')
-            <livewire:settings.invoicing-defaults wire:key="settings-invoicing" />
+            {{-- Deferred only while e-conomic's lists aren't cached, so a warm cache renders at once. --}}
+            <livewire:settings.invoicing-defaults wire:key="settings-invoicing" :defer="$deferInvoicing" />
         @elseif ($tab === 'logs')
             <x-ui.tabs :label="__('Logs')" class="-mt-1">
                 @foreach ($logSections as $key => $label)

@@ -9,6 +9,7 @@ use App\Livewire\Settings\EconomicConnection;
 use App\Livewire\Settings\InvoicingDefaults;
 use App\Models\ApiLog;
 use App\Models\EconomicAgreement;
+use App\Services\Economic\EconomicReferenceData;
 use App\Settings\InvoicingSettings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -456,6 +457,8 @@ describe('invoicing defaults', function (): void {
         fakeEconomicReference();
 
         Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->assertHasNoErrors()
+            ->call('checkDefaults')
             ->assertHasErrors(['default_layout_number' => __('Layout :number no longer exists in e-conomic.', ['number' => 19])])
             ->assertSee(__(':value (not in e-conomic)', ['value' => '19']));
     });
@@ -467,7 +470,119 @@ describe('invoicing defaults', function (): void {
             ->call('refreshReferenceData')
             ->assertDispatched('toast');
 
-        Http::assertSentCount(10);
+        // 4 lists to render, then on refresh 4 lists again plus the ad hoc customer.
+        Http::assertSentCount(9);
+    });
+
+    it('opens without calling e-conomic once the lists and the customer are cached', function (): void {
+        $settings = app(InvoicingSettings::class);
+        $settings->adhoc_customer_number = 111;
+        $settings->save();
+        fakeEconomicReference();
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)->call('checkDefaults');
+        $warmed = ApiLog::query()->count();
+
+        Http::preventStrayRequests();
+        Http::fake();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->assertSet('checked', false)
+            ->call('checkDefaults')
+            ->assertSet('checked', true)
+            ->assertHasNoErrors();
+
+        Http::assertNothingSent();
+        expect(ApiLog::query()->count())->toBe($warmed);
+    });
+
+    it('never asks e-conomic while mounting', function (): void {
+        fakeEconomicReference();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->assertSee(__('Checking the saved values against e-conomic…'));
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/customers/'));
+    });
+
+    it('caches the ad hoc customer check until Refresh', function (): void {
+        $settings = app(InvoicingSettings::class);
+        $settings->adhoc_customer_number = 111;
+        $settings->save();
+        fakeEconomicReference(customerNumber: null);
+        $customerCalls = fn (): int => Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/customers/111'))->count();
+
+        $component = Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->call('checkDefaults')
+            ->assertHasErrors(['adhoc_customer_number']);
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)->call('checkDefaults');
+        expect($customerCalls())->toBe(1);
+
+        $component->call('refreshReferenceData');
+        expect($customerCalls())->toBe(2);
+    });
+
+    it('asks e-conomic about the ad hoc customer again on Save', function (): void {
+        $settings = app(InvoicingSettings::class);
+        $settings->adhoc_customer_number = 111;
+        $settings->save();
+        fakeEconomicReference(customerNumber: null);
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->call('checkDefaults')
+            ->assertHasErrors(['adhoc_customer_number']);
+
+        // The customer is created in e-conomic meanwhile; the cached "missing" must not block Save.
+        Http::swap(new Illuminate\Http\Client\Factory);
+        fakeEconomicReference();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->fill(validDefaults())
+            ->call('save')
+            ->assertHasNoErrors();
+    });
+
+    it('does not flag a field the user changed before the check came back', function (): void {
+        $settings = app(InvoicingSettings::class);
+        $settings->default_layout_number = 19;
+        $settings->save();
+        fakeEconomicReference();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->set('layout', '21')
+            ->call('checkDefaults')
+            ->assertHasNoErrors(['default_layout_number']);
+    });
+
+    it('does not check again when the lists could not be loaded', function (): void {
+        Http::fake(['restapi.e-conomic.com/*' => Http::response(['message' => 'down'], 500)]);
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->assertDontSeeHtml('wire:init="checkDefaults"')
+            ->assertDontSee(__('Checking the saved values against e-conomic…'));
+    });
+
+    it('lets only settings managers run the check', function (): void {
+        fakeEconomicReference();
+        $component = Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class);
+        $this->actingAs(userWithRole(App\Enums\Role::Viewer));
+
+        $component->call('checkDefaults')->assertForbidden();
+    });
+
+    it('renders at once from a warm cache and defers on a cold one', function (): void {
+        fakeEconomicReference();
+        $settingsPage = fn () => $this->actingAs(superAdmin())->get(route('settings', ['tab' => 'invoicing']));
+
+        $settingsPage()->assertOk()->assertSee(__('Loading the invoicing defaults…'));
+
+        $referenceData = app(EconomicReferenceData::class);
+        $referenceData->layouts();
+        $referenceData->paymentTerms();
+        $referenceData->vatZones();
+        $referenceData->products();
+
+        $settingsPage()->assertOk()
+            ->assertDontSee(__('Loading the invoicing defaults…'))
+            ->assertSee(__('Refresh from e-conomic'));
     });
 
     it('asks to connect e-conomic first', function (): void {
@@ -563,4 +678,18 @@ describe('commands', function (): void {
             ->expectsOutputToContain('Merchant Service Charge')
             ->assertSuccessful();
     });
+});
+
+it('keeps the grant token masked, with a username that names the agreement', function (): void {
+    confirmPasswordInSession();
+    config(['economic.agreement_grant_token' => null]);
+
+    $html = Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+        ->set('showConnect', true)
+        ->html();
+
+    expect(preg_match('/<input[^>]*\sid="grant-token"[^>]*>/', $html, $input))->toBe(1)
+        ->and($input[0])->toContain('type="password"')
+        ->and($input[0])->toContain('data-1p-ignore')
+        ->and($html)->toContain('name="token-label" value="e-conomic agreement"');
 });

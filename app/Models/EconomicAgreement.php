@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\AgreementStatus;
 use App\Models\Concerns\StoresMicroseconds;
+use App\Services\Economic\Support\CurrentAgreement;
 use Carbon\CarbonImmutable;
 use Database\Factories\EconomicAgreementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -69,11 +70,11 @@ final class EconomicAgreement extends Model
     }
 
     /**
-     * The single agreement row, if one was ever connected.
+     * The single agreement row, if one was ever connected. Read once per request or job.
      */
     public static function current(): ?self
     {
-        return self::query()->oldest('id')->first();
+        return app(CurrentAgreement::class)->get(static fn (): ?self => self::query()->oldest('id')->first());
     }
 
     /**
@@ -90,6 +91,16 @@ final class EconomicAgreement extends Model
     public function customerMappings(): HasMany
     {
         return $this->hasMany(CustomerMapping::class);
+    }
+
+    protected static function booted(): void
+    {
+        $forget = static function (): void {
+            app(CurrentAgreement::class)->forget();
+        };
+
+        self::saved($forget);
+        self::deleted($forget);
     }
 
     /**

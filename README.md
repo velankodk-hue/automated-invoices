@@ -29,7 +29,7 @@ It checks each hire against a set of blocker rules and creates draft invoices in
    php artisan db:seed --class=RolesAndPermissionsSeeder
    npm ci && npm run build
    ```
-4. Herd serves the app at http://automated-invoices.test (the project lives in `~/Herd/automated-invoices`).
+4. Herd serves the app at https://automated-invoices.test (the project lives in `~/Herd/automated-invoices`). Keep it secured (`herd secure automated-invoices`) and keep `APP_URL` on https: links in emails and queued jobs are built from `APP_URL`, and an http URL next to the https site gives mixed-content and "preloaded but not used" warnings.
 5. Run the queue workers with `php artisan horizon`. The dashboard is at `/horizon`: open in the local environment, super admins only elsewhere.
 
 > **No Redis on macOS 13:** Redis won't run there, so in your local `.env` only, set `SESSION_DRIVER=database`, `CACHE_STORE=database` and `QUEUE_CONNECTION=database`. The tables come from the default migrations. Instead of Horizon, run `php artisan queue:work --queue=economic,default`. `.env.example`, CI and production stay on Redis.

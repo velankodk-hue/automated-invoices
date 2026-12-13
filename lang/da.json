@@ -464,5 +464,7 @@
     "Your role doesn't allow changing this user.": "Din rolle giver ikke lov til at ændre denne bruger.",
     "Your role doesn't include this. Ask an administrator if you need it.": "Din rolle giver ikke adgang hertil. Spørg en administrator, hvis du har brug for det.",
     "Your session expired": "Din session er udløbet",
-    "You have unsaved changes. Leave this page anyway?": "Du har ændringer, der ikke er gemt. Vil du forlade siden alligevel?"
+    "You have unsaved changes. Leave this page anyway?": "Du har ændringer, der ikke er gemt. Vil du forlade siden alligevel?",
+    "Loading the invoicing defaults…": "Indlæser standardindstillingerne for fakturering…",
+    "Checking the saved values against e-conomic…": "Kontrollerer de gemte værdier i e-conomic…"
 }
