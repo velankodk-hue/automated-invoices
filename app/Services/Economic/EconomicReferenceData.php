@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Economic;
 
+use App\Enums\CustomerAvailability;
 use App\Services\Economic\Data\CurrencyData;
+use App\Services\Economic\Data\CustomerData;
 use App\Services\Economic\Data\CustomerGroupData;
 use App\Services\Economic\Data\LayoutData;
 use App\Services\Economic\Data\PaymentTermsData;
 use App\Services\Economic\Data\ProductData;
 use App\Services\Economic\Data\VatZoneData;
 use App\Services\Economic\Exceptions\EconomicNotConnectedException;
+use App\Services\Economic\Resources\CustomersApi;
 use App\Services\Economic\Support\CredentialsResolver;
 use App\Services\Economic\Support\Fields;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +21,8 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Reference lists, cached per agreement (config economic.reference_cache_minutes) so
  * dropdowns and blocker checks don't call e-conomic each time. refresh() forgets them.
+ * Also the "does this customer still exist" answers that Settings → Invoicing defaults
+ * needs, for the same time; linking and creating customers use CustomersApi, uncached.
  *
  * The cache holds e-conomic's plain JSON objects, never the DTOs: the cache store refuses
  * to unserialize objects (config cache.serializable_classes), so DTOs are built after reading.
@@ -26,10 +31,51 @@ final readonly class EconomicReferenceData
 {
     private const array LISTS = ['vat-zones', 'payment-terms', 'layouts', 'products', 'currencies', 'customer-groups'];
 
+    /** Part of every customer answer's key; refresh() bumps it, which orphans all old answers at once. */
+    private const string CUSTOMER_GENERATION = 'customer-generation';
+
     public function __construct(
         private CredentialsResolver $resolver,
         private EconomicClient $client,
+        private CustomersApi $customers,
     ) {}
+
+    /**
+     * Whether every given list is cached, so reading them won't call e-conomic.
+     *
+     * @param  list<string>  $lists  e.g. ['layouts', 'products']
+     */
+    public function isCached(array $lists): bool
+    {
+        $scope = $this->resolver->scope();
+
+        if ($scope === null) {
+            return false;
+        }
+
+        return array_all($lists, fn (string $list) => Cache::has($this->key($list, $scope)));
+    }
+
+    /**
+     * Whether the customer exists and isn't barred, as e-conomic said within the cache time.
+     * $fresh asks e-conomic now (Save must not accept a stale answer) and caches what it says.
+     */
+    public function customerAvailability(int $customerNumber, bool $fresh = false): CustomerAvailability
+    {
+        $scope = $this->resolver->scope() ?? throw new EconomicNotConnectedException(__('e-conomic is not connected. Connect it in Settings → e-conomic connection.'));
+        $generation = Cache::get($this->key(self::CUSTOMER_GENERATION, $scope));
+        $key = $this->key(sprintf('customer:%d:%d', is_int($generation) ? $generation : 0, $customerNumber), $scope);
+        $ttl = now()->addMinutes((int) config('economic.reference_cache_minutes'));
+
+        if ($fresh) {
+            $availability = $this->askCustomerAvailability($customerNumber);
+            Cache::put($key, $availability->value, $ttl);
+
+            return $availability;
+        }
+
+        return CustomerAvailability::from(Cache::remember($key, $ttl, fn (): string => $this->askCustomerAvailability($customerNumber)->value));
+    }
 
     /**
      * @return list<VatZoneData>
@@ -98,6 +144,23 @@ final readonly class EconomicReferenceData
         foreach (self::LISTS as $list) {
             Cache::forget($this->key($list, $scope));
         }
+
+        // Kept forever: a generation that expired would restart at 0 and revive old answers.
+        $generationKey = $this->key(self::CUSTOMER_GENERATION, $scope);
+        if (Cache::increment($generationKey) === false) {
+            Cache::forever($generationKey, 1);
+        }
+    }
+
+    private function askCustomerAvailability(int $customerNumber): CustomerAvailability
+    {
+        $customer = $this->customers->find($customerNumber);
+
+        return match (true) {
+            ! $customer instanceof CustomerData => CustomerAvailability::Missing,
+            $customer->barred => CustomerAvailability::Barred,
+            default => CustomerAvailability::Active,
+        };
     }
 
     /**

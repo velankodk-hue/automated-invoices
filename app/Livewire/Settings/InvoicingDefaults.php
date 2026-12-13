@@ -28,6 +28,9 @@ final class InvoicingDefaults extends Component
 {
     use DispatchesToasts;
 
+    /** The lists the form's dropdowns need; when all are cached the tab renders without waiting. */
+    public const array REFERENCE_LISTS = ['layouts', 'payment-terms', 'vat-zones', 'products'];
+
     public string $layout = '';
 
     public string $paymentTerms = '';
@@ -48,7 +51,13 @@ final class InvoicingDefaults extends Component
 
     public string $missedRunAlertHours = '';
 
-    public function mount(InvoicingSettings $settings, CredentialsResolver $resolver, CheckInvoicingDefaults $checkInvoicingDefaults): void
+    /** Whether the saved values were checked against e-conomic (wire:init, after the first render). */
+    public bool $checked = false;
+
+    /**
+     * Reads only the saved settings: nothing here may wait for e-conomic (checkDefaults() does that).
+     */
+    public function mount(InvoicingSettings $settings): void
     {
         $this->authorize(Permission::SettingsManage->value);
 
@@ -62,10 +71,26 @@ final class InvoicingDefaults extends Component
         $this->merchantChargeRate = Money::basisPointsToPercent($settings->merchant_charge_rate_bps);
         $this->autoLinkCustomers = $settings->auto_link_customers;
         $this->missedRunAlertHours = (string) $settings->missed_run_alert_hours;
+    }
+
+    /**
+     * Flags saved values that no longer exist in e-conomic. Runs right after the first render
+     * (wire:init), so the tab never waits for it; everything it reads is cached per agreement.
+     */
+    public function checkDefaults(InvoicingSettings $settings, CredentialsResolver $resolver, CheckInvoicingDefaults $checkInvoicingDefaults): void
+    {
+        $this->authorize(Permission::SettingsManage->value);
 
         if ($resolver->isConfigured()) {
             $this->flagStaleValues($checkInvoicingDefaults, $settings);
         }
+
+        $this->checked = true;
+    }
+
+    public function placeholder(): View
+    {
+        return view('livewire.settings.invoicing-defaults-placeholder');
     }
 
     public function save(UpdateInvoicingSettings $updateInvoicingSettings): void
@@ -98,6 +123,7 @@ final class InvoicingDefaults extends Component
         unset($this->reference);
 
         $this->flagStaleValues($checkInvoicingDefaults, $settings);
+        $this->checked = true;
         $this->toast(__('Reference data refreshed from e-conomic.'));
     }
 
@@ -169,7 +195,24 @@ final class InvoicingDefaults extends Component
             return;
         }
 
+        $properties = [
+            'default_layout_number' => 'layout',
+            'default_payment_terms_number' => 'paymentTerms',
+            'default_vat_zone_number' => 'vatZone',
+            'product_international' => 'productInternational',
+            'product_domestic' => 'productDomestic',
+            'product_merchant_charge' => 'productMerchantCharge',
+            'adhoc_customer_number' => 'adhocCustomerNumber',
+        ];
+        $saved = $settings->toArray();
+
         foreach ($problems as $field => $message) {
+            // The check reads the saved values; a field the user already changed isn't about them any more.
+            $property = $properties[$field] ?? null;
+            if ($property !== null && $this->{$property} !== (string) ($saved[$field] ?? '')) {
+                continue;
+            }
+
             $this->addError($field, $message);
         }
     }

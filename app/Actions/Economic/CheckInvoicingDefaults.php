@@ -4,35 +4,33 @@ declare(strict_types=1);
 
 namespace App\Actions\Economic;
 
-use App\Services\Economic\Data\CustomerData;
+use App\Enums\CustomerAvailability;
 use App\Services\Economic\Data\LayoutData;
 use App\Services\Economic\Data\PaymentTermsData;
 use App\Services\Economic\Data\ProductData;
 use App\Services\Economic\Data\VatZoneData;
 use App\Services\Economic\EconomicReferenceData;
 use App\Services\Economic\Exceptions\EconomicException;
-use App\Services\Economic\Resources\CustomersApi;
 
 /**
  * Which invoicing defaults don't exist (any more) in e-conomic. Used before saving and to
  * flag saved values that went stale, e.g. a deleted layout. Empty values are not checked.
+ * Everything it reads is cached per agreement (EconomicReferenceData), the customer too.
  */
 final readonly class CheckInvoicingDefaults
 {
     public const array PRODUCT_FIELDS = ['product_international', 'product_domestic', 'product_merchant_charge'];
 
-    public function __construct(
-        private EconomicReferenceData $referenceData,
-        private CustomersApi $customers,
-    ) {}
+    public function __construct(private EconomicReferenceData $referenceData) {}
 
     /**
      * @param  array<string, int|string|bool|null>  $values  keyed like InvoicingSettings (other keys are ignored)
+     * @param  bool  $freshCustomer  ask e-conomic about the ad hoc customer now instead of using the cached answer (Save)
      * @return array<string, string> field => problem
      *
      * @throws EconomicException when e-conomic can't be asked
      */
-    public function handle(array $values): array
+    public function handle(array $values, bool $freshCustomer = false): array
     {
         $problems = [];
 
@@ -72,11 +70,14 @@ final readonly class CheckInvoicingDefaults
 
         $customerNumber = $this->intValue($values, 'adhoc_customer_number');
         if ($customerNumber !== null) {
-            $customer = $this->customers->find($customerNumber);
-            if (! $customer instanceof CustomerData) {
-                $problems['adhoc_customer_number'] = __('Customer :number no longer exists in e-conomic.', ['number' => $customerNumber]);
-            } elseif ($customer->barred) {
-                $problems['adhoc_customer_number'] = __('Customer :number is barred in e-conomic.', ['number' => $customerNumber]);
+            $problem = match ($this->referenceData->customerAvailability($customerNumber, $freshCustomer)) {
+                CustomerAvailability::Missing => __('Customer :number no longer exists in e-conomic.', ['number' => $customerNumber]),
+                CustomerAvailability::Barred => __('Customer :number is barred in e-conomic.', ['number' => $customerNumber]),
+                CustomerAvailability::Active => null,
+            };
+
+            if ($problem !== null) {
+                $problems['adhoc_customer_number'] = $problem;
             }
         }
 
