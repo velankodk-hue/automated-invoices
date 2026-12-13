@@ -63,6 +63,43 @@ php artisan test --parallel
 
 Tests run on MySQL (`automated_invoices_testing`). With `--parallel`, Laravel creates one copy of the test database per process.
 
+## SPA navigation (wire:navigate)
+
+App pages open in place with Livewire's `wire:navigate`; the sidebar, toasts and the screen-reader announcer are persisted (`@persist`). The rules:
+
+- Links get `wire:navigate` from the x-ui components (`x-ui.button`, `x-ui.link`, `x-ui.dropdown.item`, `x-ui.tabs.tab`, …), never by hand. With no `navigate` prop it's on only when the target is a full-page Livewire route (`App\Support\Navigation\NavigateLink`), so guest pages, logout, downloads, Horizon and external links load normally. Pass `:navigate="false"` to opt out.
+- Alpine components that listen on `window`/`document` use the `.window`/`.document` modifiers or remove the listener in `destroy()`. Code that must run on every page listens to `livewire:navigated` in `resources/js/app.js`; a `<script>` in the body that must run only once gets `data-navigate-once`.
+- A Livewire form (`wire:submit`) with values that haven't been saved asks before you navigate away. Add `data-unsaved-guard="off"` to a form to skip this.
+- A redirect answering a navigate request (logged out, deactivated, two-factor required) becomes a full page load (`ForceFullRedirectOnNavigate`).
+
+### Manual leak check
+
+Run this after changing the layout, Alpine components or `resources/js/app.js`:
+
+1. Run `npm run build`, sign in as a super admin in Chrome and open the dashboard.
+2. Open DevTools → **Performance monitor** and turn on *JS heap size*, *DOM Nodes* and *JS event listeners*. Note the values.
+3. DevTools → **Memory** → *Heap snapshot*: take snapshot 1.
+4. In the **Console**, run the script below. It visits every sidebar page 50 times, one after another:
+
+   ```js
+   (async () => {
+       const links = [...document.querySelectorAll('#main-navigation a[wire\\:navigate\\.hover]')];
+       const navigated = () => new Promise((resolve) => document.addEventListener('livewire:navigated', resolve, { once: true }));
+       for (let round = 1; round <= 50; round++) {
+           for (const link of links) {
+               const done = navigated();
+               link.click();
+               await done;
+           }
+           console.log(`round ${round}`, getEventListeners(window), getEventListeners(document));
+       }
+       console.log('done');
+   })();
+   ```
+
+5. Click the bin icon (*Collect garbage*) in the Memory panel, then take snapshot 2.
+6. Pass when the *JS event listeners* count ends where it started (it may move while a page loads), when the per-round `getEventListeners` counts in the console stay the same from round to round, and when the heap and *DOM Nodes* stay flat. In snapshot 2, the *Comparison* view against snapshot 1 should show no growing `Detached HTMLDivElement` / `Detached HTMLElement` counts.
+
 ## Documentation
 
 Design and decisions live in [`docs/`](docs/). Start with `docs/decisions-log.md`, which overrides the other docs where they disagree. Project rules for contributors and AI assistants are in `CLAUDE.md`.
