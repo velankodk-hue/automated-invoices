@@ -19,6 +19,8 @@ use Livewire\Livewire;
  * Every control also gets an id and a name (browsers and autofill expect both). Without
  * explicit ones they come from the name or wire:model property, prefixed with the Livewire
  * component's name, so they stay the same on every render and differ between components.
+ * Limits: two instances of one component on a page would repeat ids (none exist; pass an
+ * explicit id then), and keys differing only in case (fooBar, foobar) share an id.
  */
 final readonly class ControlState
 {
@@ -54,15 +56,28 @@ final readonly class ControlState
         $model = $attributes->wire('model')->value();
         $key = is_string($name) && $name !== '' ? $name : (is_string($model) && $model !== '' ? $model : null);
 
-        // Numbers the rare control with neither a name nor a wire:model (the class is readonly).
-        static $anonymousControls = 0;
-
         $id = $attributes->get('id');
         if (! is_string($id) || $id === '') {
-            $id = $key === null ? 'control-'.++$anonymousControls : self::idFor($key, $attributes);
+            $id = $key === null ? self::anonymousId() : self::idFor($key, $attributes);
         }
 
         return $attributes->merge(['id' => $id, 'name' => $key ?? $id]);
+    }
+
+    /**
+     * For the rare control with neither a name nor a wire:model: numbered per Livewire component
+     * instance, so a child component re-rendering alone can't repeat an id its parent used.
+     */
+    private static function anonymousId(): string
+    {
+        // A static local, because the class is readonly and can't hold a static property.
+        static $counters = [];
+
+        $component = Livewire::current();
+        $scope = $component instanceof Component ? Str::slug($component->getId()) : '';
+        $counters[$scope] = ($counters[$scope] ?? 0) + 1;
+
+        return implode('-', array_filter(['control', $scope, (string) $counters[$scope]], fn (string $part): bool => $part !== ''));
     }
 
     private static function idFor(string $key, ComponentAttributeBag $attributes): string

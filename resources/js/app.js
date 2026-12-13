@@ -120,12 +120,16 @@ document.addEventListener('livewire:init', () => {
         const methods = (commit.calls ?? []).map((call) => call.method);
 
         succeed(() => {
+            // memo.errors only carries errors keyed by a component property, and many forms validate
+            // under other keys (default_layout_number, current_password…). The re-rendered form shows
+            // every error, though: x-ui controls get aria-invalid and x-ui.field a role="alert" line.
             if (Object.keys(component.snapshot?.memo?.errors ?? {}).length > 0) {
                 return;
             }
 
             guardedForms()
                 .filter((form) => componentFor(form) === component && methods.includes(submitAction(form)))
+                .filter((form) => !form.querySelector('[aria-invalid="true"], [role="alert"]'))
                 .forEach((form) => baselines.delete(form));
         });
     });

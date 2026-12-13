@@ -119,12 +119,27 @@ it('sends an administrator without two-factor to the two-factor tab in full on a
         ->assertSee(Illuminate\Support\Js::from(route('account', ['tab' => 'two-factor']))->toHtml(), escape: false);
 });
 
-it('passes a redirect to a non-web scheme through unchanged', function (): void {
-    Route::middleware('web')->get('/_test/odd-redirect', fn () => redirect()->away('javascript:alert(1)'));
+it('passes a redirect to anything but an http(s) URL or a same-site path through unchanged', function (string $target): void {
+    Route::middleware('web')->get('/_test/odd-redirect', fn () => redirect()->away($target));
 
     $this->get('/_test/odd-redirect', navigateHeaders())
-        ->assertRedirect('javascript:alert(1)')
+        ->assertStatus(302)
         ->assertDontSee('window.location.replace', escape: false);
+})->with([
+    'javascript' => ['javascript:alert(1)'],
+    'leading space' => [' javascript:alert(1)'],
+    'tab inside the scheme' => ["java\tscript:alert(1)"],
+    'control character' => ["\x01javascript:alert(1)"],
+    'protocol-relative' => ['//evil.example/'],
+    'backslash host' => ['/\\evil.example/'],
+]);
+
+it('turns a redirect to a same-site path into a full page load', function (): void {
+    Route::middleware('web')->get('/_test/path-redirect', fn () => redirect()->away('/dashboard'));
+
+    $this->get('/_test/path-redirect', navigateHeaders())
+        ->assertOk()
+        ->assertSee("window.location.replace('\\/dashboard')", escape: false);
 });
 
 it('does not touch the parameters of the route being rendered', function (): void {

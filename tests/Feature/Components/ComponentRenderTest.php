@@ -250,3 +250,20 @@ it('renders a hidden username for password-only forms', function (): void {
         ->assertSee('value="admin@example.com"', escape: false)
         ->assertSee('readonly', escape: false);
 });
+
+it('prefixes derived ids with the Livewire component and points the label at them', function (): void {
+    Livewire\Livewire::actingAs(superAdmin())
+        ->test(App\Livewire\Settings\Security::class)
+        ->assertSeeHtml('id="settings-security-requiretwofactorforadmins"')
+        ->assertSeeHtml('for="settings-security-requiretwofactorforadmins"')
+        ->assertSeeHtml('name="requireTwoFactorForAdmins"');
+});
+
+it('shows the error of a field that derives its label target from the control', function (): void {
+    $errors = (new Illuminate\Support\ViewErrorBag)->put('default', new Illuminate\Support\MessageBag(['note' => 'Too long.']));
+
+    $this->withViewErrors(['note' => 'Too long.'])
+        ->blade('<x-ui.field label="Note"><x-ui.textarea wire:model="note" /></x-ui.field>', ['errors' => $errors])
+        ->assertSee('Too long.')
+        ->assertSee('aria-invalid="true"', escape: false);
+});

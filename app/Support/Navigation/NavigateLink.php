@@ -8,6 +8,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Collection;
 
 /**
  * Decides whether a link opens with wire:navigate (an in-place page swap).
@@ -22,6 +23,9 @@ final class NavigateLink
 {
     /** @var array<string, bool> */
     private array $resolved = [];
+
+    /** @var Collection<int, Route>|null */
+    private ?Collection $getRoutesCache = null;
 
     public function __construct(
         private readonly Router $router,
@@ -52,10 +56,22 @@ final class NavigateLink
 
         // RouteCollection::match() would bind() the matched Route, overwriting the parameters
         // of the route being rendered when a page links to itself; matches() only tests.
-        $routes = collect($this->router->getRoutes()->get('GET'))->sortBy(fn (Route $route): bool => $route->isFallback);
-        $route = $routes->first(fn (Route $route): bool => $route->matches($probe));
+        $route = $this->getRoutes()->first(fn (Route $route): bool => $route->matches($probe));
 
         return $route instanceof Route && $route->getAction('livewire_component') !== null;
+    }
+
+    /**
+     * The GET routes, fallback last, built once: with route:cache every get() call
+     * rebuilds all Route objects.
+     *
+     * @return Collection<int, Route>
+     */
+    private function getRoutes(): Collection
+    {
+        return $this->getRoutesCache ??= collect($this->router->getRoutes()->get('GET'))
+            ->sortBy(fn (Route $route): bool => $route->isFallback)
+            ->values();
     }
 
     /**

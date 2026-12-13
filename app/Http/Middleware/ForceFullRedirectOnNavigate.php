@@ -32,10 +32,10 @@ final class ForceFullRedirectOnNavigate
 
         $target = $response->headers->get('Location');
 
-        // window.location.replace() would run a javascript: URL that a real redirect ignores.
-        $scheme = is_string($target) ? parse_url($target, PHP_URL_SCHEME) : null;
-
-        if (! is_string($target) || $target === '' || ($scheme !== null && ! in_array(strtolower((string) $scheme), ['http', 'https'], true))) {
+        // window.location.replace() would run a javascript: URL that a real redirect ignores, and
+        // browsers strip leading spaces and tabs that parse_url() doesn't. So only an absolute
+        // http(s) URL or a same-site path (one slash, not // or /\) is turned into a script.
+        if (! is_string($target) || preg_match('#^(https?://|/(?![/\\\\]))#i', $target) !== 1) {
             return $response;
         }
 

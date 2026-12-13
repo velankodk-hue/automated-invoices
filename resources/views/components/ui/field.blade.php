@@ -27,8 +27,12 @@
 
 @php
     // Without "for", point the label at the control in the slot (x-ui controls always have an id).
+    // The error key then defaults to the control's name (its wire:model), not the prefixed id.
     if ($for === null && preg_match('/<(?:input|select|textarea)\b[^>]*?\sid="([^"]+)"/', (string) $slot, $match) === 1) {
         $for = html_entity_decode($match[1]);
+        if ($name === null && preg_match('/<(?:input|select|textarea)\b[^>]*?\sname="([^"]+)"/', (string) $slot, $nameMatch) === 1) {
+            $name = html_entity_decode($nameMatch[1]);
+        }
     }
     $errorKey = $name ?? $for;
     $errorBag = $errors ?? new \Illuminate\Support\ViewErrorBag;
