@@ -43,12 +43,17 @@ function fakeEconomicReference(?int $customerNumber = 111): void
 }
 
 describe('e-conomic connection', function (): void {
+    beforeEach(function (): void {
+        confirmPasswordInSession();
+    });
+
     it('shows "not connected" without an agreement', function (): void {
         config(['economic.agreement_grant_token' => null]);
 
         Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
             ->assertSee(__('Not connected'))
-            ->assertSee(__('Connect'))
+            ->assertSee(__('Connect company e-conomic account'))
+            ->assertSee(__('This connection is shared by everyone who uses the app and by background jobs. Replacing it affects all users immediately.'))
             ->assertDontSee(__('Test connection'));
     });
 
@@ -84,7 +89,7 @@ describe('e-conomic connection', function (): void {
 
         $audit = economicAudit(AuditEvent::EconomicConnected);
         expect($audit?->causer_id)->toBe($admin->id)
-            ->and($audit?->properties->toArray())->toEqual(['agreement_number' => 2477189, 'name' => 'Din virksomhed'])
+            ->and($audit?->properties->except('correlation_id')->toArray())->toEqual(['agreement_number' => 2477189, 'name' => 'Din virksomhed'])
             ->and(json_encode($audit?->properties))->not->toContain($token);
     });
 
@@ -151,6 +156,135 @@ describe('e-conomic connection', function (): void {
         expect($agreement->refresh()->agreement_number)->toBe(1111111);
     });
 
+    it('stores and shows who granted the token', function (): void {
+        Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
+
+        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+            ->call('openConnect')
+            ->set('grantToken', 'brand-new-grant-token-123')
+            ->call('connect')
+            ->assertSee('Test User (owner@example.test)');
+
+        expect(EconomicAgreement::query()->sole())
+            ->granted_by_name->toBe('Test User')
+            ->granted_by_email->toBe('owner@example.test');
+    });
+
+    it('refreshes who granted the token when the connection is tested', function (): void {
+        $agreement = EconomicAgreement::factory()->create(['agreement_number' => 2477189, 'granted_by_name' => 'Someone Else']);
+        Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
+
+        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)->call('testConnection');
+
+        expect($agreement->refresh())
+            ->granted_by_name->toBe('Test User')
+            ->granted_by_email->toBe('owner@example.test');
+    });
+
+    it('warns which company a replacement token replaces', function (): void {
+        EconomicAgreement::factory()->create(['name' => 'Din virksomhed', 'agreement_number' => 2477189]);
+
+        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+            ->call('openConnect')
+            ->assertSee(__('You are replacing the token for :name (agreement :number).', ['name' => 'Din virksomhed', 'number' => 2477189]));
+    });
+
+    describe('switching to another agreement', function (): void {
+        beforeEach(function (): void {
+            $this->current = EconomicAgreement::factory()->create(['name' => 'Old ApS', 'agreement_number' => 1111111, 'grant_token' => 'old-token']);
+            Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
+        });
+
+        it('asks for the new agreement number and stores nothing yet, without rendering the token', function (): void {
+            $component = Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect')
+                ->assertHasNoErrors()
+                ->assertSet('pendingSwitch', ['number' => 2477189, 'name' => 'Din virksomhed'])
+                ->assertSet('grantToken', '')
+                ->assertSet('showConnect', true)
+                ->assertSee(__('Type :number to switch to :name', ['number' => 2477189, 'name' => 'Din virksomhed']))
+                ->assertDontSee('token-for-another-company');
+
+            expect(json_encode($component->snapshot))->not->toContain('token-for-another-company')
+                ->and(json_encode(session()->get(EconomicConnection::PENDING_TOKEN_KEY)))->not->toContain('token-for-another-company')
+                ->and($this->current->refresh())
+                ->agreement_number->toBe(1111111)
+                ->grant_token->toBe('old-token');
+        });
+
+        it('refuses a wrong agreement number', function (): void {
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect')
+                ->set('confirmAgreementNumber', '1111111')
+                ->call('confirmSwitch')
+                ->assertHasErrors('confirmAgreementNumber');
+
+            expect($this->current->refresh()->agreement_number)->toBe(1111111);
+        });
+
+        it('switches once the new agreement number is typed, and forgets the pending token', function (): void {
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect')
+                ->set('confirmAgreementNumber', ' 2477189 ')
+                ->call('confirmSwitch')
+                ->assertHasNoErrors()
+                ->assertSet('pendingSwitch', null)
+                ->assertSet('showConnect', false);
+
+            expect($this->current->refresh())
+                ->agreement_number->toBe(2477189)
+                ->grant_token->toBe('token-for-another-company')
+                ->and(session()->has(EconomicConnection::PENDING_TOKEN_KEY))->toBeFalse()
+                ->and(economicAudit(AuditEvent::EconomicTokenReplaced)?->properties->get('previous_agreement_number'))->toBe(1111111);
+        });
+
+        it('asks for the token again once the pending switch has expired', function (): void {
+            $component = Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect');
+
+            $this->travel(EconomicConnection::PENDING_TOKEN_SECONDS + 1)->seconds();
+            confirmPasswordInSession();
+
+            $component->set('confirmAgreementNumber', '2477189')
+                ->call('confirmSwitch')
+                ->assertHasErrors('grantToken')
+                ->assertSet('pendingSwitch', null);
+
+            expect($this->current->refresh()->agreement_number)->toBe(1111111);
+        });
+
+        it('forgets the pending token when the dialog is cancelled', function (): void {
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect')
+                ->call('closeConnect')
+                ->assertSet('pendingSwitch', null);
+
+            expect(session()->has(EconomicConnection::PENDING_TOKEN_KEY))->toBeFalse();
+        });
+
+        it('cannot be confirmed by setting the pending switch from the browser', function (): void {
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->set('pendingSwitch', ['number' => 2477189, 'name' => 'Din virksomhed']);
+        })->throws(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+
+        it('refuses the switch in the action without the typed number', function (): void {
+            expect(fn () => app(App\Actions\Economic\ConnectEconomicAgreement::class)->handle(superAdmin(), 'token-for-another-company'))
+                ->toThrow(App\Exceptions\AgreementSwitchNeedsConfirmation::class);
+
+            expect($this->current->refresh()->agreement_number)->toBe(1111111);
+        });
+    });
+
     it('tests the connection and marks it verified', function (): void {
         $this->freezeTime();
         $agreement = EconomicAgreement::factory()->invalid()->create(['agreement_number' => 2477189, 'verified_at' => now()->subDay()]);
@@ -197,7 +331,8 @@ describe('e-conomic connection', function (): void {
         $agreement = EconomicAgreement::factory()->create();
 
         Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
-            ->set('confirmDisconnect', true)
+            ->call('askDisconnect')
+            ->assertSet('confirmDisconnect', true)
             ->call('disconnect')
             ->assertSet('confirmDisconnect', false)
             ->assertSee(__('Revoked'));
