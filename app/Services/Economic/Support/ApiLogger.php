@@ -8,6 +8,7 @@ use App\Enums\ApiService;
 use App\Models\ApiLog;
 use App\Support\CorrelationId;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use JsonException;
 
 /**
@@ -46,6 +47,7 @@ final class ApiLogger
             'error' => $error === null ? null : $this->scrub($error, $secrets),
             'correlation_id' => CorrelationId::current(),
             'remote_log_id' => $remoteLogId === null ? null : mb_strcut($remoteLogId, 0, 64),
+            'user_id' => $this->actorId(),
         ]);
 
         if ($loggable instanceof Model) {
@@ -166,5 +168,20 @@ final class ApiLogger
     private function maxBytes(): int
     {
         return (int) config('economic.log_response_max_bytes', 65_536);
+    }
+
+    /**
+     * The signed-in user whose request made the call. A queued job has no actor, even when
+     * the sync driver runs it inside that user's request; commands have nobody signed in.
+     */
+    private function actorId(): ?int
+    {
+        if (CorrelationId::inJob()) {
+            return null;
+        }
+
+        $id = Auth::id();
+
+        return is_int($id) ? $id : null;
     }
 }

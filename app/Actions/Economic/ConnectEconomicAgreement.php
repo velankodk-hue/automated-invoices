@@ -7,6 +7,7 @@ namespace App\Actions\Economic;
 use App\Enums\AgreementStatus;
 use App\Enums\AuditEvent;
 use App\Enums\Permission;
+use App\Exceptions\AgreementSwitchNeedsConfirmation;
 use App\Models\EconomicAgreement;
 use App\Models\User;
 use App\Services\Economic\Data\AgreementData;
@@ -27,7 +28,8 @@ use SensitiveParameter;
 
 /**
  * Connect e-conomic, or replace the grant token. The token is tried with GET /self first
- * and only stored (encrypted) when e-conomic accepts it.
+ * and only stored (encrypted) when e-conomic accepts it. The connection is shared by every
+ * user and job, so moving it to a different agreement needs that agreement's number typed.
  */
 final readonly class ConnectEconomicAgreement
 {
@@ -38,10 +40,13 @@ final readonly class ConnectEconomicAgreement
     ) {}
 
     /**
+     * @param  int|null  $confirmedAgreementNumber  typed by the user to confirm a switch to another agreement
+     *
      * @throws AuthorizationException
      * @throws ValidationException under "grantToken"
+     * @throws AgreementSwitchNeedsConfirmation when the token opens another agreement and the switch is not confirmed
      */
-    public function handle(User $actor, #[SensitiveParameter] string $grantToken): EconomicAgreement
+    public function handle(User $actor, #[SensitiveParameter] string $grantToken, ?int $confirmedAgreementNumber = null): EconomicAgreement
     {
         Gate::forUser($actor)->authorize(Permission::SettingsManage->value);
 
@@ -63,6 +68,12 @@ final readonly class ConnectEconomicAgreement
             ])]);
         }
 
+        if ($existing instanceof EconomicAgreement
+            && $existing->agreement_number !== $remote->agreementNumber
+            && $confirmedAgreementNumber !== $remote->agreementNumber) {
+            throw new AgreementSwitchNeedsConfirmation($remote->agreementNumber, $remote->companyName, $existing->agreement_number);
+        }
+
         $event = $existing?->grant_token === null ? AuditEvent::EconomicConnected : AuditEvent::EconomicTokenReplaced;
         $previousNumber = $existing?->agreement_number;
 
@@ -74,6 +85,8 @@ final readonly class ConnectEconomicAgreement
             'name' => $remote->companyName,
             'agreement_number' => $remote->agreementNumber,
             'grant_token' => $grantToken,
+            'granted_by_name' => $remote->userName,
+            'granted_by_email' => $remote->userEmail,
             'status' => AgreementStatus::Connected,
             'verified_at' => now(),
             'last_error' => null,
@@ -83,7 +96,7 @@ final readonly class ConnectEconomicAgreement
             'agreement_number' => $remote->agreementNumber,
             'name' => $remote->companyName,
             'previous_agreement_number' => $previousNumber !== $remote->agreementNumber ? $previousNumber : null,
-        ], static fn (mixed $value): bool => $value !== null), $actor);
+        ], static fn (mixed $value): bool => $value !== null), $actor, withCorrelationId: true);
 
         return $agreement;
     }

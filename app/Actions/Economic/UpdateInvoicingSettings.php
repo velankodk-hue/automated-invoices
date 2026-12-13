@@ -93,6 +93,6 @@ final readonly class UpdateInvoicingSettings
         Audit::record(AuditEvent::InvoicingSettingsChanged, properties: [
             'old' => array_intersect_key($old, array_flip($changed)),
             'new' => array_intersect_key($new, array_flip($changed)),
-        ], causer: $actor);
+        ], causer: $actor, withCorrelationId: true);
     }
 }

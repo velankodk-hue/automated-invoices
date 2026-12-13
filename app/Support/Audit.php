@@ -15,9 +15,15 @@ final class Audit
 {
     /**
      * @param  array<string, scalar|array<array-key, scalar|null>|null>  $properties
+     * @param  bool  $withCorrelationId  for actions that call an external API: the id links
+     *                                   the entry to its api_logs rows (Settings → Logs)
      */
-    public static function record(AuditEvent $event, ?Model $subject = null, array $properties = [], ?Model $causer = null): void
+    public static function record(AuditEvent $event, ?Model $subject = null, array $properties = [], ?Model $causer = null, bool $withCorrelationId = false): void
     {
+        if ($withCorrelationId) {
+            $properties['correlation_id'] = CorrelationId::current();
+        }
+
         $logger = activity('security')->event($event->value)->withProperties($properties);
 
         if ($subject instanceof Model) {

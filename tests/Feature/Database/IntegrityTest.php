@@ -225,3 +225,10 @@ it('refuses a connected e-conomic agreement without a grant token', function ():
 it('allows a revoked e-conomic agreement without a grant token', function (): void {
     expect(EconomicAgreement::factory()->revoked()->create()->grant_token)->toBeNull();
 });
+
+it('refuses deleting a user who caused API calls', function (): void {
+    $user = App\Models\User::factory()->create();
+    App\Models\ApiLog::factory()->create(['user_id' => $user->id]);
+
+    $user->delete();
+})->throws(QueryException::class, 'foreign key constraint fails');
