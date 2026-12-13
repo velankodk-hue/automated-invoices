@@ -84,7 +84,11 @@
                 <form id="connect-form" wire:submit="connect" class="flex flex-col gap-4">
                     <p class="text-base text-text-secondary">{{ __('Paste the agreement grant token from e-conomic. It is checked with e-conomic, stored encrypted and never shown again.') }}</p>
                     <x-ui.field :label="__('Agreement grant token')" for="grant-token" name="grantToken" required>
-                        <x-ui.input id="grant-token" type="password" wire:model="grantToken" autocomplete="off" spellcheck="false" required />
+                        {{-- A secret, so type="password" (masked everywhere, not read aloud). It is not a login, so
+                             password managers are told to leave it alone, and the hidden username names the
+                             agreement rather than the user, so nothing offers to save it as their password. --}}
+                        <input type="text" name="token-label" value="e-conomic agreement" autocomplete="off" class="hidden" readonly tabindex="-1" aria-hidden="true">
+                        <x-ui.input id="grant-token" type="password" wire:model="grantToken" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore required />
                     </x-ui.field>
                 </form>
             @endif
