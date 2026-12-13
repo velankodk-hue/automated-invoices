@@ -83,7 +83,7 @@ erDiagram
 
 ### 3.3 e-conomic connection and global settings
 
-**`economic_agreements`**: one row.
+**`economic_agreements`**: one row. Its token is shared by every user and by background jobs.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -91,6 +91,8 @@ erDiagram
 | name | varchar(255) | From `GET /self` |
 | agreement_number | int unsigned unique | |
 | grant_token | text null | **Encrypted cast**. The AppSecretToken stays in `.env`. Null after "Disconnect"; CHECK: `connected` needs a token |
+| granted_by_name | varchar(255) null | The e-conomic user the token was granted under (`GET /self` → `user.name`), shown as "Granted by" |
+| granted_by_email | varchar(255) null | `user.email` from `GET /self` |
 | status | varchar(32) | CHECK: `connected`, `invalid`, `revoked` |
 | verified_at | datetime(6) null | |
 | last_error | text null | |
@@ -329,9 +331,9 @@ Indexes: `(resolved_at, type)`, `(billable_item_id, resolved_at)`.
 **`invoice_lines`**: `invoice_id` FK cascade, `line_number` (unique with invoice), `kind` (CHECK `item`, `merchant_charge`), `product_number varchar(32)`, `description text`, `quantity decimal(12,2)`, `unit_net_price_minor bigint`, `discount_bps int unsigned default 0`, `total_net_minor bigint`.
 
 ### 3.9 Logs and audit
-**`api_logs`**: `service` (`economic`, `geocoder`, later source APIs), `method`, `endpoint` (no tokens), `status_code`, `duration_ms`, `request_body` json (sanitised), `response_body` json (truncated), `error`, `correlation_id char(36)`, `remote_log_id varchar(64)` (e-conomic's `logId`), morph `loggable`, `created_at`. Pruned after 180 days.
+**`api_logs`**: `service` (`economic`, `geocoder`, later source APIs), `method`, `endpoint` (no tokens), `status_code`, `duration_ms`, `request_body` json (sanitised), `response_body` json (truncated), `error`, `correlation_id char(36)`, `remote_log_id varchar(64)` (e-conomic's `logId`), `user_id` FK users null (restrict; the signed-in user whose request made the call, null for jobs and commands), morph `loggable`, `created_at`. Pruned after 180 days.
 
-**`activity_log`**: `spatie/laravel-activitylog`.
+**`activity_log`**: `spatie/laravel-activitylog`, log name `security`, index `(log_name, created_at)` for Settings → Logs → Activity. Entries of actions that call e-conomic carry `properties.correlation_id`, linking them to their `api_logs` rows.
 
 **Framework:** `jobs`, `job_batches`, `failed_jobs`, `cache`, `cache_locks`, `sessions`, `password_reset_tokens`.
 

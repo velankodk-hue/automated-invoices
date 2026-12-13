@@ -99,6 +99,14 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
 - **Token for another agreement:** refused while invoices exist for the stored agreement.
 - **Test company reference values:** layouts 21/22, payment terms 1–4 (1 = Netto 8 dage), VAT zones (2 = EU), products 1002/1007/1008, customer group 1.
 
+## Hardening outcomes (2026-12-13)
+- **Shared connection made explicit:** "Connect company e-conomic account", a note that the connection is shared by all users and jobs, and "Granted by" (the e-conomic user from `GET /self`, stored as `granted_by_name`/`granted_by_email`).
+- **Switching agreements:** a replacement token for a different agreement (allowed only while no invoices or client links exist) needs the **new** agreement number typed. The Action enforces it; the token waits encrypted in the session for at most 10 minutes, never in the browser.
+- **Step-up password confirmation** (the same 3-hour `auth.password_confirmed_at` as the two-factor screen) before connecting, replacing or disconnecting e-conomic, saving the Security settings and resetting another user's two-factor. Testing the connection needs none.
+- **Who made a call:** `api_logs.user_id` is the signed-in user; null for queued jobs (even sync ones) and commands. Audit entries of actions that call e-conomic store the correlation id.
+- **Settings → Logs:** sub-tabs "API calls" (with a User column and a correlation filter) and "Activity" (all audit entries; filters for user, event and date; IP addresses only on login entries), linked both ways.
+- **Two-factor grace period:** `security.two_factor_grace_days`, default 7, counted from `users.created_at` (the invite time for invited users), 0–90, 0 = no grace. Admins inside it see a reminder banner; afterwards the existing redirect applies.
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.
