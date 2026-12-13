@@ -63,7 +63,7 @@
 
                 @if ($correlationId = $presenter::correlationId($selected))
                     <div>
-                        <x-ui.button variant="secondary" icon="arrow-top-right-on-square" :href="route('settings', ['tab' => 'logs', 'logs' => 'api', 'correlation' => $correlationId])" wire:navigate>{{ __('View API calls') }}</x-ui.button>
+                        <x-ui.button variant="secondary" icon="arrow-top-right-on-square" :href="route('settings', ['tab' => 'logs', 'logs' => 'api', 'correlation' => $correlationId])">{{ __('View API calls') }}</x-ui.button>
                     </div>
                 @endif
             </div>

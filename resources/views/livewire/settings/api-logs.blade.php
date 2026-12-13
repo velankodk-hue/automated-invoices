@@ -79,7 +79,7 @@
                     <dd class="font-mono text-xs">{{ $selected->correlation_id ?? '—' }}</dd>
                     @if ($this->relatedActivityId)
                         <dt class="text-text-muted">{{ __('Activity') }}</dt>
-                        <dd><a href="{{ route('settings', ['tab' => 'logs', 'logs' => 'activity', 'entry' => $this->relatedActivityId]) }}" wire:navigate class="font-medium text-accent hover:underline">{{ __('Open the activity entry') }}</a></dd>
+                        <dd><x-ui.link :href="route('settings', ['tab' => 'logs', 'logs' => 'activity', 'entry' => $this->relatedActivityId])" class="font-medium text-accent hover:underline">{{ __('Open the activity entry') }}</x-ui.link></dd>
                     @endif
                     <dt class="text-text-muted">{{ __('e-conomic log id') }}</dt>
                     <dd class="font-mono text-xs">{{ $selected->remote_log_id ?? '—' }}</dd>

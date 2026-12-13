@@ -38,6 +38,20 @@ final class MainMenu
     }
 
     /**
+     * The badge count of the visible item for this route; 0 when the user can't see it.
+     */
+    public function badgeCount(string $route): int
+    {
+        foreach ([...$this->main(), ...$this->footer()] as $item) {
+            if ($item->route === $route) {
+                return $item->badgeCount();
+            }
+        }
+
+        return 0;
+    }
+
+    /**
      * @param  list<MenuItem>  $items
      * @return list<MenuItem>
      */

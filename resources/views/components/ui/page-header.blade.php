@@ -13,7 +13,8 @@
 
 <header {{ $attributes->class('flex flex-wrap items-end justify-between gap-4') }}>
     <div class="min-w-0">
-        <h1 class="font-display text-page-title font-semibold tracking-title text-text">{{ $title }}</h1>
+        {{-- tabindex -1: resources/js/app.js moves focus here after wire:navigate, for screen readers. --}}
+        <h1 tabindex="-1" class="font-display outline-none text-page-title font-semibold tracking-title text-text">{{ $title }}</h1>
         @if ($subtitle)
             <p class="mt-1.5 text-base text-text-muted">{{ $subtitle }}</p>
         @endif

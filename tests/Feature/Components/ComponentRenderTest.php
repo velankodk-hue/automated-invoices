@@ -178,3 +178,35 @@ it('keeps the copy button attribute intact when a message has quotes', function 
         ->not->toContain('<script>')
         ->not->toContain('"all"');
 });
+
+it('opens app pages from link components with wire:navigate', function (string $template): void {
+    $this->blade($template, ['href' => route('hires')])
+        ->assertSee('wire:navigate', escape: false);
+})->with([
+    'button' => ['<x-ui.button :href="$href">Hires</x-ui.button>'],
+    'link' => ['<x-ui.link :href="$href">Hires</x-ui.link>'],
+    'dropdown item' => ['<x-ui.dropdown.item :href="$href">Hires</x-ui.dropdown.item>'],
+    'tab' => ['<x-ui.tabs.tab :href="$href">Hires</x-ui.tabs.tab>'],
+    'stat tile' => ['<x-ui.stat-tile label="Hires" value="1" :href="$href" />'],
+    'filter pill' => ['<x-ui.filter-pill :href="$href">Hires</x-ui.filter-pill>'],
+    'blocker card' => ['<x-ui.blocker-card label="Hires" :href="$href" />'],
+]);
+
+it('loads other links normally', function (string $href): void {
+    $this->blade('<x-ui.button :href="$href">Go</x-ui.button><x-ui.link :href="$href">Go</x-ui.link>', ['href' => $href])
+        ->assertDontSee('wire:navigate', escape: false);
+})->with([
+    'external' => ['https://github.com/'],
+    'login' => [fn (): string => route('login')],
+    'Horizon' => ['/horizon'],
+]);
+
+it('lets a link opt out of wire:navigate', function (): void {
+    $this->blade('<x-ui.button :href="$href" :navigate="false">Hires</x-ui.button>', ['href' => route('hires')])
+        ->assertDontSee('wire:navigate', escape: false);
+});
+
+it('never adds wire:navigate to a button without a link', function (): void {
+    $this->blade('<x-ui.button>Save</x-ui.button><x-ui.dropdown.item type="submit">Log out</x-ui.dropdown.item>')
+        ->assertDontSee('wire:navigate', escape: false);
+});

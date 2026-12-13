@@ -196,7 +196,8 @@ return [
 
     'navigate' => [
         'show_progress_bar' => true,
-        'progress_bar_color' => '#2299dd',
+        // The accent theme token (resources/css/app.css), so the bar follows the theme.
+        'progress_bar_color' => 'var(--color-accent)',
     ],
 
     /*

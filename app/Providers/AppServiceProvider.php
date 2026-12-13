@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
@@ -39,6 +40,10 @@ final class AppServiceProvider extends ServiceProvider
         // Livewire re-applies these on its update requests, so a blocked admin can't
         // keep using an already-open page.
         Livewire::addPersistentMiddleware([RequireTwoFactor::class, EnsureUserIsActive::class]);
+
+        // wire:navigate keeps tracked assets across page swaps and reloads the page when they change.
+        Vite::useScriptTagAttributes(['data-navigate-track' => true]);
+        Vite::useStyleTagAttributes(['data-navigate-track' => true]);
 
         // Lazy loading, silently discarded attributes and missing attributes throw
         // everywhere except production, where they would only break a page.

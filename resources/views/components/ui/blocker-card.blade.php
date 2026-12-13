@@ -5,15 +5,17 @@
       count  int
       hint   action hint, e.g. "Link 1 client → unblocks 2" (teal when count > 0)
       href   render as a link (otherwise a button; add wire:click)
+      navigate  bool|null: open the link with wire:navigate; null (default) = only for app pages (NavigateLink)
 --}}
-@props(['label', 'count' => 0, 'hint' => null, 'href' => null])
+@props(['label', 'count' => 0, 'hint' => null, 'href' => null, 'navigate' => null])
 
 @php
     $tag = $href ? 'a' : 'button';
+    $navigates = app(\App\Support\Navigation\NavigateLink::class)->shouldNavigate($href, $navigate);
 @endphp
 
 <{{ $tag }}
-    @if ($href) href="{{ $href }}" @else type="button" @endif
+    @if ($href) href="{{ $href }}" @if ($navigates) wire:navigate @endif @else type="button" @endif
     {{ $attributes->class('flex flex-col gap-1 rounded-card border border-border bg-surface px-4 py-3.5 text-left text-text transition-colors hover:border-border-strong hover:text-text') }}
 >
     <span class="text-sm text-text-muted">{{ $label }}</span>
