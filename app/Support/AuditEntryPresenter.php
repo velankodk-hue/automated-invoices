@@ -13,13 +13,48 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role as RoleModel;
 
 /**
- * How an audit entry reads in Settings → Logs → Activity. Properties are shown under their
- * stored keys; IP addresses only on login entries, and the correlation id is a link, not a row.
+ * How an audit entry reads in Settings → Logs → Activity. Known property keys get a
+ * translated label (unknown ones show as stored); IP addresses only on login entries, and
+ * the correlation id is a link, not a row.
  */
 final class AuditEntryPresenter
 {
     /** Properties that are never listed as details. */
     private const array HIDDEN = ['correlation_id'];
+
+    /** Stored property key => label translation key. */
+    private const array LABELS = [
+        'added' => 'Permissions added',
+        'adhoc_customer_number' => 'Ad hoc customer number',
+        'agreement_number' => 'Agreement number',
+        'auto_link_customers' => 'Link clients automatically',
+        'default_layout_number' => 'Layout',
+        'default_payment_terms_number' => 'Payment terms',
+        'default_vat_zone_number' => 'VAT zone',
+        'error' => 'Error',
+        'from' => 'From',
+        'ip' => 'IP address',
+        'merchant_charge_rate_bps' => 'Merchant charge rate (basis points)',
+        'missed_run_alert_hours' => 'Missed-run alert (hours)',
+        'name' => 'Name',
+        'previous_agreement_number' => 'Previous agreement number',
+        'product_domestic' => 'Product, domestic',
+        'product_international' => 'Product, international',
+        'product_merchant_charge' => 'Product, merchant charge',
+        'promoted' => 'Promoted an existing user',
+        'removed' => 'Permissions removed',
+        'require_two_factor_for_admins' => 'Require two-factor for administrators',
+        'result' => 'Result',
+        'role' => 'Role',
+        'to' => 'To',
+        'two_factor_grace_days' => 'Grace period (days)',
+    ];
+
+    /** Stored result value => label translation key. */
+    private const array RESULTS = [
+        'ok' => 'Succeeded',
+        'failed' => 'Failed',
+    ];
 
     /** Details rows the one-line summary shows at most. */
     private const int SUMMARY_ITEMS = 3;
@@ -81,13 +116,23 @@ final class AuditEntryPresenter
             $rows = [];
 
             foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $key) {
-                $rows[(string) $key] = self::value($old[$key] ?? null).' → '.self::value($new[$key] ?? null);
+                $rows[self::label((string) $key)] = self::value($old[$key] ?? null).' → '.self::value($new[$key] ?? null);
             }
 
-            return $rows + array_map(self::value(...), $properties);
+            return $rows + self::rows($properties);
         }
 
-        return array_map(self::value(...), $properties);
+        return self::rows($properties);
+    }
+
+    /**
+     * Every label translation key, for the translations test.
+     *
+     * @return list<string>
+     */
+    public static function translationKeys(): array
+    {
+        return [...array_values(self::LABELS), ...array_values(self::RESULTS)];
     }
 
     /**
@@ -107,6 +152,28 @@ final class AuditEntryPresenter
         }
 
         return implode(' · ', $parts);
+    }
+
+    /**
+     * @param  array<string, mixed>  $properties  untyped JSON from the activity log
+     * @return array<string, string>
+     */
+    private static function rows(array $properties): array
+    {
+        $rows = [];
+
+        foreach ($properties as $key => $value) {
+            $rows[self::label($key)] = $key === 'result' && is_string($value) && isset(self::RESULTS[$value])
+                ? __(self::RESULTS[$value])
+                : self::value($value);
+        }
+
+        return $rows;
+    }
+
+    private static function label(string $key): string
+    {
+        return isset(self::LABELS[$key]) ? __(self::LABELS[$key]) : $key;
     }
 
     private static function value(mixed $value): string

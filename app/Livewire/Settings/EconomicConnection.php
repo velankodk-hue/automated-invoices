@@ -60,6 +60,9 @@ final class EconomicConnection extends Component
     public function mount(): void
     {
         $this->authorize(Permission::SettingsManage->value);
+
+        // A switch abandoned by leaving the page must not leave its token in the session.
+        session()->forget(self::PENDING_TOKEN_KEY);
     }
 
     public function openConnect(): void
@@ -232,6 +235,8 @@ final class EconomicConnection extends Component
         }
 
         if ($pending['expires_at'] < now()->getTimestamp()) {
+            session()->forget(self::PENDING_TOKEN_KEY);
+
             return null;
         }
 

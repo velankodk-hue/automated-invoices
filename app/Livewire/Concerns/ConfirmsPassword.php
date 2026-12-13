@@ -63,6 +63,17 @@ trait ConfirmsPassword
         }
     }
 
+    /**
+     * The modal closed by Esc or the scrim: drop a typed password, so it never travels
+     * back in the component snapshot.
+     */
+    public function updatedShowPasswordConfirmation(bool $open): void
+    {
+        if (! $open) {
+            $this->cancelPasswordConfirmation();
+        }
+    }
+
     public function cancelPasswordConfirmation(): void
     {
         $this->showPasswordConfirmation = false;

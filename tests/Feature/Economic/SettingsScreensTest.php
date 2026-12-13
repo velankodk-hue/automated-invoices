@@ -170,6 +170,16 @@ describe('e-conomic connection', function (): void {
             ->granted_by_email->toBe('owner@example.test');
     });
 
+    it('cuts an over-long e-conomic user name to the column size', function (): void {
+        $self = economicJson('self');
+        $self['user']['name'] = str_repeat('Æ', 300);
+        Http::fake(['restapi.e-conomic.com/self' => Http::response($self)]);
+
+        app(App\Actions\Economic\ConnectEconomicAgreement::class)->handle(superAdmin(), 'brand-new-grant-token-123');
+
+        expect(mb_strlen((string) EconomicAgreement::query()->sole()->granted_by_name))->toBe(255);
+    });
+
     it('refreshes who granted the token when the connection is tested', function (): void {
         $agreement = EconomicAgreement::factory()->create(['agreement_number' => 2477189, 'granted_by_name' => 'Someone Else']);
         Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
@@ -259,6 +269,17 @@ describe('e-conomic connection', function (): void {
                 ->assertSet('pendingSwitch', null);
 
             expect($this->current->refresh()->agreement_number)->toBe(1111111);
+        });
+
+        it('forgets a pending token left behind when the page is opened again', function (): void {
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect');
+
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class);
+
+            expect(session()->has(EconomicConnection::PENDING_TOKEN_KEY))->toBeFalse();
         });
 
         it('forgets the pending token when the dialog is cancelled', function (): void {

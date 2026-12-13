@@ -50,8 +50,8 @@ it('turns a setting change into old → new rows', function (): void {
     ]);
 
     expect(AuditEntryPresenter::details($entry))->toBe([
-        'require_two_factor_for_admins' => __('Yes').' → '.__('No'),
-        'two_factor_grace_days' => '7 → 0',
+        __('Require two-factor for administrators') => __('Yes').' → '.__('No'),
+        __('Grace period (days)') => '7 → 0',
     ]);
 });
 
@@ -59,8 +59,8 @@ it('keeps the IP address only on login entries, and never lists the correlation 
     $login = presentedEntry(AuditEvent::LoggedIn, ['ip' => '203.0.113.7', 'correlation_id' => 'abc']);
     $other = presentedEntry(AuditEvent::RoleCreated, ['role' => 'x', 'ip' => '203.0.113.7', 'correlation_id' => 'abc']);
 
-    expect(AuditEntryPresenter::details($login))->toBe(['ip' => '203.0.113.7'])
-        ->and(AuditEntryPresenter::details($other))->toBe(['role' => 'x'])
+    expect(AuditEntryPresenter::details($login))->toBe([__('IP address') => '203.0.113.7'])
+        ->and(AuditEntryPresenter::details($other))->toBe([__('Role') => 'x'])
         ->and(AuditEntryPresenter::correlationId($other))->toBe('abc');
 });
 
@@ -68,4 +68,11 @@ it('summarises at most three details on one line', function (): void {
     $entry = presentedEntry(AuditEvent::RolePermissionsChanged, ['a' => 1, 'b' => null, 'c' => ['x', 'y'], 'd' => 'more']);
 
     expect(AuditEntryPresenter::summary($entry))->toBe('a: 1 · b: — · c: ["x","y"] · …');
+});
+
+it('translates known keys and results, and shows unknown keys as stored', function (): void {
+    app()->setLocale('da');
+    $entry = presentedEntry(AuditEvent::EconomicConnectionTested, ['result' => 'failed', 'custom_key' => 'v']);
+
+    expect(AuditEntryPresenter::details($entry))->toBe(['Resultat' => 'Fejlet', 'custom_key' => 'v']);
 });

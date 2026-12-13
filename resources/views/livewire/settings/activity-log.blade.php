@@ -56,7 +56,7 @@
                     <dt class="text-text-muted">{{ __('Subject') }}</dt>
                     <dd>{{ $presenter::subject($selected) }}</dd>
                     @foreach ($presenter::details($selected) as $key => $value)
-                        <dt class="font-mono text-xs text-text-muted">{{ $key }}</dt>
+                        <dt class="text-text-muted">{{ $key }}</dt>
                         <dd class="break-all">{{ $value }}</dd>
                     @endforeach
                 </dl>

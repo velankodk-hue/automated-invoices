@@ -39,7 +39,7 @@ describe('activity', function (): void {
             ->assertSee('Ada Admin')
             ->assertSee(AuditEvent::EconomicConnected->label())
             ->assertSee('Din virksomhed (2477189)')
-            ->assertSee('agreement_number: 2477189');
+            ->assertSee(__('Agreement number').': 2477189');
     });
 
     it('filters by user, event and date', function (): void {
@@ -86,7 +86,7 @@ describe('activity', function (): void {
         Livewire::actingAs($admin)->test(ActivityLog::class)
             ->call('openEntry', $entry->id)
             ->assertSet('showSheet', true)
-            ->assertSee('merchant_charge_rate_bps')
+            ->assertSee(__('Merchant charge rate (basis points)'))
             ->assertSee('400 → 250')
             ->assertSee('— → 21');
     });
@@ -120,6 +120,21 @@ describe('activity', function (): void {
         Livewire::actingAs($admin)->test(ActivityLog::class)
             ->call('openEntry', $entry->id)
             ->assertDontSee(__('View API calls'));
+    });
+
+    it('keeps its user filter apart from the Users tab', function (): void {
+        $admin = superAdmin();
+        $other = userWithRole(App\Enums\Role::Billing);
+
+        Livewire::withQueryParams(['tab' => 'users', 'activity_user' => (string) $other->id])
+            ->actingAs($admin)
+            ->test(App\Livewire\Settings\Users::class)
+            ->assertSet('showSheet', false);
+
+        Livewire::withQueryParams(['activity_user' => (string) $other->id])
+            ->actingAs($admin)
+            ->test(ActivityLog::class)
+            ->assertSet('userFilter', (string) $other->id);
     });
 
     it('ignores an entry id from another log', function (): void {

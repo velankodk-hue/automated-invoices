@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\EconomicAgreementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -89,6 +90,24 @@ final class EconomicAgreement extends Model
     public function customerMappings(): HasMany
     {
         return $this->hasMany(CustomerMapping::class);
+    }
+
+    /**
+     * e-conomic's value goes into varchar(255): a longer one must not fail the connect.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function grantedByName(): Attribute
+    {
+        return Attribute::set(static fn (?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255));
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function grantedByEmail(): Attribute
+    {
+        return Attribute::set(static fn (?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255));
     }
 
     /**

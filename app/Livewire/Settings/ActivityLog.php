@@ -31,10 +31,10 @@ final class ActivityLog extends Component
     /** The activity log name Audit::record() writes to. */
     public const string LOG_NAME = 'security';
 
-    #[Url(as: 'user', except: '')]
+    #[Url(as: 'activity_user', except: '')]
     public string $userFilter = '';
 
-    #[Url(as: 'event', except: '')]
+    #[Url(as: 'activity_event', except: '')]
     public string $eventFilter = '';
 
     #[Url(as: 'activity_from', except: '')]

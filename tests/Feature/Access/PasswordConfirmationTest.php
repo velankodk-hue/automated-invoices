@@ -60,6 +60,16 @@ describe('connecting or replacing e-conomic', function (): void {
             ->assertSet('showConnect', false);
     });
 
+    it('forgets a typed password when the modal is closed without submitting', function (): void {
+        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+            ->call('openConnect')
+            ->set('confirmablePassword', 'password')
+            ->set('showPasswordConfirmation', false)
+            ->assertSet('confirmablePassword', '')
+            ->assertSet('afterPasswordConfirmed', null)
+            ->assertSet('showConnect', false);
+    });
+
     it('does not ask again within the password timeout', function (): void {
         confirmPasswordInSession();
 
