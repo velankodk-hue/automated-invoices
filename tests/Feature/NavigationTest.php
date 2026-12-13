@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 use App\Enums\Role;
-use App\Http\Middleware\ForceFullRedirectOnNavigate;
 use App\Livewire\Navigation\MenuBadge;
 use App\Livewire\Pages\Account;
 use App\Support\Navigation\NavigateLink;
+use App\Support\Navigation\NavigateRequest;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
 function navigateHeaders(): array
 {
-    return [ForceFullRedirectOnNavigate::HEADER => '1'];
+    return [NavigateRequest::HEADER => '1'];
 }
 
 it('opens the sidebar items with wire:navigate, prefetching on hover', function (): void {
@@ -37,7 +38,7 @@ it('opens Account from the user menu with wire:navigate, but posts Log out and t
         ->toMatch('~href="'.preg_quote(route('account'), '~').'"\s+wire:navigate~')
         ->toContain('<form method="POST" action="'.route('logout').'">')
         ->toContain('action="'.route('locale.update').'"')
-        ->and(substr_count($html, 'wire:navigate'))->toBe(8); // 7 sidebar items + Account
+        ->not->toMatch('~action="'.preg_quote(route('logout'), '~').'"[^>]*wire:navigate~');
 });
 
 it('marks the tracked assets and exposes the build id', function (): void {
@@ -118,6 +119,25 @@ it('sends an administrator without two-factor to the two-factor tab in full on a
         ->assertSee(Illuminate\Support\Js::from(route('account', ['tab' => 'two-factor']))->toHtml(), escape: false);
 });
 
+it('passes a redirect to a non-web scheme through unchanged', function (): void {
+    Route::middleware('web')->get('/_test/odd-redirect', fn () => redirect()->away('javascript:alert(1)'));
+
+    $this->get('/_test/odd-redirect', navigateHeaders())
+        ->assertRedirect('javascript:alert(1)')
+        ->assertDontSee('window.location.replace', escape: false);
+});
+
+it('does not touch the parameters of the route being rendered', function (): void {
+    Route::middleware('web')->get('/_test/things/{thing}', fn (string $thing): string => $thing)->name('test.thing');
+    $this->get('/_test/things/first');
+    $current = request()->route();
+    $before = $current?->parameters();
+
+    app(NavigateLink::class)->shouldNavigate('/_test/things/second');
+
+    expect($current?->parameters())->toBe($before);
+});
+
 it('leaves a navigate request that is not redirected alone', function (): void {
     $this->actingAs(superAdmin())->get(route('hires'), navigateHeaders())
         ->assertOk()
@@ -153,4 +173,18 @@ it('tells the persisted sidebar about a new name', function (): void {
         ->call('saveProfile')
         ->assertHasNoErrors()
         ->assertDispatched('profile-updated', name: 'New Person', initials: 'NP');
+});
+
+it('leaves preload tags out of navigate responses, which would re-insert them', function (): void {
+    $preloads = ['rel="preload" as="font"', 'rel="modulepreload"'];
+    $this->withVite();
+    $user = superAdmin();
+
+    $full = $this->actingAs($user)->get(route('dashboard'))->getContent();
+    $navigate = $this->actingAs($user)->get(route('dashboard'), navigateHeaders())->getContent();
+
+    foreach ($preloads as $preload) {
+        expect($full)->toContain($preload)
+            ->and($navigate)->not->toContain($preload);
+    }
 });

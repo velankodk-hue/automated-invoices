@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Navigation;
 
 use App\Support\Navigation\MainMenu;
+use App\Support\Navigation\NavigateRequest;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -28,8 +29,12 @@ final class MenuBadge extends Component
 
     public function render(): View
     {
+        // A navigate response's sidebar is thrown away (the persisted one stays), and
+        // page-changed fetches the real count right after, so don't count twice.
+        $isNavigateRequest = NavigateRequest::is(request());
+
         return view('livewire.navigation.menu-badge', [
-            'count' => app(MainMenu::class)->badgeCount($this->route),
+            'count' => $isNavigateRequest ? 0 : app(MainMenu::class)->badgeCount($this->route),
         ]);
     }
 }

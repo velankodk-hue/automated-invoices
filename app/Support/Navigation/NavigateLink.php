@@ -6,8 +6,8 @@ namespace App\Support\Navigation;
 
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Decides whether a link opens with wire:navigate (an in-place page swap).
@@ -48,13 +48,14 @@ final class NavigateLink
             return false;
         }
 
-        try {
-            $route = $this->router->getRoutes()->match(Request::create($href));
-        } catch (HttpException) {
-            return false;
-        }
+        $probe = Request::create($href);
 
-        return $route->getAction('livewire_component') !== null;
+        // RouteCollection::match() would bind() the matched Route, overwriting the parameters
+        // of the route being rendered when a page links to itself; matches() only tests.
+        $routes = collect($this->router->getRoutes()->get('GET'))->sortBy(fn (Route $route): bool => $route->isFallback);
+        $route = $routes->first(fn (Route $route): bool => $route->matches($probe));
+
+        return $route instanceof Route && $route->getAction('livewire_component') !== null;
     }
 
     /**

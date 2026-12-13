@@ -3,6 +3,8 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    {{-- resources/js/app.js skips its per-page work for this page. --}}
+    <meta name="navigate-redirect" content="1">
     <title>{{ config('app.name') }}</title>
 </head>
 <body>

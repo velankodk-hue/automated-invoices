@@ -69,7 +69,8 @@ App pages open in place with Livewire's `wire:navigate`; the sidebar, toasts and
 
 - Links get `wire:navigate` from the x-ui components (`x-ui.button`, `x-ui.link`, `x-ui.dropdown.item`, `x-ui.tabs.tab`, …), never by hand. With no `navigate` prop it's on only when the target is a full-page Livewire route (`App\Support\Navigation\NavigateLink`), so guest pages, logout, downloads, Horizon and external links load normally. Pass `:navigate="false"` to opt out.
 - Alpine components that listen on `window`/`document` use the `.window`/`.document` modifiers or remove the listener in `destroy()`. Code that must run on every page listens to `livewire:navigated` in `resources/js/app.js`; a `<script>` in the body that must run only once gets `data-navigate-once`.
-- A Livewire form (`wire:submit`) with values that haven't been saved asks before you navigate away. Add `data-unsaved-guard="off"` to a form to skip this.
+- A Livewire form (`wire:submit`) whose fields changed since its last successful submit asks before you navigate away or close the tab. Add `data-unsaved-guard="off"` to a form to skip this. Only `wire:model` fields of the form's own component inside a `<form wire:submit>` count: an editor that saves with `wire:click` instead of a form isn't guarded.
+- The persisted sidebar is rendered once per full page load: its menu items (permissions) and the CSRF token in the Log out and language forms stay as they were. Anything that regenerates the session token mid-session must do a full page load afterwards, or Log out fails with 419.
 - A redirect answering a navigate request (logged out, deactivated, two-factor required) becomes a full page load (`ForceFullRedirectOnNavigate`).
 
 ### Manual leak check

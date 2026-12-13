@@ -39,32 +39,97 @@ document.addEventListener('alpine:init', () => {
     });
 });
 
-// Unsaved changes: a form is dirty when a wire:model inside it differs from the server's copy.
-// Livewire keeps both on the component (canonical = last server state, reactive = what the user typed).
+// Unsaved changes. Livewire's own "canonical" copy is the last state the server saw, not the
+// last saved one (a failed submit or any other request syncs it), so each guarded form keeps
+// its own baseline: taken from the server copy just before the first edit, and dropped when
+// the form's wire:submit action succeeds without validation errors.
+const baselines = new WeakMap();
+
 function valueAt(data, path) {
     return path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), data);
 }
 
-function formIsDirty(form) {
-    const root = form.closest('[wire\\:id]');
-    const component = root && window.Livewire?.all().find((candidate) => candidate.id === root.getAttribute('wire:id'));
+function submitAction(form) {
+    const attribute = [...form.attributes].find((candidate) => candidate.name.startsWith('wire:submit'));
 
-    if (!component) {
+    return attribute ? attribute.value.split('(')[0].trim() : null;
+}
+
+function guardedForms() {
+    return [...document.querySelectorAll('form:not([data-unsaved-guard="off"])')].filter((form) => submitAction(form) !== null);
+}
+
+function componentFor(form) {
+    const root = form.closest('[wire\\:id]');
+
+    return root ? window.Livewire?.all().find((candidate) => candidate.id === root.getAttribute('wire:id')) : undefined;
+}
+
+// Only the fields that belong to this form's component (not to a nested child component).
+function modelPropertiesOf(form) {
+    const root = form.closest('[wire\\:id]');
+
+    return [...form.querySelectorAll('*')]
+        .filter((element) => element.closest('[wire\\:id]') === root)
+        .flatMap((element) =>
+            [...element.attributes].filter((attribute) => attribute.name.startsWith('wire:model')).map((attribute) => attribute.value),
+        );
+}
+
+function valuesOf(data, properties) {
+    return Object.fromEntries(properties.map((property) => [property, JSON.stringify(valueAt(data, property))]));
+}
+
+function recordBaseline(event) {
+    const form = event.target instanceof Element ? event.target.closest('form') : null;
+
+    if (!form || baselines.has(form) || !guardedForms().includes(form)) {
+        return;
+    }
+
+    const component = componentFor(form);
+
+    if (component) {
+        baselines.set(form, valuesOf(component.canonical, modelPropertiesOf(form)));
+    }
+}
+
+// Capture phase: runs before wire:model sends anything, so the server copy is still the old value.
+document.addEventListener('input', recordBaseline, true);
+document.addEventListener('change', recordBaseline, true);
+
+function formIsDirty(form) {
+    const baseline = baselines.get(form);
+    const component = componentFor(form);
+
+    if (!baseline || !component) {
         return false;
     }
 
-    const properties = [...form.querySelectorAll('*')].flatMap((element) =>
-        [...element.attributes].filter((attribute) => attribute.name.startsWith('wire:model')).map((attribute) => attribute.value),
-    );
+    const current = valuesOf(component.reactive, modelPropertiesOf(form));
 
-    return properties.some(
-        (property) => JSON.stringify(valueAt(component.canonical, property)) !== JSON.stringify(valueAt(component.reactive, property)),
-    );
+    return Object.keys(current).some((property) => property in baseline && current[property] !== baseline[property]);
 }
 
 function hasUnsavedChanges() {
-    return [...document.querySelectorAll('form[wire\\:submit]:not([data-unsaved-guard="off"])')].some(formIsDirty);
+    return guardedForms().some(formIsDirty);
 }
+
+document.addEventListener('livewire:init', () => {
+    window.Livewire.hook('commit', ({ component, commit, succeed }) => {
+        const methods = (commit.calls ?? []).map((call) => call.method);
+
+        succeed(() => {
+            if (Object.keys(component.snapshot?.memo?.errors ?? {}).length > 0) {
+                return;
+            }
+
+            guardedForms()
+                .filter((form) => componentFor(form) === component && methods.includes(submitAction(form)))
+                .forEach((form) => baselines.delete(form));
+        });
+    });
+});
 
 function unsavedChangesMessage() {
     return document.querySelector('meta[name="unsaved-changes-message"]')?.content ?? '';
@@ -85,6 +150,8 @@ document.addEventListener('livewire:navigate', (event) => {
 window.addEventListener('beforeunload', (event) => {
     if (hasUnsavedChanges()) {
         event.preventDefault();
+        // Older Chromium and Safari only prompt when returnValue is set.
+        event.returnValue = '';
     }
 });
 
@@ -111,7 +178,11 @@ function syncCurrentLinks() {
 function announcePage() {
     const heading = document.querySelector('main h1');
 
-    if (heading) {
+    // Livewire has already focused an [autofocus] field on the new page; leave it there.
+    const active = document.activeElement;
+    const autofocused = active && active !== document.body && document.querySelector('main')?.contains(active);
+
+    if (heading && !autofocused) {
         if (!heading.hasAttribute('tabindex')) {
             heading.setAttribute('tabindex', '-1');
         }
@@ -132,6 +203,11 @@ document.addEventListener('livewire:navigated', () => {
     // Livewire also fires this once after the first full load; nothing changed then.
     if (isFirstNavigated) {
         isFirstNavigated = false;
+        return;
+    }
+
+    // The redirect page (ForceFullRedirectOnNavigate) is already loading its target.
+    if (document.querySelector('meta[name="navigate-redirect"]')) {
         return;
     }
 

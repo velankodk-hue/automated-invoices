@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Navigation\NavigateRequest;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,8 +19,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ForceFullRedirectOnNavigate
 {
-    public const string HEADER = 'X-Livewire-Navigate';
-
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -27,13 +26,16 @@ final class ForceFullRedirectOnNavigate
     {
         $response = $next($request);
 
-        if (! $request->hasHeader(self::HEADER) || ! $response->isRedirection()) {
+        if (! NavigateRequest::is($request) || ! $response->isRedirection()) {
             return $response;
         }
 
         $target = $response->headers->get('Location');
 
-        if (! is_string($target) || $target === '') {
+        // window.location.replace() would run a javascript: URL that a real redirect ignores.
+        $scheme = is_string($target) ? parse_url($target, PHP_URL_SCHEME) : null;
+
+        if (! is_string($target) || $target === '' || ($scheme !== null && ! in_array(strtolower((string) $scheme), ['http', 'https'], true))) {
             return $response;
         }
 
