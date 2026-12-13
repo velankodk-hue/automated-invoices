@@ -5,15 +5,17 @@
       count      int|null
       attention  bool: show the count as an amber badge (e.g. "Needs attention")
       href       render as a link
+      navigate  bool|null: open the link with wire:navigate; null (default) = only for app pages (NavigateLink)
 --}}
-@props(['selected' => false, 'count' => null, 'attention' => false, 'href' => null])
+@props(['selected' => false, 'count' => null, 'attention' => false, 'href' => null, 'navigate' => null])
 
 @php
     $tag = $href ? 'a' : 'button';
+    $navigates = app(\App\Support\Navigation\NavigateLink::class)->shouldNavigate($href, $navigate);
 @endphp
 
 <{{ $tag }}
-    @if ($href) href="{{ $href }}" @else type="button" @endif
+    @if ($href) href="{{ $href }}" @if ($navigates) wire:navigate @endif @else type="button" @endif
     role="tab"
     aria-selected="{{ $selected ? 'true' : 'false' }}"
     tabindex="{{ $selected ? '0' : '-1' }}"

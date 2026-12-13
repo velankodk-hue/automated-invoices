@@ -463,5 +463,6 @@
     "Your role can manage users or settings, so two-factor is required. Set it up by :date; after that you can only open your account page until you do.": "Din rolle kan administrere brugere eller indstillinger, så totrinsbekræftelse er påkrævet. Opsæt det senest :date; derefter kan du kun åbne din kontoside, indtil du gør det.",
     "Your role doesn't allow changing this user.": "Din rolle giver ikke lov til at ændre denne bruger.",
     "Your role doesn't include this. Ask an administrator if you need it.": "Din rolle giver ikke adgang hertil. Spørg en administrator, hvis du har brug for det.",
-    "Your session expired": "Din session er udløbet"
+    "Your session expired": "Din session er udløbet",
+    "You have unsaved changes. Leave this page anyway?": "Du har ændringer, der ikke er gemt. Vil du forlade siden alligevel?"
 }

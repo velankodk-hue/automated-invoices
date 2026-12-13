@@ -5,16 +5,18 @@
       count   int|null, shown after the label
       attention bool, show the count as an amber badge
       href    link (for ?tab= without Livewire); otherwise use wire:click="$set('tab', '…')"
+      navigate  bool|null: open the link with wire:navigate; null (default) = only for app pages (NavigateLink)
       controls id of the panel this tab shows
 --}}
-@props(['active' => false, 'count' => null, 'attention' => false, 'href' => null, 'controls' => null])
+@props(['active' => false, 'count' => null, 'attention' => false, 'href' => null, 'controls' => null, 'navigate' => null])
 
 @php
     $tag = $href ? 'a' : 'button';
+    $navigates = app(\App\Support\Navigation\NavigateLink::class)->shouldNavigate($href, $navigate);
 @endphp
 
 <{{ $tag }}
-    @if ($href) href="{{ $href }}" @else type="button" @endif
+    @if ($href) href="{{ $href }}" @if ($navigates) wire:navigate @endif @else type="button" @endif
     role="tab"
     aria-selected="{{ $active ? 'true' : 'false' }}"
     tabindex="{{ $active ? '0' : '-1' }}"

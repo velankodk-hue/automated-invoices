@@ -73,6 +73,8 @@ final class Account extends Component
 
         $this->email = $user->email;
         unset($this->emailChanged);
+        // The sidebar is persisted across navigation, so it learns the new name from this event.
+        $this->dispatch('profile-updated', name: $user->name, initials: $user->initials());
         $this->toast(__('Profile saved.'));
     }
 

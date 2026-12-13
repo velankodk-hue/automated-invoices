@@ -6,15 +6,17 @@
       hint     muted line under the value
       variant  App\Enums\Tone or its value (colours the marker dot; default neutral)
       href     make the tile a link
+      navigate  bool|null: open the link with wire:navigate; null (default) = only for app pages (NavigateLink)
 --}}
-@props(['label', 'value', 'hint' => null, 'variant' => 'neutral', 'href' => null])
+@props(['label', 'value', 'hint' => null, 'variant' => 'neutral', 'href' => null, 'navigate' => null])
 
 @php
     $tag = $href ? 'a' : 'div';
+    $navigates = app(\App\Support\Navigation\NavigateLink::class)->shouldNavigate($href, $navigate);
     $tone = \App\Enums\Tone::coerce($variant);
 @endphp
 
-<{{ $tag }} @if ($href) href="{{ $href }}" @endif {{ $attributes->class('flex flex-col gap-1 rounded-card border border-border bg-surface px-4.5 py-4 text-text hover:text-text') }}>
+<{{ $tag }} @if ($href) href="{{ $href }}" @if ($navigates) wire:navigate @endif @endif {{ $attributes->class('flex flex-col gap-1 rounded-card border border-border bg-surface px-4.5 py-4 text-text hover:text-text') }}>
     <span class="flex items-center gap-2 text-sm text-text-muted">
         <span @class([
             'size-2 rounded-full',

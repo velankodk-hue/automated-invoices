@@ -4,7 +4,7 @@
     explanation rendered here ({for}-hint, {for}-error, {for}-explanation).
     Props:
       label     text above the control
-      for       id of the control
+      for       id of the control (default: the id of the first control in the slot)
       name      error bag key; the first error is shown (defaults to "for")
       error     explicit error text (overrides the error bag)
       hint      muted help text
@@ -26,6 +26,14 @@
 ])
 
 @php
+    // Without "for", point the label at the control in the slot (x-ui controls always have an id).
+    // The error key then defaults to the control's name (its wire:model), not the prefixed id.
+    if ($for === null && preg_match('/<(?:input|select|textarea)\b[^>]*?\sid="([^"]+)"/', (string) $slot, $match) === 1) {
+        $for = html_entity_decode($match[1]);
+        if ($name === null && preg_match('/<(?:input|select|textarea)\b[^>]*?\sname="([^"]+)"/', (string) $slot, $nameMatch) === 1) {
+            $name = html_entity_decode($nameMatch[1]);
+        }
+    }
     $errorKey = $name ?? $for;
     $errorBag = $errors ?? new \Illuminate\Support\ViewErrorBag;
     $message = $error ?? ($errorKey !== null ? $errorBag->first($errorKey) : null);

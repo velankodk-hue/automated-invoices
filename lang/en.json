@@ -463,5 +463,6 @@
     "Your role can manage users or settings, so two-factor is required. Set it up by :date; after that you can only open your account page until you do.": "Your role can manage users or settings, so two-factor is required. Set it up by :date; after that you can only open your account page until you do.",
     "Your role doesn't allow changing this user.": "Your role doesn't allow changing this user.",
     "Your role doesn't include this. Ask an administrator if you need it.": "Your role doesn't include this. Ask an administrator if you need it.",
-    "Your session expired": "Your session expired"
+    "Your session expired": "Your session expired",
+    "You have unsaved changes. Leave this page anyway?": "You have unsaved changes. Leave this page anyway?"
 }

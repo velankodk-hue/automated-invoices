@@ -10,9 +10,9 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <x-ui.date-input wire:model.live="from" :aria-label="__('From')" />
+            <x-ui.date-input wire:model.live.debounce.400ms="from" :aria-label="__('From')" />
             <span class="text-text-muted">–</span>
-            <x-ui.date-input wire:model.live="to" :aria-label="__('To')" />
+            <x-ui.date-input wire:model.live.debounce.400ms="to" :aria-label="__('To')" />
         </div>
     </div>
 
@@ -63,7 +63,7 @@
 
                 @if ($correlationId = $presenter::correlationId($selected))
                     <div>
-                        <x-ui.button variant="secondary" icon="arrow-top-right-on-square" :href="route('settings', ['tab' => 'logs', 'logs' => 'api', 'correlation' => $correlationId])" wire:navigate>{{ __('View API calls') }}</x-ui.button>
+                        <x-ui.button variant="secondary" icon="arrow-top-right-on-square" :href="route('settings', ['tab' => 'logs', 'logs' => 'api', 'correlation' => $correlationId])">{{ __('View API calls') }}</x-ui.button>
                     </div>
                 @endif
             </div>

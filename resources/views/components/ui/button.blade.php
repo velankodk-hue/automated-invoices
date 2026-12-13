@@ -6,6 +6,7 @@
       icon     Heroicon name (outline), shown before the label
       type     button type                            (default button)
       href     render as a link instead of a button
+      navigate  bool|null: open the link with wire:navigate; null (default) = only for app pages (NavigateLink)
       target   Livewire action(s) that put this button in its loading state (spinner, disabled).
                Defaults to the wire:click action. For a submit button, pass the form's
                wire:submit action, e.g. target="save"; without a target the button never
@@ -20,9 +21,11 @@
     'type' => 'button',
     'href' => null,
     'target' => null,
+    'navigate' => null,
 ])
 
 @php
+    $navigates = app(\App\Support\Navigation\NavigateLink::class)->shouldNavigate($href, $navigate);
     $loadingTarget = $target ?? ($attributes->wire('click')->value() ?: null);
 
     $classes = [
@@ -39,7 +42,7 @@
 @endphp
 
 @if ($href)
-    <a href="{{ $href }}" {{ $attributes->class($classes) }}>
+    <a href="{{ $href }}" @if ($navigates) wire:navigate @endif {{ $attributes->class($classes) }}>
         @if ($icon)
             @svg('heroicon-o-'.$icon, 'size-4', ['aria-hidden' => 'true'])
         @endif

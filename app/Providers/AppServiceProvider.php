@@ -10,12 +10,14 @@ use App\Http\Middleware\RequireTwoFactor;
 use App\Models\User;
 use App\Policies\RolePolicy;
 use App\Support\CorrelationId;
+use App\Support\Navigation\NavigateRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
@@ -39,6 +41,19 @@ final class AppServiceProvider extends ServiceProvider
         // Livewire re-applies these on its update requests, so a blocked admin can't
         // keep using an already-open page.
         Livewire::addPersistentMiddleware([RequireTwoFactor::class, EnsureUserIsActive::class]);
+
+        // Marks the Vite assets as tracked for wire:navigate. Their file names carry a content hash,
+        // which Livewire's query-string check can't see, so the build-id meta (partials/head) and
+        // resources/js/app.js do the actual reload after a deploy.
+        Vite::useScriptTagAttributes(['data-navigate-track' => true]);
+        Vite::useStyleTagAttributes(['data-navigate-track' => true]);
+
+        // Preloads only help the first full load. wire:navigate re-inserts every non-asset <head>
+        // tag on each swap, so a preload in a navigate response re-fetches something already in
+        // use and Chrome warns "preloaded but not used". Navigate responses get none.
+        Vite::usePreloadTagAttributes(
+            static fn (): array|false => NavigateRequest::is(request()) ? false : [],
+        );
 
         // Lazy loading, silently discarded attributes and missing attributes throw
         // everywhere except production, where they would only break a page.
