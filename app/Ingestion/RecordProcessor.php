@@ -15,6 +15,7 @@ use App\Ingestion\Data\ClientData;
 use App\Ingestion\Data\Rejection;
 use App\Ingestion\Exceptions\SourceConfigurationException;
 use App\Ingestion\Support\CanonicalItemHash;
+use App\Jobs\ResolveItemCountriesJob;
 use App\Models\BillableItem;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
@@ -154,7 +155,13 @@ final readonly class RecordProcessor
             // Also when the source went back to the data the item (or its draft) holds.
             $item->forceFill($latest);
             $this->refreshDetails($item, $record, $data);
+            // The city isn't in the data hash, but a city-fallback scope depends on it.
+            $cityChanged = $item->isDirty('source_city');
             $item->save();
+
+            if ($cityChanged) {
+                ResolveItemCountriesJob::dispatch($item->id)->afterCommit();
+            }
 
             return $this->finish($record, RawRecordStatus::Duplicate, $item);
         }

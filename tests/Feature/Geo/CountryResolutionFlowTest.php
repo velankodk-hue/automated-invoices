@@ -56,6 +56,17 @@ it('clears the scope when the route changes and queues it to be resolved again',
     Queue::assertPushed(ResolveItemCountriesJob::class, fn (ResolveItemCountriesJob $job): bool => $job->itemId === $item->id);
 });
 
+it('resolves a hire again when only its city changes', function (): void {
+    $source = geoReferenceData();
+    ingestOne($source, cdsRaw('H1699'));
+    Queue::fake([ResolveItemCountriesJob::class]);
+
+    $item = ingestOne($source, cdsRaw('H1699', ['hire' => ['city' => 'Paris']]));
+
+    expect($item->source_city)->toBe('Paris');
+    Queue::assertPushed(ResolveItemCountriesJob::class, fn (ResolveItemCountriesJob $job): bool => $job->itemId === $item->id);
+});
+
 it('replays the fixture hires and reports each one\'s scope', function (): void {
     geoReferenceData();
 

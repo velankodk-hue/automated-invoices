@@ -31,6 +31,10 @@ return new class extends Migration
             $table->string('resolver_version', 64)->charset('ascii')->collation('ascii_bin')->nullable()->after('provider');
         });
 
+        // Rows from before this phase carry no version: mark them as outdated so the resolver
+        // recomputes them, instead of failing the check. A future geocoder writes its own version.
+        DB::table('address_country_cache')->where('source', '!=', CountrySource::Manual->value)->update(['resolver_version' => 'legacy']);
+
         Check::in('address_country_cache', 'method', ResolutionMethod::class);
         Check::add('address_country_cache', 'manual_version', sprintf("(source = '%s') = (resolver_version IS NULL)", CountrySource::Manual->value));
 
@@ -38,6 +42,10 @@ return new class extends Migration
             $table->string('country_method', 32)->nullable()->after('country_code');
             $table->unsignedTinyInteger('country_confidence')->nullable()->after('country_method');
         });
+
+        // A country without a method can't come from before this phase, but if one does, drop it:
+        // geo:resolve works it out again with its method.
+        DB::table('item_locations')->whereNotNull('country_code')->update(['country_code' => null]);
 
         Check::in('item_locations', 'country_method', ResolutionMethod::class);
         Check::add('item_locations', 'country_pair', '(country_code IS NULL) = (country_method IS NULL) AND (country_code IS NULL) = (country_confidence IS NULL)');

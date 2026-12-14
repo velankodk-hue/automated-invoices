@@ -77,6 +77,19 @@ it('fires TripScopeChanged only when the scope changes', function (): void {
         && $event->to === TripScope::International);
 });
 
+it('stamps an unchanged hire as checked without counting it as updated', function (): void {
+    $item = hireWithRoute([KASTRUP, NYHAVN]);
+    app(ResolveItemCountries::class)->handle([$item->id]);
+    $updatedAt = $item->refresh()->updated_at;
+    $this->travel(1)->hours();
+
+    app(ResolveItemCountries::class)->handle([$item->id]);
+
+    $item->refresh();
+    expect($item->updated_at?->equalTo($updatedAt))->toBeTrue()
+        ->and($item->trip_scope_resolved_at?->greaterThan($updatedAt))->toBeTrue();
+});
+
 it('leaves the scope of a hire with a draft alone', function (string $state): void {
     $item = BillableItem::factory()->forSource(geoReferenceData())->{$state}()->withLocations([KASTRUP, OSLO])->create(['trip_scope' => TripScope::Domestic]);
 

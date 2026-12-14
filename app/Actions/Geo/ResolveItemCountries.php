@@ -30,6 +30,8 @@ final readonly class ResolveItemCountries
 {
     public const int CHUNK = 200;
 
+    private const int ATTEMPTS = 3;
+
     public function __construct(
         private CountryResolver $countryResolver,
         private TripScopeResolver $tripScopeResolver,
@@ -44,7 +46,8 @@ final readonly class ResolveItemCountries
         $ids = array_values(array_unique([...$itemIds]));
 
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-            $summary = $summary->merge(DB::transaction(fn (): ResolveSummary => $this->resolveChunk($chunk)));
+            // Retried on a deadlock: parallel jobs may write the same new cache rows.
+            $summary = $summary->merge(DB::transaction(fn (): ResolveSummary => $this->resolveChunk($chunk), self::ATTEMPTS));
         }
 
         return $summary;
@@ -101,9 +104,12 @@ final readonly class ResolveItemCountries
             }
 
             $from = $item->trip_scope;
-            $key = $result->scope->value.'|'.$result->method?->value;
-            $itemUpdates[$key]['values'] = ['trip_scope' => $result->scope->value, 'trip_scope_method' => $result->method?->value];
-            $itemUpdates[$key]['ids'][] = $item->id;
+
+            if ($from !== $result->scope || $item->trip_scope_method !== $result->method) {
+                $key = $result->scope->value.'|'.$result->method?->value;
+                $itemUpdates[$key]['values'] = ['trip_scope' => $result->scope->value, 'trip_scope_method' => $result->method?->value];
+                $itemUpdates[$key]['ids'][] = $item->id;
+            }
 
             $item->forceFill(['trip_scope' => $result->scope, 'trip_scope_method' => $result->method, 'trip_scope_resolved_at' => $now])->syncOriginal();
 
@@ -130,8 +136,11 @@ final readonly class ResolveItemCountries
         $stamp = $now->format('Y-m-d H:i:s.u');
 
         foreach ($itemUpdates as $update) {
-            BillableItem::query()->whereIn('id', $update['ids'])->toBase()->update([...$update['values'], 'trip_scope_resolved_at' => $stamp, 'updated_at' => $stamp]);
+            BillableItem::query()->whereIn('id', $update['ids'])->toBase()->update([...$update['values'], 'updated_at' => $stamp]);
         }
+
+        // Every item was checked, changed or not; only a changed one counts as updated.
+        BillableItem::query()->whereIn('id', $items->modelKeys())->toBase()->update(['trip_scope_resolved_at' => $stamp]);
 
         return new ResolveSummary($resolved, $skipped->count());
     }
