@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ItemStatus;
 use App\Enums\TripScope;
+use App\Enums\TripScopeMethod;
 use App\Exceptions\InvalidStatusTransition;
 use App\Exceptions\StaleStatusTransition;
 use App\Models\Concerns\HasUlidRouteKeys;
@@ -46,6 +47,8 @@ use InvalidArgumentException;
  * @property string|null $dropoff_address
  * @property string|null $description
  * @property TripScope $trip_scope
+ * @property TripScopeMethod|null $trip_scope_method
+ * @property CarbonImmutable|null $trip_scope_resolved_at null until countries were resolved for the current locations
  * @property string|null $vehicle_type
  * @property string|null $chauffeur_name
  * @property string|null $partner_name
@@ -72,7 +75,7 @@ use InvalidArgumentException;
  * @property-read ImportBatch $importBatch
  * @property-read SourceClient $sourceClient
  */
-#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason'])]
+#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'trip_scope_method', 'trip_scope_resolved_at', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason'])]
 #[RouteKey('ulid')]
 final class BillableItem extends Model
 {
@@ -99,6 +102,8 @@ final class BillableItem extends Model
         'pickup_address' => null,
         'dropoff_address' => null,
         'description' => null,
+        'trip_scope_method' => null,
+        'trip_scope_resolved_at' => null,
         'vehicle_type' => null,
         'chauffeur_name' => null,
         'partner_name' => null,
@@ -266,6 +271,8 @@ final class BillableItem extends Model
             'service_ended_at' => 'datetime',
             'completed_at' => 'datetime',
             'trip_scope' => TripScope::class,
+            'trip_scope_method' => TripScopeMethod::class,
+            'trip_scope_resolved_at' => 'datetime',
             'amount_minor' => 'integer',
             'revenue_ex_tax_minor' => 'integer',
             'cost_minor' => 'integer',

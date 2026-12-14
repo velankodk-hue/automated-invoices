@@ -18,10 +18,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $alias_normalized
  * @property string $country_code
  * @property string|null $note
+ * @property bool $is_active inactive aliases are ignored by the resolver; "delete" in the UI deactivates
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['alias_normalized', 'country_code', 'note'])]
+#[Fillable(['alias_normalized', 'country_code', 'note', 'is_active'])]
 final class PlaceAlias extends Model
 {
     /** @use HasFactory<PlaceAliasFactory> */
@@ -36,6 +37,7 @@ final class PlaceAlias extends Model
      */
     protected $attributes = [
         'note' => null,
+        'is_active' => true,
     ];
 
     /**
@@ -44,6 +46,7 @@ final class PlaceAlias extends Model
     protected function casts(): array
     {
         return [
+            'is_active' => 'boolean',
         ];
     }
 }

@@ -13,6 +13,7 @@ use App\Models\ItemLocation;
 use App\Models\Source;
 use App\Models\SourceClient;
 use App\Models\User;
+use App\Support\PlaceholderAddress;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -93,6 +94,12 @@ final class BillableItemFactory extends Factory
         ]);
     }
 
+    /** Countries not resolved yet, as right after ingest. */
+    public function withoutTripScope(): static
+    {
+        return $this->state(['trip_scope' => TripScope::Unresolved, 'trip_scope_method' => null, 'trip_scope_resolved_at' => null]);
+    }
+
     public function withoutAmount(): static
     {
         return $this->state(['amount_minor' => null]);
@@ -120,6 +127,7 @@ final class BillableItemFactory extends Factory
                             default => LocationRole::Stop,
                         },
                         'address' => $address,
+                        'is_placeholder' => PlaceholderAddress::is($address),
                     ]);
                 }
             });

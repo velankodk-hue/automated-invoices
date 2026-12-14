@@ -16,6 +16,7 @@ use App\Ingestion\Support\JsonDecimal;
 use App\Ingestion\Support\WindowsTimeZoneMap;
 use App\Models\RawRecord;
 use App\Support\Money;
+use App\Support\PlaceholderAddress;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Exception\MoneyException;
 use Carbon\CarbonImmutable;
@@ -33,9 +34,6 @@ final class CdsTransformer implements ListsSourceStatuses, Transformer
 
     /** Every "complete" status CDS reports (docs/cds-data-findings.md F7). */
     private const array STATUSES = ['Hire Complete', 'Client dropped', 'Cancelled - Chargeable', 'No Show', 'Cancelled'];
-
-    /** Compared trimmed and lower-cased. */
-    private const array PLACEHOLDERS = ['as directed', 'tbc', 'tba', 'n/a', '', '-'];
 
     private const array TIME_FORMATS = ['Y-m-d\TH:i', 'Y-m-d\TH:i:s'];
 
@@ -252,7 +250,7 @@ final class CdsTransformer implements ListsSourceStatuses, Transformer
     {
         $text = is_string($address) ? $address : '';
 
-        return new LocationData($role, $text, in_array(mb_strtolower(trim($text)), self::PLACEHOLDERS, true));
+        return new LocationData($role, $text, PlaceholderAddress::is($text));
     }
 
     /**
