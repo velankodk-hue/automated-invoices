@@ -71,6 +71,10 @@ final readonly class IngestPipeline
                 return new ReceiveResult($batch, $run->batchIndex, array_values($stored->map(self::receivedRecord(...))->all()), true);
             }
 
+            if ($batch->finished_at !== null) {
+                throw IngestException::runFinished($run->runId);
+            }
+
             $received = [];
             $rejected = 0;
 

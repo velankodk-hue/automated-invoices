@@ -48,10 +48,6 @@ final class McpPushChannel implements Channel
             $batch = $this->lock($source, $run->runId) ?? throw IngestException::unknownRun($run->runId);
         }
 
-        if ($batch->finished_at !== null) {
-            throw IngestException::runFinished($run->runId);
-        }
-
         if ($batch->batch_count !== $run->batchCount) {
             throw IngestException::runMismatch($run->runId, sprintf('batch_count %d, now %d', $batch->batch_count, $run->batchCount));
         }

@@ -17,7 +17,7 @@ interface Channel
 {
     /**
      * The batch for this run, created on its first part and locked for the caller's
-     * transaction.
+     * transaction. It may already be finished: the caller decides what that means.
      */
     public function acquire(Source $source, User $actor, RunData $run): ImportBatch;
 }
