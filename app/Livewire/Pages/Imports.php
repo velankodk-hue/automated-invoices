@@ -9,6 +9,7 @@ use App\Enums\ImportBatchStatus;
 use App\Enums\Permission;
 use App\Enums\RawRecordStatus;
 use App\Enums\Tone;
+use App\Enums\TripScope;
 use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
@@ -142,6 +143,7 @@ final class Imports extends Component
     public function records(): LengthAwarePaginator
     {
         return RawRecord::query()
+            ->with('billableItem:id,trip_scope,trip_scope_resolved_at')
             ->select(['id', 'import_batch_id', 'batch_index', 'external_ref', 'status', 'reason_code', 'errors', 'received_at', 'billable_item_id'])
             ->where('import_batch_id', $this->batch()->id ?? 0)
             ->orderBy('id')
@@ -177,6 +179,16 @@ final class Imports extends Component
         }
 
         return Format::date($batch->window_start).' – '.Format::date($batch->window_end);
+    }
+
+    /** The x-ui.scope-chip value for a trip scope. */
+    public static function scopeChip(TripScope $scope): string
+    {
+        return match ($scope) {
+            TripScope::Domestic => 'dk',
+            TripScope::International => 'intl',
+            TripScope::Unresolved => 'unknown',
+        };
     }
 
     public static function recordTone(RawRecord $record): Tone

@@ -111,6 +111,7 @@ final class Settings extends Component
         return match ($tab) {
             'users' => Permission::UsersManage->value,
             'sources' => Permission::SourcesManage->value,
+            'addresses' => 'manageAddressCountries',
             default => Permission::SettingsManage->value,
         };
     }

@@ -103,11 +103,12 @@
                 </dl>
 
                 @php($records = $this->records)
-                <x-ui.table :columns="5" :label="__('Records')" min-width="min-w-200" max-height="max-h-[60vh]">
+                <x-ui.table :columns="6" :label="__('Records')" min-width="min-w-200" max-height="max-h-[60vh]">
                     <x-slot:head>
                         <x-ui.table.th>{{ __('Ref') }}</x-ui.table.th>
                         <x-ui.table.th>{{ __('Received') }}</x-ui.table.th>
                         <x-ui.table.th>{{ __('Result') }}</x-ui.table.th>
+                        <x-ui.table.th>{{ __('Scope') }}</x-ui.table.th>
                         <x-ui.table.th>{{ __('Reason') }}</x-ui.table.th>
                         <x-ui.table.th><span class="sr-only">{{ __('Actions') }}</span></x-ui.table.th>
                     </x-slot:head>
@@ -118,6 +119,18 @@
                             <x-ui.table.td muted><x-ui.datetime :value="$record->received_at" /></x-ui.table.td>
                             <x-ui.table.td>
                                 <x-ui.status-pill :status="\App\Livewire\Pages\Imports::recordTone($record)">{{ $record->status->label() }}</x-ui.status-pill>
+                            </x-ui.table.td>
+                            <x-ui.table.td>
+                                {{-- The hire's current scope; rejected records made no hire. --}}
+                                @if ($record->billableItem && $record->status !== \App\Enums\RawRecordStatus::Rejected)
+                                    @if ($record->billableItem->trip_scope_resolved_at === null)
+                                        <span class="text-xs text-text-muted">{{ __('Pending') }}</span>
+                                    @else
+                                        <x-ui.scope-chip :scope="\App\Livewire\Pages\Imports::scopeChip($record->billableItem->trip_scope)" />
+                                    @endif
+                                @else
+                                    <span class="text-text-muted">{{ \App\Support\Format::EMPTY }}</span>
+                                @endif
                             </x-ui.table.td>
                             <x-ui.table.td>
                                 @if ($record->reason_code)

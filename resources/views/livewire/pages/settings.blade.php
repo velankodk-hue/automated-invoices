@@ -44,6 +44,8 @@
             <livewire:settings.invoicing-defaults wire:key="settings-invoicing" :defer="$deferInvoicing" />
         @elseif ($tab === 'sources')
             <livewire:settings.sources wire:key="settings-sources" />
+        @elseif ($tab === 'addresses')
+            <livewire:settings.addresses wire:key="settings-addresses" />
         @elseif ($tab === 'logs')
             <x-ui.tabs :label="__('Logs')" class="-mt-1">
                 @foreach ($logSections as $key => $label)
@@ -66,7 +68,7 @@
         @else
             @include('partials.coming-soon', [
                 'icon' => 'cog-6-tooth',
-                'phase' => match ($tab) { 'addresses' => 6, default => 9 },
+                'phase' => 9,
             ])
         @endif
     </div>
