@@ -39,6 +39,7 @@ final class SuperAdminGuard
         }
 
         $others = User::query()
+            ->humans()
             ->role(Role::SuperAdmin->value)
             ->where('is_active', true)
             ->whereKeyNot($user->getKey())

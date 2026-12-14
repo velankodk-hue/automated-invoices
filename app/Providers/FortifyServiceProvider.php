@@ -41,7 +41,8 @@ final class FortifyServiceProvider extends ServiceProvider
     {
         $user = User::query()->where('email', Str::lower((string) $request->string(Fortify::username())))->first();
 
-        if (! $user instanceof User || ! Hash::check((string) $request->string('password'), $user->password)) {
+        // Service users own MCP tokens only; for them the web login fails like a wrong password.
+        if (! $user instanceof User || $user->isServiceUser() || ! Hash::check((string) $request->string('password'), $user->password)) {
             return null;
         }
 

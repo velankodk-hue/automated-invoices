@@ -8,6 +8,7 @@ use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\RoleAssignment;
+use App\Support\ServiceUsers;
 use App\Support\SuperAdminGuard;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -21,6 +22,8 @@ final class ChangeUserRole
      */
     public function handle(User $actor, User $user, string $roleName): User
     {
+        ServiceUsers::ensureHuman($user);
+
         Validator::make(['role' => $roleName], [
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
         ])->validate();

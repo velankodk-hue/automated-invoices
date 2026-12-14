@@ -111,7 +111,7 @@ final class Users extends Component
 
     public function openUser(int $userId): void
     {
-        $user = User::query()->find($userId);
+        $user = User::query()->humans()->find($userId);
 
         if (! $user instanceof User) {
             $this->closeSheet();
@@ -216,6 +216,7 @@ final class Users extends Component
         $search = trim($this->search);
 
         return User::query()
+            ->humans()
             ->with('roles')
             ->when($search !== '', fn (Builder $query) => $query->where(
                 fn (Builder $query) => $query->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%"),
@@ -267,7 +268,7 @@ final class Users extends Component
     #[Computed]
     public function selectedUser(): ?User
     {
-        return $this->selectedUserId === null ? null : User::query()->with('roles')->find($this->selectedUserId);
+        return $this->selectedUserId === null ? null : User::query()->humans()->with('roles')->find($this->selectedUserId);
     }
 
     /**

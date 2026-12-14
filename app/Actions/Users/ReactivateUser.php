@@ -8,6 +8,7 @@ use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\RoleAssignment;
+use App\Support\ServiceUsers;
 use Illuminate\Validation\ValidationException;
 
 final class ReactivateUser
@@ -17,6 +18,8 @@ final class ReactivateUser
      */
     public function handle(User $actor, User $user): User
     {
+        ServiceUsers::ensureHuman($user);
+
         RoleAssignment::ensureCanManage($actor, $user);
 
         if ($user->is_active) {

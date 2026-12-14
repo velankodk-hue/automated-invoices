@@ -37,7 +37,9 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Bearer tokens only. With the web guard here, a signed-in browser session would
+    // authenticate /mcp/ingest with a TransientToken that passes every tokenCan() check.
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------

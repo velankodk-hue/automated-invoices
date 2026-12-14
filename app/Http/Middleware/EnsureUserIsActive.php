@@ -23,7 +23,7 @@ final class EnsureUserIsActive
     {
         $user = $request->user();
 
-        if (! $user instanceof User || $user->is_active) {
+        if (! $user instanceof User || ($user->is_active && ! $user->isServiceUser())) {
             return $next($request);
         }
 
