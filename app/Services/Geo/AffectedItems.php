@@ -12,6 +12,7 @@ use App\Models\BillableItem;
 use App\Models\ItemLocation;
 use App\Support\MatchText;
 use App\Support\TextNormalizer;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Which items an Addresses edit can change, so only those are resolved again. Items with a
@@ -25,6 +26,8 @@ final class AffectedItems
     /** Whose scope can still change: open, or excluded (an exclusion can be undone). */
     public const array RESOLVABLE_STATUSES = [...self::OPEN_STATUSES, ItemStatus::Excluded];
 
+    private const int SCAN_CHUNK = 1000;
+
     /**
      * Items with a location at this address.
      *
@@ -36,8 +39,12 @@ final class AffectedItems
     }
 
     /**
-     * Items with a real location whose result an alias can change: unresolved, or found by an
-     * alias, and containing the alias's words.
+     * Items with a real location whose result an alias can change: unresolved, found by an
+     * alias, or found by a weak country name (an alias wins over one), and containing the
+     * alias's words.
+     *
+     * The match runs in PHP over that already narrow set: an SQL LIKE can't fold "æ" to "ae"
+     * or "ß" to "ss" the way MatchText does, so "Næstved" would never match "naestved".
      *
      * @return list<int>
      */
@@ -49,20 +56,23 @@ final class AffectedItems
             return [];
         }
 
-        // The longest word narrows the scan in SQL (the column's collation ignores case and
-        // accents); the whole-word check is done here.
-        $words = explode(' ', $alias);
-        usort($words, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
-        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $words[0]).'%';
+        $itemIds = [];
 
-        $itemIds = ItemLocation::query()
+        ItemLocation::query()
             ->where('is_placeholder', false)
-            ->where(fn ($query) => $query->whereNull('country_code')->orWhere('country_method', ResolutionMethod::Alias))
-            ->whereLike('address', $like)
-            ->get(['billable_item_id', 'address'])
-            ->filter(static fn (ItemLocation $location): bool => MatchText::containsWords(MatchText::of($location->address), $alias))
-            ->pluck('billable_item_id')
-            ->all();
+            ->where(fn (Builder $query) => $query
+                ->whereNull('country_code')
+                ->orWhere('country_method', ResolutionMethod::Alias)
+                ->orWhere(fn (Builder $weak) => $weak
+                    ->where('country_method', ResolutionMethod::CountryName)
+                    ->where('country_confidence', '<=', CountryResolver::CONFIDENCE_COUNTRY_NAME_WEAK)))
+            ->select(['id', 'billable_item_id', 'address'])
+            ->lazyById(self::SCAN_CHUNK)
+            ->each(static function (ItemLocation $location) use ($alias, &$itemIds): void {
+                if (MatchText::containsWords(MatchText::of($location->address), $alias)) {
+                    $itemIds[] = $location->billable_item_id;
+                }
+            });
 
         return self::ids($itemIds);
     }
@@ -79,7 +89,7 @@ final class AffectedItems
         $itemIds = BillableItem::query()
             ->where('source_id', $sourceId)
             ->whereNotNull('source_city')
-            ->where(fn ($query) => $query->where('trip_scope_method', TripScopeMethod::CityFallback)->orWhere('trip_scope', TripScope::Unresolved))
+            ->where(fn (Builder $query) => $query->where('trip_scope_method', TripScopeMethod::CityFallback)->orWhere('trip_scope', TripScope::Unresolved))
             ->get(['id', 'source_city'])
             ->filter(static fn (BillableItem $item): bool => TextNormalizer::normalize((string) $item->source_city) === $city)
             ->pluck('id')

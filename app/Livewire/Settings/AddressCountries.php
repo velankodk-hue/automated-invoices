@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Settings;
 
 use App\Enums\CountrySource;
+use App\Enums\ItemStatus;
 use App\Livewire\Concerns\SetsAddressCountry;
 use App\Models\AddressCountryCache;
 use App\Services\Geo\AffectedItems;
@@ -77,7 +78,7 @@ final class AddressCountries extends Component
                 ->from('item_locations')
                 ->join('billable_items', 'billable_items.id', '=', 'item_locations.billable_item_id')
                 ->whereColumn('item_locations.address_hash', 'address_country_cache.address_hash')
-                ->whereIn('billable_items.status', array_map(static fn (\App\Enums\ItemStatus $status): string => $status->value, AffectedItems::OPEN_STATUSES))))
+                ->whereIn('billable_items.status', array_map(static fn (ItemStatus $status): string => $status->value, AffectedItems::OPEN_STATUSES))))
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE, pageName: 'countries');

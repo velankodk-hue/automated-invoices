@@ -11,6 +11,7 @@ use App\Models\PlaceAlias;
 use App\Models\User;
 use App\Services\Geo\AffectedItems;
 use App\Support\Audit;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -30,13 +31,15 @@ final readonly class SetPlaceAliasActive
             return 0;
         }
 
-        $alias->forceFill(['is_active' => $active])->save();
+        DB::transaction(function () use ($actor, $alias, $active): void {
+            $alias->forceFill(['is_active' => $active])->save();
 
-        Audit::record(AuditEvent::PlaceAliasChanged, $alias, [
-            'action' => $active ? 'reactivated' : 'deactivated',
-            'alias' => $alias->alias_normalized,
-            'country' => $alias->country_code,
-        ], $actor);
+            Audit::record(AuditEvent::PlaceAliasChanged, $alias, [
+                'action' => $active ? 'reactivated' : 'deactivated',
+                'alias' => $alias->alias_normalized,
+                'country' => $alias->country_code,
+            ], $actor);
+        });
 
         return ReResolveItemsJob::dispatchFor(AffectedItems::forAlias($alias->alias_normalized));
     }

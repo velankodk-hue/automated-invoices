@@ -636,5 +636,6 @@
     "Try another search, or add a city.": "Try another search, or add a city.",
     "Try another search, or add an alias.": "Try another search, or add an alias.",
     "Unresolved addresses": "Unresolved addresses",
-    "Used only when none of a hire's addresses has a country.": "Used only when none of a hire's addresses has a country."
+    "Used only when none of a hire's addresses has a country.": "Used only when none of a hire's addresses has a country.",
+    "Enter a place name with letters or digits.": "Enter a place name with letters or digits."
 }

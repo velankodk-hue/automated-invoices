@@ -636,5 +636,6 @@
     "Try another search, or add a city.": "Prøv en anden søgning, eller tilføj en by.",
     "Try another search, or add an alias.": "Prøv en anden søgning, eller tilføj et alias.",
     "Unresolved addresses": "Uafklarede adresser",
-    "Used only when none of a hire's addresses has a country.": "Bruges kun, når ingen af turens adresser har et land."
+    "Used only when none of a hire's addresses has a country.": "Bruges kun, når ingen af turens adresser har et land.",
+    "Enter a place name with letters or digits.": "Skriv et stednavn med bogstaver eller tal."
 }

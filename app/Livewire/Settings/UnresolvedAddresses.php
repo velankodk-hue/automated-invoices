@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\Settings;
 
 use App\Livewire\Concerns\SetsAddressCountry;
+use App\Models\BillableItem;
 use App\Models\ItemLocation;
+use App\Services\Geo\AffectedItems;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +51,8 @@ final class UnresolvedAddresses extends Component
         return ItemLocation::query()
             ->where('is_placeholder', false)
             ->whereNull('country_code')
+            // Only hires whose scope can still change: a drafted hire's address would never leave the list.
+            ->whereIn('billable_item_id', BillableItem::query()->select('id')->whereIn('status', AffectedItems::RESOLVABLE_STATUSES))
             ->when($search !== '', fn (Builder $query) => $query->whereLike('address', "%{$search}%"))
             ->selectRaw('address_hash, min(address) as address, count(distinct billable_item_id) as hires')
             ->groupBy('address_hash')

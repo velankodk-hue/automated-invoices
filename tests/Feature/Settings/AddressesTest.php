@@ -3,8 +3,13 @@
 declare(strict_types=1);
 
 use App\Actions\Geo\ResolveItemCountries;
+use App\Actions\Geo\SaveCityCountry;
+use App\Actions\Geo\SavePlaceAlias;
+use App\Actions\Geo\SetAddressCountry;
+use App\Actions\Geo\SetPlaceAliasActive;
 use App\Enums\AuditEvent;
 use App\Enums\CountrySource;
+use App\Enums\ItemStatus;
 use App\Enums\Role;
 use App\Enums\TripScope;
 use App\Enums\TripScopeMethod;
@@ -20,8 +25,11 @@ use App\Models\AddressCountryCache;
 use App\Models\BillableItem;
 use App\Models\CityCountry;
 use App\Models\PlaceAlias;
+use App\Models\User;
 use App\Support\AddressHash;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -75,6 +83,29 @@ it('lists unresolved addresses with how many hires use them', function (): void 
         ->assertSeeInOrder([UNKNOWN_STOP, '2'])
         ->assertDontSee('As directed');
 });
+
+it('leaves out the addresses of hires whose draft exists, as their scope no longer changes', function (): void {
+    addressHire([UNKNOWN_STOP, 'As directed'], ['status' => ItemStatus::DraftCreated]);
+
+    Livewire::actingAs(userWithRole(Role::Billing))->test(UnresolvedAddresses::class)
+        ->assertDontSee(UNKNOWN_STOP);
+});
+
+it('refuses to remember a country for a placeholder', function (): void {
+    geoReferenceData();
+
+    expect(fn () => app(SetAddressCountry::class)->handle(superAdmin(), 'As directed', 'DK'))->toThrow(ValidationException::class);
+});
+
+it('refuses the admin-only address actions to billing', function (Closure $call): void {
+    geoReferenceData();
+
+    expect(fn () => $call(userWithRole(Role::Billing)))->toThrow(AuthorizationException::class);
+})->with([
+    'save an alias' => [fn (User $actor): int => app(SavePlaceAlias::class)->handle($actor, null, 'atlantis', 'GR', null)],
+    'switch an alias off' => [fn (User $actor): int => app(SetPlaceAliasActive::class)->handle($actor, PlaceAlias::query()->firstOrFail(), false)],
+    'save a city' => [fn (User $actor): int => app(SaveCityCountry::class)->handle($actor, geoReferenceData(), null, 'Atlantis', 'GR')],
+]);
 
 it('remembers a chosen country, audits it and re-resolves only the hires using the address', function (): void {
     $billing = userWithRole(Role::Billing);
@@ -170,8 +201,59 @@ it('refuses an alias that exists already, also when switched off', function (): 
         ->set('aliasName', 'BILLUND')
         ->set('aliasCountry', 'DK')
         ->call('save')
-        ->assertHasErrors(['alias' => 'unique'])
+        ->assertHasErrors(['alias'])
         ->assertSee('This alias exists already (it may be switched off).');
+});
+
+it('refuses an alias that differs from an existing one only in punctuation, and one without letters', function (string $name, string $message): void {
+    geoReferenceData();
+    PlaceAlias::query()->create(['alias_normalized' => 'st. moritz', 'country_code' => 'CH']);
+
+    Livewire::actingAs(superAdmin())->test(PlaceAliases::class)
+        ->call('create')
+        ->set('aliasName', $name)
+        ->set('aliasCountry', 'CH')
+        ->call('save')
+        ->assertHasErrors(['alias'])
+        ->assertSee($message);
+})->with([
+    ['St Moritz', 'This alias exists already (it may be switched off).'],
+    ['--', 'Enter a place name with letters or digits.'],
+]);
+
+it('re-resolves hires whose address only matches the alias once æ and ß are folded', function (): void {
+    $naestved = addressHire(['Næstved Storcenter, Næstved', 'As directed']);
+    $strasse = addressHire(['Hauptstraße 5, Irgendwo', 'As directed']);
+    app(ResolveItemCountries::class)->handle([$naestved->id, $strasse->id]);
+    Queue::fake([ReResolveItemsJob::class]);
+
+    app(SavePlaceAlias::class)->handle(superAdmin(), null, 'naestved', 'DK', null);
+    app(SavePlaceAlias::class)->handle(superAdmin(), null, 'hauptstrasse', 'DE', null);
+
+    Queue::assertPushed(ReResolveItemsJob::class, fn (ReResolveItemsJob $job): bool => $job->itemIds === [$naestved->id]);
+    Queue::assertPushed(ReResolveItemsJob::class, fn (ReResolveItemsJob $job): bool => $job->itemIds === [$strasse->id]);
+});
+
+it('re-resolves a hire found only by a weak country name when an alias is added', function (): void {
+    $hire = addressHire(['Hotel Sverige, Somevej 3, Faraway', 'As directed']);
+    app(ResolveItemCountries::class)->handle([$hire->id]);
+    expect($hire->locations()->orderBy('sequence')->first()?->country_code)->toBe('SE');
+    Queue::fake([ReResolveItemsJob::class]);
+
+    app(SavePlaceAlias::class)->handle(superAdmin(), null, 'faraway', 'DK', null);
+
+    Queue::assertPushed(ReResolveItemsJob::class, fn (ReResolveItemsJob $job): bool => $job->itemIds === [$hire->id]);
+});
+
+it('re-resolves the hires an alias placed when it is switched off', function (): void {
+    $hire = addressHire(['Hotel Faraway, Utopia Road 1, Atlantis', 'As directed']);
+    $alias = PlaceAlias::query()->create(['alias_normalized' => 'atlantis', 'country_code' => 'GR']);
+    app(ResolveItemCountries::class)->handle([$hire->id]);
+    Queue::fake([ReResolveItemsJob::class]);
+
+    app(SetPlaceAliasActive::class)->handle(superAdmin(), $alias, false);
+
+    Queue::assertPushed(ReResolveItemsJob::class, fn (ReResolveItemsJob $job): bool => $job->itemIds === [$hire->id]);
 });
 
 it('switches an alias off instead of deleting it, and back on', function (): void {
