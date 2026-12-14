@@ -127,10 +127,10 @@ Output:
   "cut_over_date": "2027-01-01",
   "importable_statuses": ["Hire Complete"],
   "max_records_per_call": 50,
-  "known_refs": ["H1690", "H1695"]
+  "known_refs": [{ "external_ref": "H1690", "amount": "85.00" }, { "external_ref": "H1695", "amount": null }]
 }
 ```
-`window_start` = the later of (today − `import_window_days`) and the cut-over date. `known_refs` = refs already stored in the window, so the task skips fetching them.
+`window_start` = the later of (today − `import_window_days`) and the cut-over date, as local dates in the display time zone. `known_refs` = items already stored with a service date in the window, with their amount; the task skips hires whose `fullRevenueIncTax` is the same (amended in phase 5, see the decisions log).
 
 ### 2.3 `submit_records`
 Input:
