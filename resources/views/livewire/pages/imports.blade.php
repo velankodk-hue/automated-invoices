@@ -43,13 +43,7 @@
                         </button>
                     </x-ui.table.td>
                     <x-ui.table.td>{{ $batch->source->name }}</x-ui.table.td>
-                    <x-ui.table.td muted class="whitespace-nowrap tabular-nums">
-                        @if ($batch->window_start)
-                            {{ \App\Support\Format::date($batch->window_start) }} – {{ \App\Support\Format::date($batch->window_end) }}
-                        @else
-                            {{ \App\Support\Format::EMPTY }}
-                        @endif
-                    </x-ui.table.td>
+                    <x-ui.table.td muted class="whitespace-nowrap tabular-nums">{{ \App\Livewire\Pages\Imports::windowLabel($batch) }}</x-ui.table.td>
                     @if ($batch->batch_count === 0)
                         {{-- A run with nothing new: it sent no records, but it ran. --}}
                         <x-ui.table.td muted class="text-right whitespace-nowrap">{{ __('0 records') }}</x-ui.table.td>
@@ -95,6 +89,8 @@
                 <dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
                     <dt class="text-text-muted">{{ __('Run id') }}</dt>
                     <dd class="font-mono text-xs">{{ $selected->client_run_id ?? \App\Support\Format::EMPTY }}</dd>
+                    <dt class="text-text-muted">{{ __('Window') }}</dt>
+                    <dd class="tabular-nums">{{ \App\Livewire\Pages\Imports::windowLabel($selected) }}</dd>
                     <dt class="text-text-muted">{{ __('Parts') }}</dt>
                     <dd class="tabular-nums">{{ __(':received of :declared received', ['received' => $selected->batches_received, 'declared' => $selected->batch_count]) }}</dd>
                     <dt class="text-text-muted">{{ __('Declared') }}</dt>

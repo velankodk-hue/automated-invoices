@@ -13,6 +13,8 @@ use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
 use App\Models\Source;
+use App\Support\Format;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -163,6 +165,18 @@ final class Imports extends Component
             ImportBatchStatus::Failed => Tone::Danger,
             ImportBatchStatus::Processing => Tone::Queued,
         };
+    }
+
+    /**
+     * A batch from ingest:replay or an older run has no window: shown as empty, never half.
+     */
+    public static function windowLabel(ImportBatch $batch): string
+    {
+        if (! $batch->window_start instanceof CarbonInterface || ! $batch->window_end instanceof CarbonInterface) {
+            return Format::EMPTY;
+        }
+
+        return Format::date($batch->window_start).' – '.Format::date($batch->window_end);
     }
 
     public static function recordTone(RawRecord $record): Tone

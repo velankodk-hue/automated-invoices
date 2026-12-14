@@ -115,3 +115,29 @@ it('shows a run with nothing new as 0 records', function (): void {
         ->call('openBatch', $batch->ulid)
         ->assertSee(__('Nothing new in the window: the run sent 0 records.'));
 });
+
+it('shows a batch without a window (ingest:replay) as empty, and its sheet still opens', function (): void {
+    $batch = replayFixture();
+
+    expect($batch->window_start)->toBeNull()
+        ->and(Imports::windowLabel($batch))->toBe(App\Support\Format::EMPTY);
+
+    $component = Livewire::actingAs(userWithRole(Role::Viewer))->test(Imports::class);
+
+    expect($component->html())->toMatch('/<td[^>]*>\s*'.App\Support\Format::EMPTY.'\s*<\/td>/u');
+
+    $component->call('openBatch', $batch->ulid)
+        ->assertSet('showSheet', true)
+        ->assertSee('H1699')
+        ->assertSee('H1727');
+
+    expect($component->html())->toMatch('/'.__('Window').'<\/dt>\s*<dd[^>]*>'.App\Support\Format::EMPTY.'<\/dd>/u');
+});
+
+it('shows a batch\'s window in the table and the sheet', function (): void {
+    $batch = ImportBatch::factory()->create(['source_id' => $this->source->id, 'window_start' => '2026-11-30', 'window_end' => '2026-12-14']);
+
+    $component = Livewire::actingAs(userWithRole(Role::Viewer))->test(Imports::class)->call('openBatch', $batch->ulid);
+
+    expect(substr_count($component->html(), '30.11.26 – 14.12.26'))->toBe(2);
+});
