@@ -1,9 +1,9 @@
 # CDS → e-conomic Integration: Decisions Log
 
-_Last updated: 2026-12-10 · This file overrides every other doc where they disagree._
+_Last updated: 2026-12-14 · This file overrides every other doc where they disagree._
 
 ## Confirmed
-- **Project:** Laravel app `automated-invoices`, local URL `http://automated-invoices.test` (Herd), database `automated_invoices`.
+- **Project:** Laravel app `automated-invoices`, local URL `https://automated-invoices.test` (Herd, https), database `automated_invoices`.
 - **Scope and extensibility:**
   - Phase 1 builds CDS only; two more source systems are expected later.
   - The core is source-agnostic from day one (see `docs/ingestion-architecture.md`).
@@ -79,39 +79,58 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
   - `php artisan app:create-super-admin [--promote]`.
 - **Microseconds (decided for phase 3):** all domain models save timestamps with microseconds; users and framework tables don't.
 
-## Phase 3 outcomes (2026-12-11)
-- **Item lifecycle (confirmed):** schema §4 plus received → queued, creating_draft → blocked, failed → blocked, queued → excluded, and excluded → received (un-exclude; the next re-check decides blocked/queued). draft_created is final. Status changes only through `BillableItem::transitionTo()`, which writes related columns (e.g. `excluded_*`) in the same conditional UPDATE.
-- **Blocker groups (confirmed):** System = connection, settings, currency, e-conomic rejected, before cut-over, status not importable, possible duplicate; Customer = not linked, invalid in e-conomic, ad hoc recipient; Product = trip scope; Pricing = merchant charge; Amount = amount invalid. `severity()` is a sort weight.
-- **Schema deviations:**
-  - `item_blockers.billable_item_id` restricts instead of cascading: MySQL refuses CASCADE on a base column of the stored `open_key`. Items are never deleted.
-  - Extra CHECKs: currency format on `sources` and `invoices` too; case-sensitive enum lists; `excluded` ⇔ `excluded_at`, `resolution` ⇔ `resolved_at`, `invalidated_at` ⇔ `invalidated_reason`; bps ≤ 10000, confidence ≤ 100, `batches_received ≤ batch_count`.
-  - `api_logs.service` is a backed enum (`ApiService`) with a CHECK.
-- **MySQL mode:** the connection adds `TIME_TRUNCATE_FRACTIONAL`, so a date written with microseconds is never rounded up to the next day.
-- **Seeding:** production seeding creates roles, the CDS source and its 48 cities, never users.
+## Phase 3 outcomes (2026-12-12)
+- **Built:** all v3 tables, 17 enums (incl. `BlockerGroup`, `ApiService`), final models, Money/PayloadHash/AddressHash/TextNormalizer helpers, `InvoicingSettings`, seeders (CDS source + 48 cities). Production seeding never creates users.
+- **Deviations from the schema:**
+  - `item_blockers.billable_item_id` is RESTRICT, not CASCADE (MySQL forbids cascade on a generated column's base column). Items are never deleted.
+  - Extra CHECKs: exact-case enum values, currency format on sources and invoices, paired columns (`excluded` ⇔ `excluded_at`, `resolution` ⇔ `resolved_at`, `invalidated_at` ⇔ `invalidated_reason`), and ranges.
+  - The MySQL connection truncates fractional seconds instead of rounding.
+  - `status` isn't mass-assignable; `transitionTo()` writes related columns atomically.
+- **ItemStatus lifecycle:** received → blocked/queued/excluded; blocked → queued/excluded; queued → creating_draft/excluded; creating_draft → draft_created/failed/blocked; failed → queued/blocked/excluded; excluded → received (un-exclude); draft_created is final.
+- **BlockerType groups:** System (connection, settings, currency, e-conomic rejected, before cut-over, status not importable, possible duplicate) → Customer → Product → Pricing → Amount.
+- **For later phases:**
+  - **Phase 5:** same-source consistency (an item's client and batch from the same source) isn't DB-enforced; validate it in the pipeline. Add composite FKs when the second source arrives.
+  - **Phase 5/7:** upper-case ULIDs in URLs must resolve (normalise case in route binding).
+  - **Phase 7:** never request a transition to the same status (re-checking a blocked item, retrying a draft already in `creating_draft`). Un-exclude must not apply to items excluded automatically (before cut-over, excluded client).
 
 ## Phase 4 outcomes (2026-12-12)
-- **Leaked tokens:** the Postman collection had the live test-company tokens as variables. The unpushed commits were rewritten with the values blanked; both tokens are to be rotated in e-conomic.
-- **Schema:** `economic_agreements.grant_token` is nullable (Disconnect clears it; CHECK: `connected` needs a token); `api_logs.remote_log_id` keeps e-conomic's `logId`.
-- **API log:** one row per HTTP attempt (retries visible, sharing a correlation id); a fresh correlation id per web request and per queued job.
-- **Connection states:** "not connected" = no `economic_agreements` row. The `.env` grant token is a fallback only outside production and only while no row exists (a revoked row does not fall back).
-- **Client:** retries on connection errors, 429 (Retry-After) and 5xx only, but a POST is resent only after a 429 or a connection that never opened (a timed-out or 5xx POST may have created the draft: the draft job checks `findByReference` first). Web requests get 1 retry and short waits; jobs and commands 3. Shared rate limit (default 5 calls/second, `ECONOMIC_RATE_LIMIT_PER_SECOND`); production guard via `ECONOMIC_PRODUCTION_AGREEMENTS`.
-- **Amounts:** sent as JSON numbers with two decimals built from minor units, read back as exact decimal strings (no floats either way).
-- **Token for another agreement:** refused while invoices exist for the stored agreement.
-- **Test company reference values:** layouts 21/22, payment terms 1–4 (1 = Netto 8 dage), VAT zones (2 = EU), products 1002/1007/1008, customer group 1.
+- **Built:**
+  - `EconomicClient` with resources: Self, Customers (find, findByEmail, searchByName, create), reference data with a 60-minute cache, and DraftInvoices (create, find, findByReference, pdf).
+  - Typed exceptions, the production-agreement guard, and Settings tabs for Connection, Invoicing defaults and Logs.
+  - `economic:ping` and `economic:reference`.
+- **Schema additions:** `api_logs.remote_log_id` (e-conomic's logId); `economic_agreements.grant_token` nullable, with a CHECK that a connected agreement has one.
+- **Logging and retries:**
+  - One `api_logs` row per HTTP attempt, sharing a correlation id.
+  - **A POST is never re-sent after a timeout or 5xx**, only after a 429 or a connection that never opened. **Phase 8's draft job must call `findByReference` before any retry.**
+  - Web requests get 1 retry with waits of at most 5 s; jobs and commands get 3 retries. The rate limit defaults to 5 calls/s (configurable).
+- **Test company reference values:** layout 21 "DK. std. m. bankoplys", payment terms 1 "Netto 8 dage", VAT zones 1 Domestic / 2 EU / 3 Abroad / 4 Domestic exempt, products 1002/1007/1008, customer group 1, ad hoc customer 111.
+- **VAT zone rule (for phases 7–8):**
+  - VAT zone belongs to the **customer**: a draft uses the linked customer's own VAT zone.
+  - `default_vat_zone_number` is only the default when **creating** a new customer (EU clients → EU, non-EU → Abroad, Danish → Domestic). The accountant confirms this for production.
+- **Open for phase 5:** `api_logs` must be written on a separate database connection so rows survive when a surrounding transaction rolls back.
+- **Local data:** phase 3's `migrate:fresh --seed` recreated the local database, so the earlier local super admin (and its 2FA) is gone. Recreate it with `php artisan app:create-super-admin`.
+- **Pending:** rotate the e-conomic app secret and grant token, then use Settings → Replace grant token.
 
-## Hardening outcomes (2026-12-13)
-- **Shared connection made explicit:** "Connect company e-conomic account", a note that the connection is shared by all users and jobs, and "Granted by" (the e-conomic user from `GET /self`, stored as `granted_by_name`/`granted_by_email`).
-- **Switching agreements:** a replacement token for a different agreement (allowed only while no invoices or client links exist) needs the **new** agreement number typed. The Action enforces it; the token waits encrypted in the session for at most 10 minutes, never in the browser.
-- **Step-up password confirmation** (the same 3-hour `auth.password_confirmed_at` as the two-factor screen) before connecting, replacing or disconnecting e-conomic, saving the Security settings and resetting another user's two-factor. Testing the connection needs none.
-- **Who made a call:** `api_logs.user_id` is the signed-in user; null for queued jobs (even sync ones) and commands. Audit entries of actions that call e-conomic store the correlation id.
-- **Settings → Logs:** sub-tabs "API calls" (with a User column and a correlation filter) and "Activity" (all audit entries; filters for user, event and date; IP addresses only on login entries), linked both ways.
-- **Two-factor grace period:** `security.two_factor_grace_days`, default 7, counted from `users.created_at` (the invite time for invited users), 0–90, 0 = no grace. Admins inside it see a reminder banner; afterwards the existing redirect applies. Changing the number applies to existing accounts too: raising it lets in admins created within the new period who never set up two-factor.
-- **Known limits (accepted for now):**
-  - The password step-up covers only the five actions above. Inviting users, changing roles, role permissions and deactivating users are not gated yet (open question below).
-  - Activity is visible with `settings.manage`, like Logs, so a `settings.manage`-only role sees login IPs and user-management history (open question below).
-  - If the 3-hour confirmation runs out between opening a dialog and submitting it, the submit is refused (423) and the dialog must be opened again.
-  - The API log's link back to an activity entry searches `properties->correlation_id` without an index; fine while the activity log is small.
-  - Calls made by a job get the job's own correlation id, so "View API calls" on an entry doesn't list calls from jobs that action dispatched.
+## e-conomic API findings (tested in Postman on our test company, 2026-12-12)
+- **Test company:** a separate e-conomic company used for all development and testing, never the real books. It has products 1002, 1008 and 1007, customer 111 "Adhoc Clients", payment terms 1 "Netto 8 dage", VAT zone 2 "EU", and invoice layout **21** (19 doesn't exist there). The real company's numbers may differ: they're chosen in Settings.
+- **Create customer without a number:** omit `customerNumber` and e-conomic assigns the next free number (it gave 112 after 111). Sending `null` is rejected (400 "Expected Integer but got Null"). The UI offers "type a number" or "let e-conomic assign".
+- **Find customer by email:** `GET /customers?filter=email$eq:<email>` returns only matching customers. Used for auto-linking.
+- **Draft invoice:** `POST /invoices/drafts` works with customer, recipient (name + vatZone), paymentTerms, layout, `references.other` and lines (product, description, quantity, unitNetPrice). e-conomic calculates the due date and totals; VAT zone EU gives 0 VAT. Drafts have a PDF link (`/invoices/drafts/{n}/pdf`), used for the invoice preview.
+- **Find draft by our reference:** `GET /invoices/drafts?filter=references.other$eq:H1699` returns only matching drafts (an unknown reference returns an empty collection). Used to avoid duplicate drafts after a timeout: the app writes the hire ref to `references.other`.
+- **Amounts** are JSON numbers with 2 decimals; product numbers are strings; customer numbers are integers.
+- **Security:** API tokens must never be pasted into chats, logs or files. Tokens shared by mistake on 2026-12-12 were to be replaced.
+
+## SPA navigation and Settings performance (2026-12-13/14)
+- **SPA:** Livewire `wire:navigate` (no Inertia/Vue). Internal links go through the x-ui `navigate` prop; the sidebar is `@persist`ed with `wire:current`; preloads are left out of navigate responses. Not used for logout, downloads, external links, Horizon or guest/auth pages.
+- **Local URL is https:** `APP_URL=https://automated-invoices.test` (Herd serves https). The http APP_URL caused the "preloaded but not used" warnings.
+- **perf-settings (merged dde0c7f, 781 tests):**
+  - The Invoicing defaults tab no longer calls e-conomic in `mount()`. The ad hoc customer check runs after render, is cached 60 min per agreement (cleared by Refresh), and Save always checks live. Warm cache → 0 e-conomic calls on opening the tab.
+  - `EconomicAgreement::current()` is memoised per request/job.
+  - Invoicing LCP: cold 2.7–4.4 s → 0.5 s; warm 0.9 s → 0.7 s.
+  - Real DOM size is 113–376 elements per page (about 1,000 on the API log). Chrome's "DOM nodes" counter (~20,000) included old documents from full reloads; no leak (60 navigations: listeners 93 → 97).
+  - Products stay plain selects (the test company has 3). A searchable combobox comes in phase 7 for customers.
+- **Rule for every new screen:** no external calls or slow queries in `mount()`/`render()`; every field has an id and name; no `wire:model.live` on text inputs; large lists paginated; sensitive actions use the password step-up and are audited.
+- **Measuring locally:** sign the measurement browser in with a throwaway local session (deleted afterwards), never with an exported TOTP secret.
 
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
@@ -119,8 +138,5 @@ _Last updated: 2026-12-10 · This file overrides every other doc where they disa
 - **CDS `invoiceID`:** stored in the raw data; optionally only import hires where it's null.
 
 ## Open
-- **Step-up for user and role management?** Should inviting users, changing roles or role permissions, and deactivating users also ask for the password (the code review rated these the most damaging actions for a hijacked admin session)?
-- **Who sees Activity?** Should the Activity list (login IPs, user-management history) also require `users.manage`, or is `settings.manage` enough?
-
 - **Client reference on the invoice** (CDS `client_refs`, e.g. PO numbers): to discuss with the client. Store it in `billable_items.client_reference` either way.
 - The two future source systems: names, channels, samples. Not needed for phase 1.

@@ -577,5 +577,175 @@ anything you assumed.
 
 ---
 
+## Phase 5: Ingestion framework, CDS source and MCP tools
+
+```
+PHASE 5: INGESTION FRAMEWORK, CDS SOURCE AND MCP TOOLS.
+
+Read first: CLAUDE.md, docs/decisions-log.md (esp. phase 3 and 4 outcomes),
+docs/ingestion-architecture.md (all), docs/application-spec.md §2 (MCP tools) and §3.7
+(Imports), docs/database-schema.md §3.2 and §3.4, docs/cds-data-findings.md, and
+tests/Fixtures/cds/records.json + README. Work on a branch phase-5-ingestion; merge into
+main at the end and push.
+
+Goal: CDS records arrive through our MCP server, are stored raw first, transformed by
+CdsTransformer into billable items, and are visible in Imports. No country detection
+(phase 6), no blocker engine (phase 7), no e-conomic calls in this phase.
+
+0. Conventions added after phase 4 (apply them to every new screen in this phase)
+   - Navigation: internal links use the x-ui `navigate` prop (wire:navigate). Bottom
+     sheets, tabs and the token "copy" button keep working after a soft navigation.
+     No window.addEventListener without cleanup.
+   - Forms: every x-ui field renders an id and a name, with <label for>. No
+     wire:model.live on text or number inputs (use wire:model or .blur;
+     .live.debounce.400ms only where live feedback is needed).
+   - No external calls or slow queries in mount()/render(); heavy parts use #[Lazy]
+     with a skeleton.
+   - Large lists (Imports batches, raw records in the batch sheet) are paginated or
+     loaded in chunks server-side, never all rows at once.
+   - Sensitive actions (create/revoke an MCP token, move the cut-over date earlier,
+     deactivate a source) use the same password step-up as the e-conomic connection,
+     and are audited so they appear under Settings → Logs → Activity.
+   - Before starting: confirm main contains the hardening, spa-navigation and
+     perf-settings work and that CI is green. If not, stop and tell me.
+
+1. Groundwork from earlier phases
+   - api_logs are written on a separate database connection ("logs", same database)
+     so rows survive a rolled-back transaction. Test it.
+   - ULID route binding accepts upper- and lower-case ULIDs.
+
+2. Contracts and data (app/Ingestion)
+   - Contracts: Channel, Transformer (version(): string, transform(RawRecord):
+     TransformResult), SourceConnector (interface only; no implementation yet).
+   - Data (readonly): BillableItemData, ClientData, LocationData, TransformResult
+     (item or a list of field errors).
+   - SourceRegistry: resolves a Source's transformer class from sources.transformer
+     (only classes implementing Transformer; anything else is a configuration error).
+
+3. CdsTransformer: exactly the rules in ingestion-architecture.md §5, plus:
+   - App\Ingestion\Support\WindowsTimeZoneMap: Windows time-zone IDs → IANA from the
+     CLDR windowsZones table (territory 001), covering at least every zone in CDS's
+     city list (Romance, W. Europe, Central Europe, Central European, FLE, GTB, GMT,
+     Greenwich, Arab, Arabian…). Unknown zone → rejected record.
+   - Local pickup time + zone → UTC (DST-safe). pickup_time_tbc=true is accepted but
+     recorded in the item (the time is a placeholder).
+   - hire.hire_ref must equal report_row.hireNo; amounts via App\Support\Money::toMinor
+     from the decimal value (never float arithmetic); null prices stay null.
+   - Placeholder addresses (case-insensitive, trimmed): "as directed", "tbc", "tba",
+     "n/a", "", "-". Stops in stop_no order.
+   - client_reference = client_refs values joined with " / ".
+   - Personal data (passengers, booker, chauffeur phones) stays only in the payload.
+   - Expected results for each case in tests/Fixtures/cds/records.json (its "_case"
+     notes): H1699 85.00 EUR, 2 locations; H1720 amount null, 5 locations incl. a "TbC"
+     placeholder; H1723 135.00; H1725 145.00; H1727 rejected (status "Not Started").
+
+4. IngestPipeline (app/Ingestion/IngestPipeline.php)
+   - Stage 1 (synchronous, in the MCP request): create/continue the import_batch, store
+     every record as a raw_record (status pending, payload, PayloadHash), commit.
+   - Stage 2 (queued job TransformBatchJob, default queue): for each pending record:
+     transform → canonical validation (status in the source's importable_statuses,
+     service date not before the source's cut_over_date, currency, dates) → upsert:
+     - source_client by (source, external_code): create or update name/email/phone,
+       last_seen_at; raw_payload = the client part.
+     - billable_item by (source, external_ref): new → status received; same hash →
+       duplicate; changed and not yet draft_created → updated (fields refreshed,
+       item_locations replaced); changed after draft → changed_after_draft
+       (changed_after_draft_at set, item untouched otherwise).
+     - item_locations with AddressHash and is_placeholder; country_code null and
+       trip_scope 'unresolved' for now.
+     - Client with is_excluded → item excluded via transitionTo with reason
+       "client excluded".
+     - Same-source rule: the item's client and batch must belong to the same source.
+     - Race-safe: a unique-key collision is handled as duplicate/updated, never a 500.
+     - raw_record gets its final status, errors, transformer_version and the item id.
+     - Batch counters updated; events ItemIngested / ItemUpdatedFromSource dispatched
+       after commit (no listeners yet).
+   - Rejections never stop the batch.
+
+5. MCP server (laravel/mcp)
+   - routes/ai.php: Mcp::web('/mcp/ingest', IngestServer::class) with auth:sanctum and
+     a throttle. Tools: get_sync_state, submit_records, finish_run exactly as in
+     application-spec.md §2.2–2.4, each taking "source". A token may only act for
+     sources it has the ability ingest:<source_key> for.
+   - get_sync_state: window_start = max(today − import_window_days, cut_over_date);
+     if cut_over_date is null, the tool returns an error "cut-over date not set" (no
+     import before it's configured). known_refs = refs already stored in the window.
+   - submit_records: envelope validation (source active, run fields, 1–50 records,
+     each with external_ref and raw.{client,hire,report_row}, request ≤ 2 MB);
+     idempotent by (source, run_id, batch_index): a repeated batch returns the same
+     result without storing twice. Returns "received" per record.
+   - finish_run: waits up to 20 s for the batch's transform job(s), then closes the
+     batch, compares declared_row_count and declared_total (sum of
+     fullRevenueIncTax, null as 0) with what was received → completed or
+     completed_with_errors; returns totals, checksum_match and rejected refs with
+     their errors. Updates sources.last_import_at.
+   - Tool descriptions are written for an LLM caller: precise, with the exact input
+     shape and an example.
+
+6. Service users and tokens
+   - Each source gets a service user (e.g. "cds-scheduler"), created on first token
+     issue. Service users can never log in through the web (and can't be invited,
+     promoted or shown as normal users).
+   - Tokens: Sanctum personal access tokens with ability ingest:<source_key> and an
+     expiry (default 365 days). Shown once on creation.
+
+7. Settings → Sources tab (permission sources.manage)
+   - Per source: active toggle, default currency, importable statuses (multi-select of
+     CDS's statuses: Hire Complete, Client dropped, Cancelled - Chargeable, No Show,
+     Cancelled), import window days, cut-over date (date picker + "1st of this month" /
+     "1st of next month"; moving it EARLIER shows a warning and needs confirmation),
+     duplicate check until, product strategy (read-only for CDS).
+   - MCP access: create token (shown once, copy button), list tokens with last used
+     and expiry, revoke. Audited.
+   - Clients sub-view is NOT built here (phase 7).
+
+8. Imports screen (permission items.view; re-transform needs items.edit)
+   - Batches table: source, started, finished, window, received, accepted, duplicate,
+     updated, changed after draft, rejected, checksum ✓/✗, status pill.
+   - Batch bottom sheet: every raw record with its result pill and errors;
+     "Re-transform" for rejected records (runs the current transformer version again).
+
+9. Local testing tools
+   - php artisan ingest:replay {file} --source=cds [--run-id=]: reads a file shaped like
+     tests/Fixtures/cds/records.json and runs exactly the same pipeline (both stages,
+     synchronously), printing per-record results.
+   - docs/scheduled-task-prompt.md: the prompt the scheduled Claude task will use
+     (application-spec §2.5), written so it can also be pasted into Claude Code
+     locally with the CDS connector and our local MCP server.
+   - README: how to register the local MCP server in Claude Code
+     (claude mcp add --transport http …/mcp/ingest with the bearer token) and run the
+     prompt against the CDS connector for an end-to-end test.
+
+Tests (Pest):
+- CdsTransformer against every case in records.json (amounts, UTC times across DST,
+  locations and placeholders, client, rejection of H1727, hireNo mismatch, unknown
+  time zone).
+- WindowsTimeZoneMap: every CDS city's zone maps; unknown → null.
+- Pipeline: new / duplicate / updated / changed_after_draft / rejected (status,
+  before cut-over, invalid), excluded client, same-source violation, concurrent
+  upsert collision, raw stored even when transform fails.
+- MCP tools via laravel/mcp's testing helpers: auth required, wrong-source ability
+  refused, envelope errors, 51 records refused, idempotent batch, get_sync_state
+  window with and without cut-over, finish_run checksum match and mismatch.
+- ingest:replay on the fixture file gives the expected results and is idempotent.
+- Sources tab and Imports screen: permissions, token shown once, earlier cut-over
+  warning, re-transform.
+- api_logs survive a rolled-back transaction.
+
+Verification (in addition to /check):
+- Set a cut-over date for CDS locally, run ingest:replay on the fixture, check Imports.
+- Create a CDS token, register the local MCP server in Claude Code, and (I'll do this
+  with you) run docs/scheduled-task-prompt.md against the real CDS connector for the
+  last 14 days. Report the batch result.
+
+Out of scope: country detection (phase 6), blockers and the Hires screen (phase 7),
+drafts (phase 8), the real scheduled task (phase 10).
+
+When finished, list the tools with their input/output, the pipeline result types, the
+settings fields, and anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 5–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 6–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
