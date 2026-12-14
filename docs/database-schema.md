@@ -204,7 +204,8 @@ Indexes: `(source_id, external_ref)`, `(import_batch_id, status)`.
 | amount_minor | bigint null | CDS `fullRevenueIncTax`. Null allowed (CDS can send none; it's a blocker). CHECK `amount_minor IS NULL OR amount_minor >= 0`. |
 | revenue_ex_tax_minor, cost_minor | bigint null | |
 | payload | json | Latest raw record |
-| payload_hash | char(64) ascii_bin | |
+| data_hash | char(64) ascii_bin | Hash of the transformed data (`CanonicalItemHash`), not of the raw payload; decides duplicate / updated |
+| latest_data_hash | char(64) ascii_bin null | Data hash of what the source sent last (the item's own stays frozen under a draft) |
 | open_blocker_count | smallint unsigned default 0 | |
 | changed_after_draft_at | datetime(6) null | |
 | excluded_at | datetime(6) null | |

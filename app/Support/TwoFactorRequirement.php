@@ -21,6 +21,7 @@ final readonly class TwoFactorRequirement
     public function appliesTo(User $user): bool
     {
         return $this->settings->require_two_factor_for_admins
+            && ! $user->isServiceUser()
             && ($user->can(Permission::UsersManage->value) || $user->can(Permission::SettingsManage->value));
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\Role;
+use App\Models\Source;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -65,6 +66,18 @@ final class UserFactory extends Factory
             'two_factor_secret' => encrypt(app(TwoFactorAuthenticationProvider::class)->generateSecretKey()),
             'two_factor_recovery_codes' => encrypt((string) json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
+        ]);
+    }
+
+    /**
+     * The service user of $source, which owns its MCP tokens.
+     */
+    public function serviceFor(Source $source): self
+    {
+        return $this->state(fn (): array => [
+            'name' => $source->key.'-scheduler',
+            'email' => $source->key.'-scheduler@service.invalid',
+            'service_source_id' => $source->id,
         ]);
     }
 }

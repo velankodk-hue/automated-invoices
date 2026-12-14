@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable $last_seen_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Source $source
  */
 #[Fillable(['source_id', 'external_code', 'name', 'email', 'phone', 'address', 'registration_no', 'is_adhoc', 'may_pay_by_link', 'is_excluded', 'raw_payload', 'first_seen_at', 'last_seen_at'])]
 final class SourceClient extends Model

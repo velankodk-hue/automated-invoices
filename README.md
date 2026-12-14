@@ -101,6 +101,27 @@ Run this after changing the layout, Alpine components or `resources/js/app.js`:
 5. Click the bin icon (*Collect garbage*) in the Memory panel, then take snapshot 2.
 6. Pass when the *JS event listeners* count ends where it started (it may move while a page loads), when the per-round `getEventListeners` counts in the console stay the same from round to round, and when the heap and *DOM Nodes* stay flat. In snapshot 2, the *Comparison* view against snapshot 1 should show no growing `Detached HTMLDivElement` / `Detached HTMLElement` counts.
 
+## Importing hires (MCP ingest)
+
+Hires arrive through our own MCP server at `/mcp/ingest` (tools `get_sync_state`, `submit_records`, `finish_run`). Each record is stored raw first, then transformed by a queued job (`TransformBatchJob`), so a queue worker must run locally: `php artisan horizon` with Redis, or `php artisan queue:work` with `QUEUE_CONNECTION=database`. Without one, `finish_run` answers `processing`. Results show in **Imports**.
+
+**Without CDS (local test):**
+1. Settings → Sources: set the CDS cut-over date (e.g. 2026-11-01) and save.
+2. `php artisan ingest:replay tests/Fixtures/cds/records.json --source=cds` sends the fixture through the same pipeline, synchronously. `--run-id=<uuid>` repeats a run (it is stored once).
+
+**With Claude Code and the real CDS connector:**
+1. Settings → Sources → MCP access → *Create token*. It is shown once: copy it straight into the command below, never into a chat or a file.
+2. Register the server (local Herd site shown):
+   ```bash
+   claude mcp add --transport http automated-invoices-ingest https://automated-invoices.test/mcp/ingest \
+     --header "Authorization: Bearer <token>"
+   ```
+   Claude Code runs on Node, which doesn't trust Herd's local certificate authority. Start it with
+   `NODE_EXTRA_CA_CERTS="$HOME/Library/Application Support/Herd/config/valet/CA/LaravelValetCASelfSigned.pem" claude`.
+3. Run the prompt in [`docs/scheduled-task-prompt.md`](docs/scheduled-task-prompt.md). It only reads from CDS.
+
+Tokens can only ingest for their own source, expire after 365 days by default, and are revoked in Settings → Sources. Browser sessions are never accepted on `/mcp/ingest`.
+
 ## Documentation
 
 Design and decisions live in [`docs/`](docs/). Start with `docs/decisions-log.md`, which overrides the other docs where they disagree. Project rules for contributors and AI assistants are in `CLAUDE.md`.

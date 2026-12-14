@@ -8,6 +8,7 @@ use App\Enums\AuditEvent;
 use App\Enums\Role;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\ServiceUsers;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +41,8 @@ final readonly class CreateSuperAdmin
         $existing = User::query()->where('email', $email)->first();
 
         if ($existing instanceof User) {
+            ServiceUsers::ensureHuman($existing, 'email');
+
             if (! $promote) {
                 throw ValidationException::withMessages(['email' => __('A user with this email already exists. Use --promote to make them a super admin.')]);
             }

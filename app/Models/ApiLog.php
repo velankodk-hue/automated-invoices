@@ -8,6 +8,7 @@ use App\Enums\ApiService;
 use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApiLogFactory;
+use Illuminate\Database\Eloquent\Attributes\Connection;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -35,6 +36,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property-read User|null $user
  */
 #[Fillable(['service', 'method', 'endpoint', 'status_code', 'duration_ms', 'request_body', 'response_body', 'error', 'correlation_id', 'remote_log_id', 'user_id', 'loggable_type', 'loggable_id'])]
+// Its own connection to the same database, so a log row survives when the transaction
+// around the API call rolls back (config/database.php).
+#[Connection('logs')]
 final class ApiLog extends Model
 {
     /** @use HasFactory<ApiLogFactory> */
@@ -76,6 +80,26 @@ final class ApiLog extends Model
     public function loggable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Related models (the user) live on the default connection: through the logs
+     * connection they would not see rows the current transaction has not committed yet.
+     *
+     * @template TRelatedModel of Model
+     *
+     * @param  class-string<TRelatedModel>  $class
+     * @return TRelatedModel
+     */
+    protected function newRelatedInstance($class)
+    {
+        $instance = new $class;
+
+        if ($instance->getConnectionName() === null) {
+            $instance->setConnection((string) config('database.default'));
+        }
+
+        return $instance;
     }
 
     /**

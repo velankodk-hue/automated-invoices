@@ -8,6 +8,7 @@ use App\Enums\ItemStatus;
 use App\Enums\TripScope;
 use App\Exceptions\InvalidStatusTransition;
 use App\Exceptions\StaleStatusTransition;
+use App\Models\Concerns\HasUlidRouteKeys;
 use App\Models\Concerns\StoresMicroseconds;
 use App\Support\Money;
 use Brick\Money\Money as BrickMoney;
@@ -15,7 +16,6 @@ use Carbon\CarbonImmutable;
 use Database\Factories\BillableItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
-use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +37,7 @@ use InvalidArgumentException;
  * @property string $status_in_source
  * @property string|null $service_type
  * @property CarbonImmutable $service_started_at
+ * @property bool $service_time_tbc
  * @property CarbonImmutable|null $service_ended_at
  * @property CarbonImmutable|null $completed_at
  * @property string|null $source_time_zone
@@ -56,23 +57,29 @@ use InvalidArgumentException;
  * @property int|null $revenue_ex_tax_minor
  * @property int|null $cost_minor
  * @property array<array-key, mixed> $payload
- * @property string $payload_hash
+ * @property string $data_hash hash of the transformed data that decides duplicate/updated (CanonicalItemHash)
  * @property int $open_blocker_count
  * @property CarbonImmutable|null $changed_after_draft_at
+ * @property CarbonImmutable|null $pending_update_at
+ * @property string|null $latest_data_hash data hash of what the source sent last (the item's own hash stays frozen under a draft)
+ * @property int|null $latest_amount_minor the amount the source sent last
  * @property CarbonImmutable|null $excluded_at
  * @property int|null $excluded_by
  * @property string|null $excluded_reason
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Source $source
+ * @property-read ImportBatch $importBatch
+ * @property-read SourceClient $sourceClient
  */
-#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'payload_hash', 'open_blocker_count', 'changed_after_draft_at', 'excluded_at', 'excluded_by', 'excluded_reason'])]
+#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason'])]
 #[RouteKey('ulid')]
 final class BillableItem extends Model
 {
     /** @use HasFactory<BillableItemFactory> */
     use HasFactory;
 
-    use HasUlids;
+    use HasUlidRouteKeys;
     use StoresMicroseconds;
 
     /**
@@ -102,6 +109,10 @@ final class BillableItem extends Model
         'revenue_ex_tax_minor' => null,
         'cost_minor' => null,
         'changed_after_draft_at' => null,
+        'pending_update_at' => null,
+        'latest_data_hash' => null,
+        'latest_amount_minor' => null,
+        'service_time_tbc' => false,
         'excluded_at' => null,
         'excluded_by' => null,
         'excluded_reason' => null,
@@ -251,6 +262,7 @@ final class BillableItem extends Model
             'source_client_id' => 'integer',
             'status' => ItemStatus::class,
             'service_started_at' => 'datetime',
+            'service_time_tbc' => 'boolean',
             'service_ended_at' => 'datetime',
             'completed_at' => 'datetime',
             'trip_scope' => TripScope::class,
@@ -260,6 +272,8 @@ final class BillableItem extends Model
             'payload' => 'array',
             'open_blocker_count' => 'integer',
             'changed_after_draft_at' => 'datetime',
+            'pending_update_at' => 'datetime',
+            'latest_amount_minor' => 'integer',
             'excluded_at' => 'datetime',
             'excluded_by' => 'integer',
         ];

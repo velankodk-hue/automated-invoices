@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 arch('php preset')->preset()->php();
 arch('security preset')->preset()->security();
-// The e-conomic client's typed exceptions live next to it (App\Services\Economic\Exceptions),
-// as the phase 4 spec asks, instead of in App\Exceptions.
-arch('laravel preset')->preset()->laravel()->ignoring('App\Services\Economic\Exceptions');
+// The e-conomic client's and the ingestion framework's typed exceptions live next to them
+// (App\Services\Economic\Exceptions, App\Ingestion\Exceptions), as the phase 4 and 5 specs
+// ask, instead of in App\Exceptions.
+arch('laravel preset')->preset()->laravel()->ignoring(['App\Services\Economic\Exceptions', 'App\Ingestion\Exceptions']);
 
 arch('strict types everywhere')
     ->expect(['App', 'Database', 'Tests'])
@@ -53,6 +54,25 @@ arch('e-conomic exceptions extend EconomicException')
     ->classes()
     ->toExtend(App\Services\Economic\Exceptions\EconomicException::class)
     ->ignoring(App\Services\Economic\Exceptions\EconomicException::class);
+
+arch('ingestion DTOs are final and readonly')
+    ->expect('App\Ingestion\Data')
+    ->classes()
+    ->toBeFinal()
+    ->toBeReadonly();
+
+arch('ingestion is source-agnostic: only transformers know a source\'s shape')
+    ->expect('App\Ingestion\Transformers')
+    ->toOnlyBeUsedIn(['App\Ingestion\Transformers', App\Models\Source::class, 'Database\Factories', 'Database\Seeders', 'Tests']);
+
+arch('ingestion never calls e-conomic')
+    ->expect('App\Ingestion')
+    ->not->toUse('App\Services\Economic');
+
+arch('jobs, events and MCP tools are final')
+    ->expect(['App\Jobs', 'App\Events', 'App\Mcp\Tools', 'App\Mcp\Servers', 'App\Console\Commands'])
+    ->classes()
+    ->toBeFinal();
 
 arch('models are final')
     ->expect('App\Models')

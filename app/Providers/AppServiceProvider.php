@@ -12,11 +12,15 @@ use App\Policies\RolePolicy;
 use App\Support\CorrelationId;
 use App\Support\Navigation\NavigateRequest;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -32,6 +36,12 @@ final class AppServiceProvider extends ServiceProvider
         Date::use(CarbonImmutable::class);
 
         $this->configureAuthorization();
+
+        // Per MCP token: a scheduled run sends at most a few dozen calls.
+        RateLimiter::for('mcp-ingest-ip', static fn (Request $request): Limit => Limit::perMinute(300)
+            ->by('mcp-ingest-ip:'.$request->ip()));
+        RateLimiter::for('mcp-ingest', static fn (Request $request): Limit => Limit::perMinute(120)
+            ->by('mcp-ingest:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         // A job inherits the dispatching request's Context; each job gets its own id instead.
         Queue::before(static fn () => CorrelationId::startJob());
@@ -59,6 +69,8 @@ final class AppServiceProvider extends ServiceProvider
         // everywhere except production, where they would only break a page.
         Model::shouldBeStrict(! $isProduction);
 
+        $this->keepLogsConnectionOnTheTestDatabase();
+
         DB::prohibitDestructiveCommands($isProduction);
 
         Password::defaults(fn (): ?Password => $isProduction
@@ -70,6 +82,24 @@ final class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Parallel tests give the default connection a per-process database; the logs
+     * connection (same database, own connection) must follow it. Laravel's own callback
+     * is registered first, so this runs after the switch.
+     */
+    private function keepLogsConnectionOnTheTestDatabase(): void
+    {
+        if (! $this->app->runningUnitTests()) {
+            return;
+        }
+
+        ParallelTesting::setUpTestCase(static function (): void {
+            $default = (string) config('database.default');
+            config(['database.connections.logs.database' => config("database.connections.{$default}.database")]);
+            DB::purge('logs');
+        });
     }
 
     private function configureAuthorization(): void
@@ -84,6 +114,7 @@ final class AppServiceProvider extends ServiceProvider
         // admins, so a lesser admin must not be able to switch it off.
         Gate::define('manageSecuritySettings', fn (User $user): bool => false);
         Gate::define('viewSettings', fn (User $user): bool => $user->can(Permission::SettingsManage->value)
-            || $user->can(Permission::UsersManage->value));
+            || $user->can(Permission::UsersManage->value)
+            || $user->can(Permission::SourcesManage->value));
     }
 }

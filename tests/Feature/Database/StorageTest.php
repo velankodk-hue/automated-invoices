@@ -31,7 +31,7 @@ it('stores timestamps with microseconds', function (Closure $create, string $col
     $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00.123456'));
     $model = $create();
 
-    expect((string) DB::table($model->getTable())->where('id', $model->getKey())->value($column))->toBe('2026-12-11 10:00:00.123456')
+    expect((string) $model->getConnection()->table($model->getTable())->where('id', $model->getKey())->value($column))->toBe('2026-12-11 10:00:00.123456')
         ->and($model->fresh()?->{$column}->format('u'))->toBe('123456');
 })->with([
     'item created_at' => [fn () => BillableItem::factory()->create(), 'created_at'],

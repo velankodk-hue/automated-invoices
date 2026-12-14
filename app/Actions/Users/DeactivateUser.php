@@ -8,6 +8,7 @@ use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\RoleAssignment;
+use App\Support\ServiceUsers;
 use App\Support\SuperAdminGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,8 @@ final class DeactivateUser
      */
     public function handle(User $actor, User $user): User
     {
+        ServiceUsers::ensureHuman($user);
+
         if ($actor->is($user)) {
             throw ValidationException::withMessages(['user' => __("You can't deactivate your own account.")]);
         }

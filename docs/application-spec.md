@@ -127,10 +127,10 @@ Output:
   "cut_over_date": "2027-01-01",
   "importable_statuses": ["Hire Complete"],
   "max_records_per_call": 50,
-  "known_refs": ["H1690", "H1695"]
+  "known_refs": [{ "external_ref": "H1690", "amount": "85.00" }, { "external_ref": "H1695", "amount": null }]
 }
 ```
-`window_start` = the later of (today − `import_window_days`) and the cut-over date. `known_refs` = refs already stored in the window, so the task skips fetching them.
+`window_start` = the later of (today − `import_window_days`) and the cut-over date, as local dates in the display time zone. `known_refs` = items already stored with a service date in the window, with their amount; the task skips hires whose `fullRevenueIncTax` is the same (amended in phase 5, see the decisions log).
 
 ### 2.3 `submit_records`
 Input:
@@ -172,7 +172,7 @@ Per record (raw stored first, then transformed in a job):
 | Situation | Result |
 |---|---|
 | New `external_ref` | `accepted` |
-| Known, same `payload_hash` | `duplicate` |
+| Known, same data hash (transformed data, not raw formatting) | `duplicate` |
 | Known, different hash, not yet `draft_created` | `updated` (fields refreshed, blockers re-checked) |
 | Known, different hash, draft created | `changed_after_draft` (stored, item flagged, draft untouched) |
 | Envelope invalid | `rejected` + errors |
@@ -180,7 +180,7 @@ Per record (raw stored first, then transformed in a job):
 The tool returns `received` per record immediately; final per-record results appear in `finish_run` and in Imports.
 
 ### 2.4 `finish_run`
-Input: `{ "source": "cds", "run_id": "…" }`. Waits briefly for transforming to finish, closes the batch, compares declared count and total with what was received. Mismatch → `completed_with_errors` + alert. Output: totals, `checksum_match`, rejected refs with errors.
+Input: `{ "source": "cds", "run_id": "…" }`. Called at the end of every run: a run with nothing to send calls it with `"batch_count": 0` (plus `window_start`/`window_end`) and no `submit_records`, which records an empty completed batch and sets `last_import_at` (phase 5). Waits briefly for transforming to finish, closes the batch, compares declared count and total with what was received. Mismatch → `completed_with_errors` + alert. Output: totals, `checksum_match`, rejected refs with errors.
 
 ### 2.5 The scheduled task (outline for its prompt)
 1. `get_sync_state(source: "cds")`.

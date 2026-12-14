@@ -131,8 +131,9 @@ it('refuses an unknown value in a status or type column', function (string $tabl
     /** @var Model $row */
     $row = $create();
 
-    DB::table($table)->where('id', $row->getKey())->update([$column => 'not_a_value']);
+    $row->getConnection()->table($table)->where('id', $row->getKey())->update([$column => 'not_a_value']);
 })->with([
+    'raw record reason' => ['raw_records', fn (): Model => App\Models\RawRecord::factory()->create(), 'reason_code'],
     'item status' => ['billable_items', fn (): Model => BillableItem::factory()->create(), 'status'],
     'trip scope' => ['billable_items', fn (): Model => BillableItem::factory()->create(), 'trip_scope'],
     'source channel' => ['sources', fn (): Model => BillableItem::factory()->create()->source, 'channel'],
@@ -226,9 +227,11 @@ it('allows a revoked e-conomic agreement without a grant token', function (): vo
     expect(EconomicAgreement::factory()->revoked()->create()->grant_token)->toBeNull();
 });
 
-it('refuses deleting a user who caused API calls', function (): void {
+it('keeps API logs independent of users: no foreign key, so a log write never waits on the caller\'s transaction', function (): void {
     $user = App\Models\User::factory()->create();
-    App\Models\ApiLog::factory()->create(['user_id' => $user->id]);
+    $log = App\Models\ApiLog::factory()->create(['user_id' => $user->id]);
 
     $user->delete();
-})->throws(QueryException::class, 'foreign key constraint fails');
+
+    expect(App\Models\ApiLog::query()->find($log->id)?->user_id)->toBe($user->id);
+});

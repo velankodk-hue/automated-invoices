@@ -8,6 +8,7 @@ use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\RoleAssignment;
+use App\Support\ServiceUsers;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -22,6 +23,8 @@ final readonly class ResendInvitation
      */
     public function handle(User $actor, User $user): void
     {
+        ServiceUsers::ensureHuman($user);
+
         RoleAssignment::ensureCanManage($actor, $user);
 
         if ($user->last_login_at !== null) {

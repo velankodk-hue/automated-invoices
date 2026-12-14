@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\RawRecordReason;
 use App\Enums\RawRecordStatus;
 use App\Models\Concerns\StoresMicroseconds;
 use Carbon\CarbonImmutable;
@@ -21,16 +22,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $import_batch_id
  * @property int $source_id
  * @property int|null $row_number
+ * @property int|null $batch_index
  * @property string|null $external_ref
  * @property array<array-key, mixed> $payload
  * @property string $payload_hash
  * @property RawRecordStatus $status
+ * @property RawRecordReason|null $reason_code
  * @property array<array-key, mixed>|null $errors
  * @property string|null $transformer_version
  * @property int|null $billable_item_id
  * @property CarbonImmutable $received_at
+ * @property-read Source $source
+ * @property-read ImportBatch $importBatch
+ * @property-read BillableItem|null $billableItem
  */
-#[Fillable(['import_batch_id', 'source_id', 'row_number', 'external_ref', 'payload', 'payload_hash', 'status', 'errors', 'transformer_version', 'billable_item_id', 'received_at'])]
+#[Fillable(['import_batch_id', 'source_id', 'row_number', 'batch_index', 'external_ref', 'payload', 'payload_hash', 'status', 'reason_code', 'errors', 'transformer_version', 'billable_item_id', 'received_at'])]
 #[WithoutTimestamps]
 final class RawRecord extends Model
 {
@@ -46,6 +52,8 @@ final class RawRecord extends Model
      */
     protected $attributes = [
         'row_number' => null,
+        'batch_index' => null,
+        'reason_code' => null,
         'external_ref' => null,
         'errors' => null,
         'transformer_version' => null,
@@ -86,7 +94,9 @@ final class RawRecord extends Model
             'source_id' => 'integer',
             'row_number' => 'integer',
             'payload' => 'array',
+            'batch_index' => 'integer',
             'status' => RawRecordStatus::class,
+            'reason_code' => RawRecordReason::class,
             'errors' => 'array',
             'billable_item_id' => 'integer',
             'received_at' => 'datetime',

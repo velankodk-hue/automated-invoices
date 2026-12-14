@@ -9,6 +9,14 @@ use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * RefreshDatabase wraps both connections, so rows written on the logs connection
+     * (api_logs) are rolled back after each test as well.
+     *
+     * @var list<string>
+     */
+    protected array $connectionsToTransact = ['mysql', 'logs'];
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -132,6 +132,39 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
 - **Rule for every new screen:** no external calls or slow queries in `mount()`/`render()`; every field has an id and name; no `wire:model.live` on text inputs; large lists paginated; sensitive actions use the password step-up and are audited.
 - **Measuring locally:** sign the measurement browser in with a throwaway local session (deleted afterwards), never with an exported TOTP secret.
 
+## Phase 5 outcomes (2026-12-14)
+- **Built:**
+  - Source-agnostic ingestion (`app/Ingestion`): contracts, readonly DTOs, `SourceRegistry`, `CanonicalValidator`, `IngestPipeline` (stage 1 stores raw in the MCP request; stage 2 `TransformBatchJob` transforms each record in its own transaction), and `McpPushChannel`.
+  - `CdsTransformer` (`cds-1`) and `WindowsTimeZoneMap` (CLDR territory-001; FLE Standard Time → `Europe/Kyiv`, the current IANA name).
+  - MCP server `/mcp/ingest` with `get_sync_state`, `submit_records` and `finish_run`.
+  - One service user per source (`cds-scheduler`) with Sanctum tokens; Settings → Sources; the Imports screen; `ingest:replay`; `docs/scheduled-task-prompt.md`.
+- **Spec §2.2 amended:** `known_refs` is a list of `{external_ref, amount}`, where `amount` is a decimal string (`"85.00"`) or null. The task re-sends a known hire only when CDS's `fullRevenueIncTax` differs, so a later price change does reach the app.
+- **Dates:** the window, `known_refs` and the cut-over check all use the **service date in the display time zone** (Europe/Copenhagen). A hire at 00:30 Copenhagen time on the cut-over day is in; 23:30 the day before is out.
+- **Batch status:** `completed_with_errors` when the checksum doesn't match, parts are missing, or any record was rejected for a **data** reason (`invalid_record`, `transform_error`, `invalid_data`, `source_mismatch`, `configuration_error`). Records filtered out by the rules (`status_not_importable`, `before_cut_over`) are counted and listed but alone give `completed`. `raw_records.reason_code` stores which it was.
+- **Bad records:** a malformed record inside a valid call is stored as `rejected` / `invalid_record` (with `external_ref` null when it has none). It never dedupes and can only be inspected, not transformed again. The whole call is refused, with nothing stored, for an invalid envelope: unknown or inactive source, missing run fields, 0 or more than 50 records, over 2 MB, or a token without `ingest:<source>`.
+- **Changes while a draft is in progress:**
+  - Item `queued` → `updated` (fields and locations refreshed). **Phase 7:** a queued item needs a queued → blocked/received transition after `ItemUpdatedFromSource`; the lifecycle is unchanged for now.
+  - Item `creating_draft` → the item is left alone; the raw record is stored as `deferred` and `billable_items.pending_update_at` is set. **Phase 8:** when the draft job ends, call `ApplyPendingUpdate` (draft created → `changed_after_draft`; failed/blocked → the latest pending record is applied before any retry; older ones become `superseded`). Also store on the invoice the data hash the draft was built from.
+- **Security:**
+  - `sanctum.guard = []`: only bearer tokens authenticate on `/mcp/ingest`, never a browser session (nothing else uses Sanctum).
+  - Service users can't sign in, aren't listed or managed in Users, never count as the last super admin and aren't asked for 2FA. Their tokens carry exactly `ingest:<key>`, never `*`. Creating and revoking tokens, deactivating a source and moving the cut-over earlier need the password step-up and are audited.
+  - Tokens expire after 365 days by default (max 730) and are shown once.
+- **Schema additions:** `users.service_source_id`; `raw_records.batch_index`, `reason_code` and status `deferred`; `billable_items.service_time_tbc` and `pending_update_at`; `import_batches.deferred_count` and `checksum_match` (stored when the run finishes, so Imports doesn't re-sum payloads).
+- **What the source sent last** (`billable_items.latest_data_hash` / `latest_amount_minor`): the item's own hash and amount stay frozen under a draft, so these record the latest data. A change sent again after the draft is a `duplicate` (not another `changed_after_draft`), and `known_refs` reports the amount last sent, so the task doesn't re-send it every run.
+- **Change detection uses the transformed data** (decided after the first live run): `duplicate` / `updated` / `changed_after_draft` / `deferred` compare `billable_items.data_hash`, a hash of the canonical `BillableItemData` (amount in minor units, currency, service times, TBC flag, status, client code, client reference, ordered locations; `CanonicalItemHash`). Number formatting in the source (`180.0000`, `180.0`, `180`, `"180.00"`) and raw fields outside that list (e.g. CDS `revision_no`) no longer count as a change. A change to other fields only (chauffeur, vehicle, cost…) stays a `duplicate`, but those fields are still taken over while the item has no draft, so a correction is never lost. `raw_records.payload_hash` stays the raw hash, for idempotency and inspection only. `known_refs` and the checksum were already compared in minor units. Existing items were rehashed in the migration (`RehashBillableItems`); after any change to `CanonicalItemHash`, a transformer or a source's currency, pause Horizon and run `php artisan ingest:rehash`. **Phase 8:** when the source reverts to the item's data while a change is deferred (or flagged changed after draft), the stale deferred record is still applied by `ApplyPendingUpdate` and the flag stays; decide whether a revert should supersede it.
+- **Robustness (code review):** `finish_run` re-checks pending records under the batch lock; `TransformBatchJob` has a 10-minute unique lock and 3 tries, and a deadlock or lost connection leaves the record pending for the retry instead of rejecting it; a failed record is logged without the exception message (query bindings hold personal data); superseded records can't be transformed again; every part must repeat the run's declared values; the endpoint is also throttled by IP before authentication.
+- **Transform again** fixes the record and the batch counters, but not the finished batch's status or checksum: those record what the run delivered.
+- **api_logs:** written on a separate `logs` connection (same database) so rows survive a rolled-back transaction. Its only foreign key (`user_id`) was dropped and the index kept, because a cross-connection insert would otherwise wait on the user row's lock; `loggable` is a morph without a key.
+- **ULIDs** in URLs are accepted in upper or lower case (`HasUlidRouteKeys`).
+- **Assumptions (confirm if wrong):**
+  - CDS gives no end time, so `service_ended_at` and `completed_at` stay null.
+  - A client's email or phone is never cleared by a later record without one.
+  - A value longer than its column is rejected (`invalid_data`), never cut short.
+  - Once set, the cut-over date can't be cleared.
+  - A checksum mismatch is shown as the batch status and in Imports only; notifications come in phase 9.
+  - Stored error messages are in English (they come from the pipeline, not the UI).
+- **Every run leaves a trace:** a run with nothing new calls `finish_run` with `batch_count: 0` (no `submit_records`). That creates an empty batch for its `run_id` (status `completed`, 0 received, shown as "0 records" in Imports) and sets `sources.last_import_at`; repeating the call changes nothing. Refused for an inactive source or a `run_id` that already has parts. **Phase 9:** the missed-run alert can rely on `sources.last_import_at`.
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.
@@ -140,3 +173,4 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
 ## Open
 - **Client reference on the invoice** (CDS `client_refs`, e.g. PO numbers): to discuss with the client. Store it in `billable_items.client_reference` either way.
 - The two future source systems: names, channels, samples. Not needed for phase 1.
+- **Currency:** CDS has no currency; EUR is assumed for all hires incl. UK (e.g. H1506 London). Confirm with the client whether any CDS prices are in GBP or other currencies.

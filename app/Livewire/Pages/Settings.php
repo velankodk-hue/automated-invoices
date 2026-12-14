@@ -108,7 +108,11 @@ final class Settings extends Component
 
     private function abilityFor(string $tab): string
     {
-        return $tab === 'users' ? Permission::UsersManage->value : Permission::SettingsManage->value;
+        return match ($tab) {
+            'users' => Permission::UsersManage->value,
+            'sources' => Permission::SourcesManage->value,
+            default => Permission::SettingsManage->value,
+        };
     }
 
     private function normalise(): void
