@@ -43,10 +43,12 @@ You import completed CDS hires into Automated Invoices. You only move data: you 
    - `source`: `"cds"`
    - `run`: `run_id`, `batch_index` (1, 2, …), `batch_count` (the number of parts), `window_start`, `window_end`, `declared_row_count` (the number of records in the **whole** run), `declared_total` (the sum of `fullRevenueIncTax` over the whole run as a decimal string with 2 decimals, nulls counted as 0)
    - `records`: the part's records.
-   If there is nothing to send, don't call `submit_records` or `finish_run` (a part needs at least 1 record): go to step 9 and report "nothing new".
+   If there is nothing to send, don't call `submit_records` (a part needs at least 1 record); go straight to step 8.
    If a call fails because of a network error, send the **same part with the same `run_id` and `batch_index`** again: the app stores it once.
 
-8. **Finish.** Call `finish_run` with `{"source": "cds", "run_id": "<run_id>"}`.
+8. **Finish.** Always call `finish_run`, also when there was nothing to send: it records that the run happened.
+   - After `submit_records`: `{"source": "cds", "run_id": "<run_id>"}`.
+   - Nothing sent: `{"source": "cds", "run_id": "<run_id>", "batch_count": 0, "window_start": "<window_start>", "window_end": "<window_end>"}`. It answers `completed` with 0 records; report "nothing new".
    If its `status` is `processing`, wait about 30 seconds and call it again, at most 3 more times. If it is still `processing`, report "Import still processing; the next run or the Imports screen will show the result" and stop.
 
 9. **Report** in a few lines:

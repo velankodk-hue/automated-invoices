@@ -180,7 +180,7 @@ Per record (raw stored first, then transformed in a job):
 The tool returns `received` per record immediately; final per-record results appear in `finish_run` and in Imports.
 
 ### 2.4 `finish_run`
-Input: `{ "source": "cds", "run_id": "…" }`. Waits briefly for transforming to finish, closes the batch, compares declared count and total with what was received. Mismatch → `completed_with_errors` + alert. Output: totals, `checksum_match`, rejected refs with errors.
+Input: `{ "source": "cds", "run_id": "…" }`. Called at the end of every run: a run with nothing to send calls it with `"batch_count": 0` (plus `window_start`/`window_end`) and no `submit_records`, which records an empty completed batch and sets `last_import_at` (phase 5). Waits briefly for transforming to finish, closes the batch, compares declared count and total with what was received. Mismatch → `completed_with_errors` + alert. Output: totals, `checksum_match`, rejected refs with errors.
 
 ### 2.5 The scheduled task (outline for its prompt)
 1. `get_sync_state(source: "cds")`.

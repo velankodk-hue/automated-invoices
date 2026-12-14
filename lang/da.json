@@ -560,5 +560,7 @@
     "No import sources": "Ingen importkilder",
     "Sources are added with the database seeder; CDS is the first.": "Kilder tilføjes med database-seederen; CDS er den første.",
     "Every batch received from an import source, with what was accepted and rejected.": "Alle leverancer fra importkilderne med det, der blev godkendt og afvist.",
-    "Enter a whole number of days.": "Angiv et helt antal dage."
+    "Enter a whole number of days.": "Angiv et helt antal dage.",
+    "0 records": "0 poster",
+    "Nothing new in the window: the run sent 0 records.": "Intet nyt i vinduet: kørslen sendte 0 poster."
 }

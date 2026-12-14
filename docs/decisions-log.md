@@ -162,7 +162,7 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
   - Once set, the cut-over date can't be cleared.
   - A checksum mismatch is shown as the batch status and in Imports only; notifications come in phase 9.
   - Stored error messages are in English (they come from the pipeline, not the UI).
-  - **Phase 9:** a run with nothing new sends no records and so doesn't call `finish_run`; the missed-run alert must not rely only on `last_import_at`.
+- **Every run leaves a trace:** a run with nothing new calls `finish_run` with `batch_count: 0` (no `submit_records`). That creates an empty batch for its `run_id` (status `completed`, 0 received, shown as "0 records" in Imports) and sets `sources.last_import_at`; repeating the call changes nothing. Refused for an inactive source or a `run_id` that already has parts. **Phase 9:** the missed-run alert can rely on `sources.last_import_at`.
 
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.

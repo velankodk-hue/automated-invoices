@@ -103,3 +103,15 @@ it('escapes errors from the source', function (): void {
         ->assertDontSee('<script>alert(1)</script>', false)
         ->assertSee('&lt;script&gt;', false);
 });
+
+it('shows a run with nothing new as 0 records', function (): void {
+    $runId = (string) Illuminate\Support\Str::uuid();
+    app(App\Ingestion\IngestPipeline::class)->finishEmpty($this->source, App\Models\User::factory()->create(), new App\Ingestion\Data\RunData($runId, 0, 0));
+    $batch = ImportBatch::query()->sole();
+
+    Livewire::actingAs(userWithRole(Role::Viewer))->test(Imports::class)
+        ->assertSee(__('0 records'))
+        ->assertSee(__('Completed'))
+        ->call('openBatch', $batch->ulid)
+        ->assertSee(__('Nothing new in the window: the run sent 0 records.'));
+});

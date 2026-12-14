@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\ImportBatchStatus;
 use App\Mcp\Servers\IngestServer;
 use App\Mcp\Tools\FinishRun;
 use App\Mcp\Tools\GetSyncState;
 use App\Mcp\Tools\SubmitRecords;
 use App\Models\BillableItem;
+use App\Models\ImportBatch;
 use App\Models\RawRecord;
 use App\Models\Source;
 use App\Models\User;
@@ -244,6 +246,55 @@ describe('submit_records', function (): void {
 });
 
 describe('finish_run', function (): void {
+    it('records a run with nothing to send as an empty completed batch, once', function (): void {
+        $runId = (string) Str::uuid();
+        $arguments = ['source' => 'cds', 'run_id' => $runId, 'batch_count' => 0, 'window_start' => '2026-11-30', 'window_end' => '2026-12-14'];
+
+        $first = structuredContent(IngestServer::tool(FinishRun::class, $arguments)->assertOk());
+        $this->travel(5)->minutes();
+        $second = structuredContent(IngestServer::tool(FinishRun::class, $arguments)->assertOk());
+
+        $batch = ImportBatch::query()->sole();
+
+        expect($first['status'])->toBe('completed')
+            ->and($first['checksum_match'])->toBeTrue()
+            ->and($first['totals']['received'])->toBe(0)
+            ->and($second)->toBe($first)
+            ->and($batch->client_run_id)->toBe($runId)
+            ->and($batch->batch_count)->toBe(0)
+            ->and($batch->status)->toBe(ImportBatchStatus::Completed)
+            ->and($batch->window_start?->toDateString())->toBe('2026-11-30')
+            ->and($this->source->fresh()->last_import_at?->toDateTimeString())->toBe($batch->finished_at?->toDateTimeString());
+    });
+
+    it('refuses batch_count 0 for a run that already has parts', function (): void {
+        $arguments = submitArguments([cdsRaw('H1699')]);
+        IngestServer::tool(SubmitRecords::class, $arguments)->assertOk();
+
+        IngestServer::tool(FinishRun::class, ['source' => 'cds', 'run_id' => $arguments['run']['run_id'], 'batch_count' => 0])
+            ->assertHasErrors(['different values: batch_count']);
+
+        expect(ImportBatch::query()->sole()->finished_at)->toBeNull();
+    });
+
+    it('refuses an empty run on an inactive source', function (): void {
+        $this->source->update(['is_active' => false]);
+
+        IngestServer::tool(FinishRun::class, ['source' => 'cds', 'run_id' => (string) Str::uuid(), 'batch_count' => 0])
+            ->assertHasErrors(['is not active']);
+
+        expect(ImportBatch::query()->count())->toBe(0);
+    });
+
+    it('accepts batch_count only as 0 and still refuses an unknown run without it', function (): void {
+        IngestServer::tool(FinishRun::class, ['source' => 'cds', 'run_id' => (string) Str::uuid(), 'batch_count' => 2])
+            ->assertHasErrors(['batch_count is only sent as 0']);
+        IngestServer::tool(FinishRun::class, ['source' => 'cds', 'run_id' => (string) Str::uuid()])
+            ->assertHasErrors(['call finish_run with batch_count 0']);
+
+        expect(ImportBatch::query()->count())->toBe(0);
+    });
+
     it('closes a matching run as completed, with filtered records listed', function (): void {
         $arguments = submitArguments(array_values(cdsRecords()));
         IngestServer::tool(SubmitRecords::class, $arguments)->assertOk();

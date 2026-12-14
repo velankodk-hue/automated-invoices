@@ -143,6 +143,35 @@ final readonly class IngestPipeline
      *
      * @throws IngestException for an unknown run
      */
+    /**
+     * Closes a run that had nothing to send (batch_count 0): an empty batch is created for
+     * its run_id and finished at once, so every run leaves a trace and sets last_import_at.
+     * Repeating it returns the same summary.
+     *
+     * @throws IngestException for an inactive source, or a run_id that already has parts
+     */
+    public function finishEmpty(Source $source, User $actor, RunData $run): BatchSummary
+    {
+        $exists = ImportBatch::query()->where('source_id', $source->id)->where('client_run_id', $run->runId)->exists();
+
+        if (! $exists && ! $source->is_active) {
+            throw IngestException::sourceInactive($source->key);
+        }
+
+        // The channel refuses a run_id that was started with parts (batch_count differs).
+        DB::transaction(fn (): ImportBatch => $this->channel->acquire($source, $actor, new RunData(
+            runId: $run->runId,
+            batchIndex: 0,
+            batchCount: 0,
+            windowStart: $run->windowStart,
+            windowEnd: $run->windowEnd,
+            declaredRowCount: 0,
+            declaredTotal: '0.00',
+        )));
+
+        return $this->finish($source, $run->runId, 0);
+    }
+
     public function finish(Source $source, string $runId, int $waitSeconds = 20): BatchSummary
     {
         $batch = ImportBatch::query()

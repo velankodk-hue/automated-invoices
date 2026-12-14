@@ -50,9 +50,15 @@
                             {{ \App\Support\Format::EMPTY }}
                         @endif
                     </x-ui.table.td>
-                    @foreach (['received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'deferred_count', 'rejected_count'] as $counter)
-                        <x-ui.table.td class="text-right tabular-nums" :muted="$batch->{$counter} === 0">{{ $batch->{$counter} }}</x-ui.table.td>
-                    @endforeach
+                    @if ($batch->batch_count === 0)
+                        {{-- A run with nothing new: it sent no records, but it ran. --}}
+                        <x-ui.table.td muted class="text-right whitespace-nowrap">{{ __('0 records') }}</x-ui.table.td>
+                        <x-ui.table.td colspan="6"></x-ui.table.td>
+                    @else
+                        @foreach (['received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'deferred_count', 'rejected_count'] as $counter)
+                            <x-ui.table.td class="text-right tabular-nums" :muted="$batch->{$counter} === 0">{{ $batch->{$counter} }}</x-ui.table.td>
+                        @endforeach
+                    @endif
                     <x-ui.table.td>
                         @if ($batch->checksum_match === true)
                             <span class="text-done-text" title="{{ __('Matches what the source declared') }}">✓<span class="sr-only">{{ __('Matches') }}</span></span>
@@ -144,7 +150,7 @@
                         </x-ui.table.tr>
                     @endforeach
 
-                    <x-slot:empty>{{ __('No records in this import.') }}</x-slot:empty>
+                    <x-slot:empty>{{ $selected->batch_count === 0 ? __('Nothing new in the window: the run sent 0 records.') : __('No records in this import.') }}</x-slot:empty>
                 </x-ui.table>
 
                 {{ $records->links() }}

@@ -560,5 +560,7 @@
     "No import sources": "No import sources",
     "Sources are added with the database seeder; CDS is the first.": "Sources are added with the database seeder; CDS is the first.",
     "Every batch received from an import source, with what was accepted and rejected.": "Every batch received from an import source, with what was accepted and rejected.",
-    "Enter a whole number of days.": "Enter a whole number of days."
+    "Enter a whole number of days.": "Enter a whole number of days.",
+    "0 records": "0 records",
+    "Nothing new in the window: the run sent 0 records.": "Nothing new in the window: the run sent 0 records."
 }

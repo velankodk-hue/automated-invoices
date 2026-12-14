@@ -24,6 +24,11 @@ final class IngestException extends RuntimeException
 
     public static function unknownRun(string $runId): self
     {
-        return new self(sprintf('No records were received for run %s.', $runId));
+        return new self(sprintf('No records were received for run %s. If the run had nothing to send, call finish_run with batch_count 0.', $runId));
+    }
+
+    public static function sourceInactive(string $key): self
+    {
+        return new self(sprintf('Source "%s" is not active; an administrator can activate it in Settings → Sources.', $key));
     }
 }
