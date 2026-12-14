@@ -67,3 +67,59 @@ function economicResponse(string $fixture, int $status = 200): GuzzleHttp\Promis
 {
     return Illuminate\Support\Facades\Http::response(economicFixture($fixture), $status, ['Content-Type' => 'application/json']);
 }
+
+/**
+ * The CDS sample records (tests/Fixtures/cds/records.json) as raw = {client, hire,
+ * report_row}, keyed by hire ref, without the fixture's "_case" notes.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function cdsRecords(): array
+{
+    /** @var array{records: list<array<string, mixed>>} $fixture */
+    $fixture = json_decode((string) file_get_contents(__DIR__.'/Fixtures/cds/records.json'), true, flags: JSON_THROW_ON_ERROR);
+    $records = [];
+
+    foreach ($fixture['records'] as $record) {
+        unset($record['_case']);
+        /** @var array{hire: array{hire_ref: string}} $record */
+        $records[$record['hire']['hire_ref']] = $record;
+    }
+
+    return $records;
+}
+
+/**
+ * One CDS sample record, with changes merged in per part: ['hire' => ['hire_status' => …]].
+ *
+ * @param  array<string, array<string, mixed>>  $overrides
+ * @return array<string, mixed>
+ */
+function cdsRaw(string $ref = 'H1699', array $overrides = []): array
+{
+    $raw = cdsRecords()[$ref];
+
+    foreach ($overrides as $part => $values) {
+        /** @var array<string, mixed> $section */
+        $section = $raw[$part];
+        $raw[$part] = array_replace($section, $values);
+    }
+
+    return $raw;
+}
+
+/**
+ * The CDS source as seeded, with a cut-over that admits every sample record.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function cdsSource(array $attributes = []): App\Models\Source
+{
+    return App\Models\Source::factory()->create([
+        'key' => 'cds',
+        'name' => 'CDS',
+        'transformer' => App\Ingestion\Transformers\CdsTransformer::class,
+        'cut_over_date' => '2026-11-01',
+        ...$attributes,
+    ]);
+}

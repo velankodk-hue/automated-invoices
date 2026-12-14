@@ -32,6 +32,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $transformer_version
  * @property int|null $billable_item_id
  * @property CarbonImmutable $received_at
+ * @property-read Source $source
+ * @property-read ImportBatch $importBatch
+ * @property-read BillableItem|null $billableItem
  */
 #[Fillable(['import_batch_id', 'source_id', 'row_number', 'batch_index', 'external_ref', 'payload', 'payload_hash', 'status', 'reason_code', 'errors', 'transformer_version', 'billable_item_id', 'received_at'])]
 #[WithoutTimestamps]

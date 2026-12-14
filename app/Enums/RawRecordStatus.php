@@ -22,6 +22,22 @@ enum RawRecordStatus: string
     /** Arrived while a draft was being created; applied by ApplyPendingUpdate once the draft job finishes. */
     case Deferred = 'deferred';
 
+    /**
+     * The import_batches counter this result adds to; null while still pending.
+     */
+    public function batchCounter(): ?string
+    {
+        return match ($this) {
+            self::Pending => null,
+            self::Transformed => 'accepted_count',
+            self::Duplicate => 'duplicate_count',
+            self::Updated => 'updated_count',
+            self::ChangedAfterDraft => 'changed_after_draft_count',
+            self::Deferred => 'deferred_count',
+            self::Rejected => 'rejected_count',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

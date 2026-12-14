@@ -66,6 +66,9 @@ use InvalidArgumentException;
  * @property string|null $excluded_reason
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Source $source
+ * @property-read ImportBatch $importBatch
+ * @property-read SourceClient $sourceClient
  */
 #[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'payload_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'excluded_at', 'excluded_by', 'excluded_reason'])]
 #[RouteKey('ulid')]

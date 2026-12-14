@@ -47,6 +47,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $created_by
  * @property CarbonImmutable $started_at
  * @property CarbonImmutable|null $finished_at
+ * @property-read Source $source
+ * @property-read User $creator
  */
 #[Fillable(['source_id', 'channel', 'client_run_id', 'status', 'window_start', 'window_end', 'batch_count', 'batches_received', 'declared_row_count', 'declared_total_minor', 'received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'deferred_count', 'rejected_count', 'file_path', 'original_filename', 'file_checksum', 'is_dry_run', 'created_by', 'started_at', 'finished_at'])]
 #[RouteKey('ulid')]
