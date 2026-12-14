@@ -1,5 +1,5 @@
 <div class="contents">
-    <x-ui.page-header :title="__('Imports')" :subtitle="__('Every batch received from CDS, with what was accepted and rejected.')" />
+    <x-ui.page-header :title="__('Imports')" :subtitle="__('Every batch received from an import source, with what was accepted and rejected.')" />
 
     <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -82,7 +82,7 @@
         @if ($selected)
             <x-slot:meta>
                 <x-ui.status-pill :status="\App\Livewire\Pages\Imports::statusTone($selected->status)" size="md">{{ $selected->status->label() }}</x-ui.status-pill>
-                <span class="text-text-secondary">{{ $selected->source->name }} · {{ $selected->creator->name }}</span>
+                <span class="text-text-secondary">{{ $selected->source->name }} · {{ $selected->creator?->name ?? \App\Support\Format::EMPTY }}</span>
             </x-slot:meta>
 
             <div class="flex flex-col gap-5">
@@ -95,7 +95,7 @@
                     <dd class="tabular-nums">
                         {{ $selected->declared_row_count ?? \App\Support\Format::EMPTY }}
                         @if ($selected->declared_total_minor !== null)
-                            · {{ \App\Support\Format::amount($selected->declared_total_minor, $selected->source->default_currency ?? 'EUR') }}
+                            · {{ \App\Support\Format::amount($selected->declared_total_minor, $selected->source->default_currency) }}
                         @endif
                     </dd>
                 </dl>

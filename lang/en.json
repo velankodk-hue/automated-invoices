@@ -162,7 +162,6 @@
     "Error": "Error",
     "Error :code": "Error :code",
     "Event": "Event",
-    "Every batch received from CDS, with what was accepted and rejected.": "Every batch received from CDS, with what was accepted and rejected.",
     "Exclude hires": "Exclude hires",
     "Excluded": "Excluded",
     "Failed": "Failed",
@@ -559,5 +558,7 @@
     "No records in this import.": "No records in this import.",
     "Token name": "Token name",
     "No import sources": "No import sources",
-    "Sources are added with the database seeder; CDS is the first.": "Sources are added with the database seeder; CDS is the first."
+    "Sources are added with the database seeder; CDS is the first.": "Sources are added with the database seeder; CDS is the first.",
+    "Every batch received from an import source, with what was accepted and rejected.": "Every batch received from an import source, with what was accepted and rejected.",
+    "Enter a whole number of days.": "Enter a whole number of days."
 }

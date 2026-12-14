@@ -38,6 +38,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureAuthorization();
 
         // Per MCP token: a scheduled run sends at most a few dozen calls.
+        RateLimiter::for('mcp-ingest-ip', static fn (Request $request): Limit => Limit::perMinute(300)
+            ->by('mcp-ingest-ip:'.$request->ip()));
         RateLimiter::for('mcp-ingest', static fn (Request $request): Limit => Limit::perMinute(120)
             ->by('mcp-ingest:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 

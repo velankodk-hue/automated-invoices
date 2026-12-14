@@ -156,15 +156,13 @@ final readonly class IngestPipeline
             Sleep::for(500)->milliseconds();
         }
 
-        if ($this->pendingCount($batch) > 0) {
-            // In case the job was lost; unique while queued, so this never doubles up.
-            TransformBatchJob::dispatch($batch->id);
-
-            return $this->summary($batch->refresh(), $source, BatchSummary::PROCESSING);
-        }
-
-        $batch = DB::transaction(function () use ($batch, $source): ImportBatch {
+        $closed = $this->pendingCount($batch) > 0 ? null : DB::transaction(function () use ($batch, $source): ?ImportBatch {
             $locked = ImportBatch::query()->lockForUpdate()->findOrFail($batch->id);
+
+            if ($locked->finished_at === null && $this->pendingCount($locked) > 0) {
+                // A part committed between the check above and this lock: not done yet.
+                return null;
+            }
 
             if ($locked->finished_at === null) {
                 $summary = $this->summary($locked, $source, BatchSummary::PROCESSING);
@@ -191,7 +189,14 @@ final readonly class IngestPipeline
             return $locked;
         });
 
-        return $this->summary($batch, $source, $batch->status->value);
+        if (! $closed instanceof ImportBatch) {
+            // In case the job was lost; unique while queued, so this never doubles up.
+            TransformBatchJob::dispatch($batch->id);
+
+            return $this->summary($batch->refresh(), $source, BatchSummary::PROCESSING);
+        }
+
+        return $this->summary($closed, $source, $closed->status->value);
     }
 
     /**

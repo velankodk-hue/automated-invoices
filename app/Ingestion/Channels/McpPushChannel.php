@@ -48,8 +48,18 @@ final class McpPushChannel implements Channel
             $batch = $this->lock($source, $run->runId) ?? throw IngestException::unknownRun($run->runId);
         }
 
-        if ($batch->batch_count !== $run->batchCount) {
-            throw IngestException::runMismatch($run->runId, sprintf('batch_count %d, now %d', $batch->batch_count, $run->batchCount));
+        // Every part repeats the run's declared values; a part that disagrees is a caller bug.
+        $declaredTotalMinor = $run->declaredTotal === null ? null : Money::toMinor($run->declaredTotal, $source->default_currency);
+        $mismatches = array_filter([
+            'batch_count' => $batch->batch_count !== $run->batchCount,
+            'declared_row_count' => $batch->declared_row_count !== $run->declaredRowCount,
+            'declared_total' => $batch->declared_total_minor !== $declaredTotalMinor,
+            'window_start' => $batch->window_start?->toDateString() !== $run->windowStart?->toDateString(),
+            'window_end' => $batch->window_end?->toDateString() !== $run->windowEnd?->toDateString(),
+        ]);
+
+        if ($mismatches !== []) {
+            throw IngestException::runMismatch($run->runId, implode(', ', array_keys($mismatches)));
         }
 
         return $batch;

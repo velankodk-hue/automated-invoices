@@ -21,6 +21,7 @@ use App\Models\Source;
 use App\Models\SourceClient;
 use App\Models\User;
 use App\Support\AddressHash;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -155,6 +156,38 @@ it('flags a change after the draft was created and leaves the item as it was', f
         ->and($second->batch->fresh()?->changed_after_draft_count)->toBe(1);
 });
 
+it('treats a change sent again after the draft as a duplicate and reports the sent amount', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-03 10:00', 'Europe/Copenhagen'));
+    $this->source->update(['import_window_days' => 14]);
+    ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+    setItemStatus('H1699', ItemStatus::DraftCreated);
+    $changed = cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]]);
+
+    ingestRaw($this->source, $this->actor, [$changed]);
+    $flaggedAt = itemFor('H1699')->changed_after_draft_at;
+    $this->travel(1)->minute();
+    $again = ingestRaw($this->source, $this->actor, [$changed]);
+
+    $knownRefs = collect(app(App\Ingestion\SyncState::class)->for($this->source)['known_refs'])->keyBy('external_ref');
+
+    expect(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
+        ->and($again->batch->fresh()?->changed_after_draft_count)->toBe(0)
+        ->and(itemFor('H1699')->changed_after_draft_at?->eq($flaggedAt))->toBeTrue()
+        ->and(itemFor('H1699')->amount_minor)->toBe(8500)
+        ->and($knownRefs['H1699']['amount'])->toBe('99.00');
+});
+
+it('treats a change back to the drafted data as a duplicate', function (): void {
+    ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+    setItemStatus('H1699', ItemStatus::DraftCreated);
+    ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]])]);
+
+    ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+
+    expect(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
+        ->and(itemFor('H1699')->latest_amount_minor)->toBe(8500);
+});
+
 describe('a change while the draft is being created', function (): void {
     beforeEach(function (): void {
         ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
@@ -217,6 +250,20 @@ describe('a change while the draft is being created', function (): void {
                 [RawRecordStatus::Updated, null],
             ])
             ->and(ImportBatch::query()->sum('deferred_count'))->toEqual(0);
+    });
+
+    it('never offers a superseded record for transforming again', function (): void {
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 120.0]])]);
+        // The latest is rejected, so the superseded one is too.
+        DB::table('sources')->update(['importable_statuses' => json_encode(['No Show'])]);
+        setItemStatus('H1699', ItemStatus::Failed);
+
+        expect(app(ApplyPendingUpdate::class)->handle(itemFor('H1699')))->toBe(RawRecordStatus::Rejected);
+
+        $superseded = RawRecord::query()->where('reason_code', RawRecordReason::Superseded)->sole();
+
+        expect($superseded->status)->toBe(RawRecordStatus::Rejected)
+            ->and(App\Actions\Ingest\RetransformRawRecord::isEligible($superseded))->toBeFalse();
     });
 });
 
@@ -374,4 +421,72 @@ it('stores a malformed record as rejected without a ref, so it never dedupes aga
         ->and($records[2]->status)->toBe(RawRecordStatus::Transformed)
         ->and($result->batch->fresh()?->rejected_count)->toBe(2)
         ->and(app(IngestPipeline::class)->finish($this->source, (string) $result->batch->client_run_id, 0)->status)->toBe(ImportBatchStatus::CompletedWithErrors->value);
+});
+
+it('keeps the run open when a part arrives between the pending check and the lock', function (): void {
+    $runId = (string) Str::uuid();
+    ingestRaw($this->source, $this->actor, [cdsRaw('H1699')], $runId, 1, 2);
+    Illuminate\Support\Facades\Queue::fake();
+    $counts = 0;
+
+    DB::listen(function (QueryExecuted $query) use (&$counts): void {
+        if (str_contains($query->sql, 'count(*)') && str_contains($query->sql, 'raw_records') && ++$counts === 2) {
+            // Committed by a concurrent submit_records right after finish's own check.
+            $batch = ImportBatch::query()->sole();
+            RawRecord::query()->create([
+                'import_batch_id' => $batch->id, 'source_id' => $batch->source_id, 'batch_index' => 2,
+                'external_ref' => 'H1723', 'payload' => cdsRaw('H1723'), 'payload_hash' => App\Support\PayloadHash::of(cdsRaw('H1723')),
+                'status' => RawRecordStatus::Pending, 'received_at' => now(),
+            ]);
+        }
+    });
+
+    $summary = app(IngestPipeline::class)->finish($this->source, $runId, 0);
+
+    expect($summary->status)->toBe('processing')
+        ->and(ImportBatch::query()->sole()->finished_at)->toBeNull();
+    Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\TransformBatchJob::class);
+});
+
+it('leaves a record pending when the database deadlocks, so the job retries it', function (): void {
+    $runId = (string) Str::uuid();
+    $records = [['external_ref' => 'H1699', 'raw' => cdsRaw('H1699')]];
+    app(IngestPipeline::class)->receive($this->source, $this->actor, new RunData($runId, 1, 1), $records, dispatch: false);
+    $id = rawRecordFor('H1699')->id;
+
+    DB::listen(function (QueryExecuted $query): void {
+        if (str_starts_with($query->sql, 'insert into `source_clients`')) {
+            throw new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction');
+        }
+    });
+
+    expect(fn () => app(RecordProcessor::class)->process($id))->toThrow(PDOException::class)
+        ->and(RawRecord::query()->findOrFail($id)->status)->toBe(RawRecordStatus::Pending);
+});
+
+it('logs a failed record without the exception message, which can hold personal data', function (): void {
+    $runId = (string) Str::uuid();
+    app(IngestPipeline::class)->receive($this->source, $this->actor, new RunData($runId, 1, 1), [['external_ref' => 'H1699', 'raw' => cdsRaw('H1699')]], dispatch: false);
+    $id = rawRecordFor('H1699')->id;
+    Illuminate\Support\Facades\Log::spy();
+
+    DB::listen(function (QueryExecuted $query): void {
+        if (str_starts_with($query->sql, 'insert into `source_clients`')) {
+            throw new RuntimeException('secret@example.com');
+        }
+    });
+
+    expect(app(RecordProcessor::class)->process($id))->toBe(RawRecordStatus::Rejected);
+
+    Illuminate\Support\Facades\Log::shouldHaveReceived('error')->withArgs(
+        fn (string $message, array $context): bool => ! str_contains((string) json_encode($context), 'secret@example.com')
+            && $context['exception'] === RuntimeException::class,
+    );
+});
+
+it('expires the transform job\'s unique lock, so a lost job can be dispatched again', function (): void {
+    $attributes = new ReflectionClass(App\Jobs\TransformBatchJob::class)->getAttributes(Illuminate\Queue\Attributes\UniqueFor::class);
+
+    expect($attributes)->toHaveCount(1)
+        ->and($attributes[0]->newInstance()->uniqueFor)->toBeGreaterThan(0);
 });

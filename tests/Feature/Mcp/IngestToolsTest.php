@@ -218,6 +218,22 @@ describe('submit_records', function (): void {
             ->assertStructuredContentPath('results.1.errors.0.field', 'raw.report_row');
     });
 
+    it('refuses a later part that declares different run values', function (array $change, string $field): void {
+        $arguments = submitArguments([cdsRaw('H1699')], ['batch_count' => 2]);
+        IngestServer::tool(SubmitRecords::class, $arguments)->assertOk();
+
+        IngestServer::tool(SubmitRecords::class, array_replace_recursive($arguments, ['run' => ['batch_index' => 2, ...$change]]))
+            ->assertHasErrors(['different values: '.$field]);
+    })->with([
+        'row count' => [['declared_row_count' => 9], 'declared_row_count'],
+        'total' => [['declared_total' => '1.00'], 'declared_total'],
+        'window' => [['window_start' => '2026-12-01'], 'window_start'],
+    ]);
+
+    it('accepts a negative declared total (credits)', function (): void {
+        IngestServer::tool(SubmitRecords::class, submitArguments([cdsRaw('H1699')], ['declared_total' => '-10.00']))->assertOk();
+    });
+
     it('refuses more parts after the run finished', function (): void {
         $arguments = submitArguments([cdsRaw('H1699')], ['batch_count' => 2]);
         IngestServer::tool(SubmitRecords::class, $arguments)->assertOk();

@@ -46,7 +46,13 @@ final readonly class ApplyPendingUpdate
                 ->lockForUpdate()
                 ->get();
 
-            $locked->forceFill(['pending_update_at' => null])->save();
+            // Back to what the item holds, so the claimed record is processed as the change it is
+            // rather than as a repeat of the latest values it set itself.
+            $locked->forceFill([
+                'pending_update_at' => null,
+                'latest_payload_hash' => $locked->payload_hash,
+                'latest_amount_minor' => $locked->amount_minor,
+            ])->save();
 
             $latest = $deferred->first();
 

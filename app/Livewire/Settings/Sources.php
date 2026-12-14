@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -167,7 +168,13 @@ final class Sources extends Component
         $this->authorize(Permission::SourcesManage->value);
         $this->ensurePasswordConfirmed();
 
-        $this->newToken = $createIngestToken->handle($this->actor(), $this->source(), $this->tokenName, (int) $this->tokenDays);
+        $days = trim($this->tokenDays);
+
+        if (preg_match('/^\d{1,4}$/', $days) !== 1) {
+            throw ValidationException::withMessages(['days' => __('Enter a whole number of days.')]);
+        }
+
+        $this->newToken = $createIngestToken->handle($this->actor(), $this->source(), $this->tokenName, (int) $days);
         $this->showCreateToken = false;
         $this->showNewToken = true;
         unset($this->tokens);

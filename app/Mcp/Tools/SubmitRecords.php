@@ -91,7 +91,7 @@ final class SubmitRecords extends Tool
             'run.window_start' => ['required', 'date_format:Y-m-d'],
             'run.window_end' => ['required', 'date_format:Y-m-d', 'after_or_equal:run.window_start'],
             'run.declared_row_count' => ['required', 'integer', 'min:0'],
-            'run.declared_total' => ['required', 'string', 'regex:/^\d{1,13}(\.\d{1,2})?$/'],
+            'run.declared_total' => ['required', 'string', 'regex:/^-?\d{1,13}(\.\d{1,2})?$/'],
             'records' => ['required', 'list', 'min:1', 'max:'.SyncState::MAX_RECORDS_PER_CALL],
         ], [
             'records.max' => 'Send at most :max records per call; split the run into more parts.',

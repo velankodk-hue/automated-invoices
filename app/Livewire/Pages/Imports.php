@@ -116,7 +116,7 @@ final class Imports extends Component
     public function batches(): LengthAwarePaginator
     {
         return ImportBatch::query()
-            ->with('source:id,key,name')
+            ->with('source:id,key,name,default_currency')
             ->when($this->sourceFilter !== '', fn (Builder $query) => $query->whereHas('source', fn (Builder $query) => $query->where('key', $this->sourceFilter)))
             ->when(ImportBatchStatus::tryFrom($this->statusFilter), fn (Builder $query, ImportBatchStatus $status) => $query->where('status', $status))
             ->latest('id')
@@ -128,7 +128,7 @@ final class Imports extends Component
     {
         return $this->selectedBatch === ''
             ? null
-            : ImportBatch::query()->with(['source:id,key,name', 'creator:id,name'])->where('ulid', $this->selectedBatch)->first();
+            : ImportBatch::query()->with(['source:id,key,name,default_currency', 'creator:id,name'])->where('ulid', $this->selectedBatch)->first();
     }
 
     /**

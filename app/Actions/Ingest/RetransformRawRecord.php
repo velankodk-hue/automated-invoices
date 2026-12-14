@@ -23,7 +23,9 @@ final readonly class RetransformRawRecord
 
     public static function isEligible(RawRecord $record): bool
     {
-        return $record->status === RawRecordStatus::Rejected && $record->reason_code !== RawRecordReason::InvalidRecord;
+        // A superseded record holds older data than the one applied after it.
+        return $record->status === RawRecordStatus::Rejected
+            && ! in_array($record->reason_code, [RawRecordReason::InvalidRecord, RawRecordReason::Superseded], true);
     }
 
     /**

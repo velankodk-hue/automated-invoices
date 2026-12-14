@@ -20,6 +20,8 @@ use App\Models\RawRecord;
 use App\Models\Source;
 use App\Models\SourceClient;
 use App\Support\AddressHash;
+use Illuminate\Database\DetectsConcurrencyErrors;
+use Illuminate\Database\DetectsLostConnections;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +35,9 @@ use Throwable;
  */
 final readonly class RecordProcessor
 {
+    use DetectsConcurrencyErrors;
+    use DetectsLostConnections;
+
     public const string EXCLUDED_CLIENT_REASON = 'client excluded';
 
     public function __construct(
@@ -48,9 +53,20 @@ final readonly class RecordProcessor
         try {
             return DB::transaction(fn (): ?RawRecordStatus => $this->processLocked($rawRecordId));
         } catch (Throwable $exception) {
-            // A bug or an outage on one record must not stop the others; the record stays
-            // re-transformable from Imports.
-            Log::error('Ingest: a raw record could not be processed.', ['raw_record_id' => $rawRecordId, 'exception' => $exception]);
+            if ($this->causedByConcurrencyError($exception) || $this->causedByLostConnection($exception)) {
+                // Temporary: the record stays pending and the job retries it.
+                throw $exception;
+            }
+
+            // A bug on one record must not stop the others; the record stays re-transformable
+            // from Imports. Only where it failed is logged: a query exception's message holds
+            // its bindings, which are the payload's personal data.
+            Log::error('Ingest: a raw record could not be processed.', [
+                'raw_record_id' => $rawRecordId,
+                'exception' => $exception::class,
+                'code' => $exception->getCode(),
+                'at' => $exception->getFile().':'.$exception->getLine(),
+            ]);
 
             return DB::transaction(fn (): ?RawRecordStatus => $this->rejectLocked(
                 $rawRecordId,
@@ -130,25 +146,35 @@ final readonly class RecordProcessor
             ));
         }
 
+        $latest = ['latest_payload_hash' => $record->payload_hash, 'latest_amount_minor' => $data->amountMinor];
+
         if ($item->payload_hash === $record->payload_hash) {
+            // Also when the source went back to the data the item (or its draft) holds.
+            $item->forceFill($latest)->save();
+
+            return $this->finish($record, RawRecordStatus::Duplicate, $item);
+        }
+
+        if ($item->latest_payload_hash === $record->payload_hash) {
+            // A change already stored (deferred or changed after draft), sent again.
             return $this->finish($record, RawRecordStatus::Duplicate, $item);
         }
 
         if ($item->status === ItemStatus::CreatingDraft) {
             // The draft is being built from the current data: change nothing under it.
             // ApplyPendingUpdate applies this record once the draft job has finished.
-            $item->forceFill(['pending_update_at' => now()])->save();
+            $item->forceFill([...$latest, 'pending_update_at' => now()])->save();
 
             return $this->finish($record, RawRecordStatus::Deferred, $item);
         }
 
         if ($item->status === ItemStatus::DraftCreated) {
-            $item->forceFill(['changed_after_draft_at' => now()])->save();
+            $item->forceFill([...$latest, 'changed_after_draft_at' => now()])->save();
 
             return $this->finish($record, RawRecordStatus::ChangedAfterDraft, $item);
         }
 
-        $item->fill([...$this->itemAttributes($data), 'source_client_id' => $client->id, 'payload' => $record->payload, 'payload_hash' => $record->payload_hash])->save();
+        $item->fill([...$this->itemAttributes($data), ...$latest, 'source_client_id' => $client->id, 'payload' => $record->payload, 'payload_hash' => $record->payload_hash])->save();
         $this->replaceLocations($item, $data);
         $this->excludeIfClientExcluded($item, $client);
         ItemUpdatedFromSource::dispatch($item);
@@ -173,6 +199,8 @@ final readonly class RecordProcessor
                     'trip_scope' => TripScope::Unresolved,
                     'payload' => $record->payload,
                     'payload_hash' => $record->payload_hash,
+                    'latest_payload_hash' => $record->payload_hash,
+                    'latest_amount_minor' => $data->amountMinor,
                 ]);
 
                 $this->replaceLocations($item, $data);
