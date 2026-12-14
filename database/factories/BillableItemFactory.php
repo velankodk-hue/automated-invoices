@@ -13,7 +13,6 @@ use App\Models\ItemLocation;
 use App\Models\Source;
 use App\Models\SourceClient;
 use App\Models\User;
-use App\Support\PayloadHash;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -47,7 +46,7 @@ final class BillableItemFactory extends Factory
             'currency' => 'EUR',
             'amount_minor' => 42_500,
             'payload' => $payload,
-            'payload_hash' => PayloadHash::of($payload),
+            'data_hash' => fake()->sha256(),
         ];
     }
 

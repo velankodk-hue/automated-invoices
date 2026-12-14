@@ -123,3 +123,31 @@ function cdsSource(array $attributes = []): App\Models\Source
         ...$attributes,
     ]);
 }
+
+/**
+ * A CDS sample record whose report-row money fields are written as another source (or an
+ * agent passing the JSON on) might write the same numbers: see the "number formats" dataset.
+ *
+ * @param  Closure(int|float|string): (int|float|string)  $format
+ * @return array<string, mixed>
+ */
+function cdsRawWithMoneyAs(string $ref, Closure $format): array
+{
+    /** @var array<string, mixed> $row */
+    $row = cdsRaw($ref)['report_row'];
+    $money = array_filter(
+        array_intersect_key($row, array_flip(['fullRevenueIncTax', 'fullRevenue', 'fullCost'])),
+        static fn (mixed $value): bool => $value !== null,
+    );
+
+    return cdsRaw($ref, ['report_row' => array_map($format, $money)]);
+}
+
+/**
+ * A money value as a string with three decimals: a form none of the "number formats"
+ * dataset uses, so a record sent first this way differs byte for byte from each of them.
+ */
+function threeDecimals(int|float|string $value): string
+{
+    return sprintf('%.3F', (float) $value);
+}

@@ -10,10 +10,13 @@ use App\Enums\RawRecordStatus;
 use App\Enums\TripScope;
 use App\Events\ItemIngested;
 use App\Events\ItemUpdatedFromSource;
+use App\Ingestion\Data\BillableItemData;
 use App\Ingestion\Data\ReceiveResult;
 use App\Ingestion\Data\RunData;
 use App\Ingestion\IngestPipeline;
 use App\Ingestion\RecordProcessor;
+use App\Ingestion\SourceRegistry;
+use App\Ingestion\Support\CanonicalItemHash;
 use App\Models\BillableItem;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
@@ -55,6 +58,13 @@ function itemFor(string $ref): BillableItem
     return BillableItem::query()->where('external_ref', $ref)->firstOrFail();
 }
 
+function transformed(RawRecord $record): BillableItemData
+{
+    $item = app(SourceRegistry::class)->transformerFor($record->source)->transform($record)->item;
+
+    return $item ?? throw new RuntimeException('The record does not transform.');
+}
+
 function setItemStatus(string $ref, ItemStatus $status): void
 {
     DB::table('billable_items')->where('external_ref', $ref)->update(['status' => $status->value]);
@@ -76,7 +86,8 @@ it('creates a new item, its client and its locations from a new record', functio
         ->and($item->currency)->toBe('EUR')
         ->and($item->trip_scope)->toBe(TripScope::Unresolved)
         ->and($item->import_batch_id)->toBe($result->batch->id)
-        ->and($item->payload_hash)->toBe($record->payload_hash)
+        ->and($item->data_hash)->toBe(CanonicalItemHash::of(transformed($record)))
+        ->and($item->latest_data_hash)->toBe($item->data_hash)
         ->and($item->pickup_address)->toStartWith('Novonesis')
         ->and($item->sourceClient->external_code)->toBe('DCP')
         ->and($item->locations()->orderBy('sequence')->get(['role', 'address_hash', 'is_placeholder', 'country_code'])->toArray())->toBe([
@@ -127,7 +138,8 @@ it('refreshes a changed item that has no draft yet and replaces its locations', 
     expect(rawRecordFor('H1720')->status)->toBe(RawRecordStatus::Updated)
         ->and($item->amount_minor)->toBe(25000)
         ->and($item->status)->toBe($status)
-        ->and($item->payload_hash)->toBe(rawRecordFor('H1720')->payload_hash)
+        ->and($item->data_hash)->toBe(CanonicalItemHash::of(transformed(rawRecordFor('H1720'))))
+        ->and($item->latest_data_hash)->toBe($item->data_hash)
         ->and($item->locations()->orderBy('sequence')->pluck('address')->all())->toBe([
             'Borgergade 11, Copenhagen Municipality, Denmark, 1123',
             'Tivoli, Vesterbrogade 3, København, Denmark, 1630',
@@ -186,6 +198,87 @@ it('treats a change back to the drafted data as a duplicate', function (): void 
 
     expect(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
         ->and(itemFor('H1699')->latest_amount_minor)->toBe(8500);
+});
+
+describe('change detection compares the transformed data, not the raw payload', function (): void {
+    it('treats the same hire with its amounts written another way as a duplicate', function (Closure $format): void {
+        ingestRaw($this->source, $this->actor, [cdsRawWithMoneyAs('H1699', threeDecimals(...))]);
+        $first = rawRecordFor('H1699');
+        $before = itemFor('H1699')->updated_at;
+
+        $second = ingestRaw($this->source, $this->actor, [cdsRawWithMoneyAs('H1699', $format)]);
+
+        expect(rawRecordFor('H1699')->payload_hash)->not->toBe($first->payload_hash)
+            ->and(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
+            ->and($second->batch->fresh()?->duplicate_count)->toBe(1)
+            ->and(itemFor('H1699')->updated_at?->eq($before))->toBeTrue();
+    })->with('number formats');
+
+    it('takes over a change to fields outside the hash while there is no draft, as a duplicate', function (): void {
+        Event::fake([ItemUpdatedFromSource::class]);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+        $changed = cdsRaw('H1699', ['hire' => ['vehicle_booked' => ['type' => 'First Class Sedan']], 'report_row' => ['fullCost' => 70.0]]);
+
+        ingestRaw($this->source, $this->actor, [$changed]);
+
+        expect(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
+            ->and(itemFor('H1699')->vehicle_type)->toBe('First Class Sedan')
+            ->and(itemFor('H1699')->cost_minor)->toBe(7000)
+            ->and(itemFor('H1699')->payload['hire']['vehicle_booked']['type'] ?? null)->toBe('First Class Sedan');
+
+        Event::assertNotDispatched(ItemUpdatedFromSource::class);
+    });
+
+    it('leaves a drafted item alone when only fields outside the hash change', function (): void {
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullCost' => 70.0]])]);
+
+        expect(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
+            ->and(itemFor('H1699')->cost_minor)->toBe(6700);
+    });
+
+    it('treats a change to a raw field outside the invoice data as a duplicate', function (): void {
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['hire' => ['revision_no' => 42, 'revised_at' => '2026-12-14T09:00']])]);
+
+        expect(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate);
+    });
+
+    it('treats a real change as updated, or as changed after draft once drafted', function (Closure $change, ItemStatus $status, RawRecordStatus $expected): void {
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1720')]);
+        setItemStatus('H1720', $status);
+
+        ingestRaw($this->source, $this->actor, [$change(cdsRaw('H1720'))]);
+
+        expect(rawRecordFor('H1720')->status)->toBe($expected);
+    })->with([
+        'amount' => [static fn (array $raw): array => array_replace_recursive($raw, ['report_row' => ['fullRevenueIncTax' => 99.0]])],
+        'address' => [static fn (array $raw): array => array_replace_recursive($raw, ['hire' => ['dropoff_address' => 'Tivoli, Vesterbrogade 3, København, Denmark, 1630']])],
+        'stop order' => [static function (array $raw): array {
+            $raw['hire']['stops'] = array_map(static fn (array $stop): array => [...$stop, 'stop_no' => 2 - $stop['stop_no']], $raw['hire']['stops']);
+
+            return $raw;
+        }],
+    ])->with([
+        'no draft' => [ItemStatus::Received, RawRecordStatus::Updated],
+        'draft created' => [ItemStatus::DraftCreated, RawRecordStatus::ChangedAfterDraft],
+    ]);
+
+    it('treats a change after the draft, sent again in another number format, as a duplicate', function (Closure $format): void {
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => threeDecimals(99.0)]])]);
+        $changed = rawRecordFor('H1699');
+
+        $again = ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => $format(99.0)]])]);
+
+        expect(rawRecordFor('H1699')->payload_hash)->not->toBe($changed->payload_hash)
+            ->and(rawRecordFor('H1699')->status)->toBe(RawRecordStatus::Duplicate)
+            ->and($again->batch->fresh()?->changed_after_draft_count)->toBe(0);
+    })->with('number formats');
 });
 
 describe('a change while the draft is being created', function (): void {

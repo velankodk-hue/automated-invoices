@@ -313,6 +313,19 @@ describe('finish_run', function (): void {
         expect($this->source->fresh()?->last_import_at)->not->toBeNull();
     });
 
+    it('matches the checksum and reports known_refs the same whatever the number format', function (Closure $format): void {
+        $arguments = submitArguments([cdsRawWithMoneyAs('H1723', $format)], ['declared_total' => '135.00']);
+        IngestServer::tool(SubmitRecords::class, $arguments)->assertOk();
+
+        IngestServer::tool(FinishRun::class, ['source' => 'cds', 'run_id' => $arguments['run']['run_id']])
+            ->assertStructuredContentPath('status', 'completed')
+            ->assertStructuredContentPath('checksum_match', true)
+            ->assertStructuredContentPath('received.total', '135.00');
+
+        IngestServer::tool(GetSyncState::class, ['source' => 'cds'])
+            ->assertStructuredContentPath('known_refs', [['external_ref' => 'H1723', 'amount' => '135.00']]);
+    })->with('number formats');
+
     it('closes a run whose declared total does not match as completed with errors', function (): void {
         $arguments = submitArguments([cdsRaw('H1699')], ['declared_total' => '86.00']);
         IngestServer::tool(SubmitRecords::class, $arguments)->assertOk();

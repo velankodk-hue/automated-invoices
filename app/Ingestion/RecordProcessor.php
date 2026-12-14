@@ -14,6 +14,7 @@ use App\Ingestion\Data\BillableItemData;
 use App\Ingestion\Data\ClientData;
 use App\Ingestion\Data\Rejection;
 use App\Ingestion\Exceptions\SourceConfigurationException;
+use App\Ingestion\Support\CanonicalItemHash;
 use App\Models\BillableItem;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
@@ -146,16 +147,19 @@ final readonly class RecordProcessor
             ));
         }
 
-        $latest = ['latest_payload_hash' => $record->payload_hash, 'latest_amount_minor' => $data->amountMinor];
+        $dataHash = CanonicalItemHash::of($data);
+        $latest = ['latest_data_hash' => $dataHash, 'latest_amount_minor' => $data->amountMinor];
 
-        if ($item->payload_hash === $record->payload_hash) {
+        if ($item->data_hash === $dataHash) {
             // Also when the source went back to the data the item (or its draft) holds.
-            $item->forceFill($latest)->save();
+            $item->forceFill($latest);
+            $this->refreshDetails($item, $record, $data);
+            $item->save();
 
             return $this->finish($record, RawRecordStatus::Duplicate, $item);
         }
 
-        if ($item->latest_payload_hash === $record->payload_hash) {
+        if ($item->latest_data_hash === $dataHash) {
             // A change already stored (deferred or changed after draft), sent again.
             return $this->finish($record, RawRecordStatus::Duplicate, $item);
         }
@@ -174,7 +178,7 @@ final readonly class RecordProcessor
             return $this->finish($record, RawRecordStatus::ChangedAfterDraft, $item);
         }
 
-        $item->fill([...$this->itemAttributes($data), ...$latest, 'source_client_id' => $client->id, 'payload' => $record->payload, 'payload_hash' => $record->payload_hash])->save();
+        $item->fill([...$this->itemAttributes($data), ...$latest, 'source_client_id' => $client->id, 'payload' => $record->payload, 'data_hash' => $dataHash])->save();
         $this->replaceLocations($item, $data);
         $this->excludeIfClientExcluded($item, $client);
         ItemUpdatedFromSource::dispatch($item);
@@ -189,7 +193,9 @@ final readonly class RecordProcessor
     private function createItem(RawRecord $record, Source $source, SourceClient $client, BillableItemData $data): ?BillableItem
     {
         try {
-            return DB::transaction(function () use ($record, $source, $client, $data): BillableItem {
+            $dataHash = CanonicalItemHash::of($data);
+
+            return DB::transaction(function () use ($record, $source, $client, $data, $dataHash): BillableItem {
                 $item = BillableItem::query()->create([
                     ...$this->itemAttributes($data),
                     'source_id' => $source->id,
@@ -198,8 +204,8 @@ final readonly class RecordProcessor
                     'source_client_id' => $client->id,
                     'trip_scope' => TripScope::Unresolved,
                     'payload' => $record->payload,
-                    'payload_hash' => $record->payload_hash,
-                    'latest_payload_hash' => $record->payload_hash,
+                    'data_hash' => $dataHash,
+                    'latest_data_hash' => $dataHash,
                     'latest_amount_minor' => $data->amountMinor,
                 ]);
 
@@ -209,6 +215,24 @@ final readonly class RecordProcessor
             });
         } catch (UniqueConstraintViolationException) {
             return null;
+        }
+    }
+
+    /**
+     * The invoice data is unchanged (same data hash), but fields outside the hash (chauffeur,
+     * vehicle, cost…) may have been corrected: take them over while no draft depends on
+     * the item, so such a correction is never lost. Stays a duplicate, without an event.
+     */
+    private function refreshDetails(BillableItem $item, RawRecord $record, BillableItemData $data): void
+    {
+        if (in_array($item->status, [ItemStatus::CreatingDraft, ItemStatus::DraftCreated], true)) {
+            return;
+        }
+
+        $item->fill($this->itemAttributes($data));
+
+        if ($item->isDirty(array_keys($this->itemAttributes($data)))) {
+            $item->payload = $record->payload;
         }
     }
 

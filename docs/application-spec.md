@@ -172,7 +172,7 @@ Per record (raw stored first, then transformed in a job):
 | Situation | Result |
 |---|---|
 | New `external_ref` | `accepted` |
-| Known, same `payload_hash` | `duplicate` |
+| Known, same data hash (transformed data, not raw formatting) | `duplicate` |
 | Known, different hash, not yet `draft_created` | `updated` (fields refreshed, blockers re-checked) |
 | Known, different hash, draft created | `changed_after_draft` (stored, item flagged, draft untouched) |
 | Envelope invalid | `rejected` + errors |

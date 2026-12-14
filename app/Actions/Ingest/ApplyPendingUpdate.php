@@ -50,7 +50,7 @@ final readonly class ApplyPendingUpdate
             // rather than as a repeat of the latest values it set itself.
             $locked->forceFill([
                 'pending_update_at' => null,
-                'latest_payload_hash' => $locked->payload_hash,
+                'latest_data_hash' => $locked->data_hash,
                 'latest_amount_minor' => $locked->amount_minor,
             ])->save();
 

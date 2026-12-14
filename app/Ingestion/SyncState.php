@@ -69,10 +69,10 @@ final class SyncState
             ->where('service_started_at', '>=', $windowStart->utc())
             ->where('service_started_at', '<', $windowEnd->addDay()->utc())
             ->orderBy('external_ref')
-            ->get(['external_ref', 'amount_minor', 'latest_payload_hash', 'latest_amount_minor', 'currency'])
+            ->get(['external_ref', 'amount_minor', 'latest_data_hash', 'latest_amount_minor', 'currency'])
             ->map(static function (BillableItem $item): array {
                 // What the source sent last, so a change stored after a draft isn't re-sent every run.
-                $amount = $item->latest_payload_hash === null ? $item->amount_minor : $item->latest_amount_minor;
+                $amount = $item->latest_data_hash === null ? $item->amount_minor : $item->latest_amount_minor;
 
                 return [
                     'external_ref' => $item->external_ref,
