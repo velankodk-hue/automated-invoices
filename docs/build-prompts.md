@@ -747,5 +747,133 @@ settings fields, and anything you assumed.
 
 ---
 
+## Phase 6: Country detection and trip scope
+
+```
+PHASE 6: COUNTRY DETECTION AND TRIP SCOPE.
+
+Read first: CLAUDE.md, docs/decisions-log.md (Confirmed → Trip scope and Country
+detection; Phase 5 outcomes), docs/database-schema.md §3.4 (item_locations) and §3.7
+(address_country_cache, danish_postcodes, place_aliases, city_countries),
+docs/application-spec.md §1 (rule 9 trip_scope_unresolved, "rules are pure") and §3.6
+(Addresses), docs/cds-data-findings.md (F4–F6), and tests/Fixtures/cds/addresses.json
++ README. Work on a branch phase-6-country-resolver; merge into main at the end and push.
+
+Goal: every location of every hire gets a country (or is honestly "unresolved"), and
+every hire gets a trip scope: domestic (all real locations in Denmark), international,
+or unresolved. No blocker engine yet (phase 7 reads trip_scope); no e-conomic calls;
+no external geocoder.
+
+0. Conventions (as in phase 5, section 0): navigate prop, ids/names on fields, no
+   wire:model.live on text inputs, no slow work in mount()/render(), paginated lists,
+   audited changes. Plan mode first; ask when the docs don't settle something.
+
+1. Reference data
+   - Danish postcodes: a committed data file database/data/danish-postcodes.csv
+     (postcode, town), produced once by php artisan geo:fetch-danish-postcodes from
+     Dataforsyningen/DAWA's public postnumre endpoint (no key). If the endpoint isn't
+     reachable, stop and tell me. A seeder loads the CSV idempotently into
+     danish_postcodes (town_normalized via TextNormalizer: lower-case, accents folded,
+     "København K" also matchable as "københavn"). Safe in production.
+   - Country names: App\Services\Geo\CountryNames, a committed PHP data file generated
+     from ext-intl (Locale::getDisplayRegion) for every ISO 3166 code in English and
+     the local languages we see (da, nb, sv, fi, is, de, fr, nl, it, es, pt, pl, cs, hu,
+     el), plus extras: UK, U.K., United Kingdom, England, Scotland, Wales, Holland,
+     Czechia, UAE, USA. Normalised like the addresses. Document how to regenerate.
+   - place_aliases seeder (idempotent, editable later): airport codes and names and
+     city names that appear without a country, at least: cph, kastrup, copenhagen,
+     kobenhavn, kobenhavns lufthavn, billund, aarhus, zrh, zurich, zurich airport,
+     arlanda, gardermoen, osl, kef, hel, vantaa, bud, ory, cdg, dub, lhr, heathrow,
+     gatwick. Each with country_code and a note.
+   - city_countries is already seeded for CDS (48 cities); keep it.
+
+2. CountryResolver (App\Services\Geo\CountryResolver), pure: reads only our database
+   (loaded once per run, memoised), never the network.
+   resolve(string $address): Resolution {country_code|null, method (manual, country_name,
+   postcode_town, alias), confidence 0–100, evidence (the matched text)}.
+   Order:
+   a. Placeholder (the phase 5 list) → not resolved, never cached.
+   b. address_country_cache by AddressHash with source manual → that country (always wins).
+   c. Country name: split on commas, scan segments from the RIGHT; the first segment
+      that contains a country name as a whole word wins. If segments name two different
+      countries, the rightmost wins with lower confidence. Accent- and case-insensitive.
+   d. Danish postcode + town TOGETHER: a 4-digit token that exists in danish_postcodes
+      AND that postcode's town appears in the same address → DK. A postcode alone never
+      decides (1134 Budapest, 2060/2061 Norway).
+   e. Alias: whole-word match of a place_aliases entry → its country.
+   f. Otherwise unresolved. Never "not found = foreign".
+   Cache: write rule results to address_country_cache (source rule, confidence,
+   resolver_version). Add a resolver_version column; when the resolver version or the
+   alias/postcode data changes, rule results are recomputed (manual ones never).
+   All 37 cases in tests/Fixtures/cds/addresses.json must pass exactly.
+
+3. Trip scope (App\Services\Geo\TripScopeResolver) per billable item, over its
+   item_locations in order (placeholders ignored):
+   - Any real location resolved to a non-DK country → international.
+   - All real locations resolved to DK → domestic.
+   - Some resolved DK and some unresolved → unresolved (never guess Denmark; a stop
+     could be in Malmö). 
+   - No real location at all, or none resolved: city fallback from the hire's CDS city
+     via city_countries (source city_fallback, low confidence) → domestic if DK,
+     international otherwise; city unknown → unresolved.
+   - Write item_locations.country_code (+ how it was resolved) and
+     billable_items.trip_scope (+ trip_scope_resolved_at). If the hire's CDS city isn't
+     stored on billable_items yet, add a column, fill it in the transformer and
+     backfill it from the latest payload (it must not change the data hash).
+   - When trip_scope changes, dispatch TripScopeChanged (after commit; phase 7 listens).
+
+4. When it runs
+   - After ItemIngested / ItemUpdatedFromSource: a queued ResolveItemCountriesJob
+     (unique per item). ingest:replay runs it synchronously.
+   - php artisan geo:resolve [--item=] [--source=] [--stale] [--all]: re-resolves and
+     prints a summary (domestic / international / unresolved counts, changes).
+   - After any edit on the Addresses screen: re-resolve only the affected items (by
+     address_hash, alias or city), queued.
+
+5. Settings → Addresses tab (lists: settings.manage; the country cache can also be
+   edited with blockers.resolve.product)
+   - Country cache: address, country, method/source, confidence, resolved by, updated;
+     filter by source and "unresolved addresses in open hires"; search. Set or change
+     a country (manual, "resolved by" = user). Paginated.
+   - Unresolved list: every unresolved real address with how many hires use it; set its
+     country in one click ("fix once, unblock many").
+   - Aliases: add / edit / delete. City → country per source: add / edit.
+   - Danish postcodes: count and last import date (read-only).
+   - Every change audited (AuditEvent: AddressCountrySet, PlaceAliasChanged,
+     CityCountryChanged) and shown under Logs → Activity.
+
+6. Hire data shown elsewhere: no Hires screen yet (phase 7). Make sure the Imports
+   batch sheet can show each accepted record's resulting trip scope.
+
+Tests (Pest):
+- Every case in addresses.json (dataset), including the traps.
+- Resolver unit tests: rightmost country wins; two countries; Danish spelling
+  (Danmark), Norge; postcode without town → not DK; postcode + town → DK; alias only
+  (Zurich operator note); manual cache beats rules; resolver_version bump recomputes
+  rule entries but keeps manual ones; placeholders never cached.
+- Trip scope: all DK → domestic; DK + foreign → international; foreign + unresolved →
+  international; DK + unresolved → unresolved; only placeholders → city fallback (DK →
+  domestic, Paris → international); unknown city → unresolved; manual fix re-resolves
+  every hire using that address.
+- Fixture hires end to end (ingest:replay then geo:resolve): report each hire's scope.
+- Addresses tab: permissions, audit, re-resolve dispatched only for affected items.
+- No HTTP during resolve (Http::preventStrayRequests); the resolver makes a bounded
+  number of queries per batch (assert query count).
+
+Verification (in addition to /check):
+- php artisan geo:resolve --all on the local data (the fixture hires plus the real
+  ones from the live run: H1506, H1754, H1767, H1726, H1768). Report per hire: route
+  countries, trip scope and method. I'll compare with the CDS addresses.
+- Report the unresolved addresses, if any.
+
+Out of scope: blockers and the Hires screen (phase 7), products and invoices (phase 8),
+any geocoding service.
+
+When finished, list the resolver order with an example per step, the new columns and
+commands, and anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 6–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 7–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
