@@ -9,6 +9,9 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Models\User;
 use App\Policies\RolePolicy;
+use App\Services\Geo\CountryResolver;
+use App\Services\Geo\Postcodes\DanishPostcodeSource;
+use App\Services\Geo\Postcodes\GeoNamesPostcodeSource;
 use App\Support\CorrelationId;
 use App\Support\Navigation\NavigateRequest;
 use Carbon\CarbonImmutable;
@@ -29,6 +32,15 @@ use Spatie\Permission\Models\Role as RoleModel;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Postcodes come from GeoNames; a Dataforsyningen source can be bound here instead.
+        $this->app->bind(DanishPostcodeSource::class, GeoNamesPostcodeSource::class);
+
+        // Loads its reference data once per request or job, never across them.
+        $this->app->scoped(CountryResolver::class);
+    }
+
     public function boot(): void
     {
         $isProduction = $this->app->isProduction();
@@ -115,6 +127,12 @@ final class AppServiceProvider extends ServiceProvider
         Gate::define('manageSecuritySettings', fn (User $user): bool => false);
         Gate::define('viewSettings', fn (User $user): bool => $user->can(Permission::SettingsManage->value)
             || $user->can(Permission::UsersManage->value)
-            || $user->can(Permission::SourcesManage->value));
+            || $user->can(Permission::SourcesManage->value)
+            || $user->can(Permission::BlockersResolveProduct->value));
+
+        // Choosing an address's country resolves trip-scope blockers, so whoever may resolve
+        // product blockers may do it in Settings → Addresses too.
+        Gate::define('manageAddressCountries', fn (User $user): bool => $user->can(Permission::SettingsManage->value)
+            || $user->can(Permission::BlockersResolveProduct->value));
     }
 }
