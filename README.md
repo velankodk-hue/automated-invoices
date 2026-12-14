@@ -122,6 +122,16 @@ Hires arrive through our own MCP server at `/mcp/ingest` (tools `get_sync_state`
 
 Tokens can only ingest for their own source, expire after 365 days by default, and are revoked in Settings → Sources. Browser sessions are never accepted on `/mcp/ingest`.
 
+## Countries and trip scope
+
+Every hire's pickup, stops and drop-off get a country from our own data only (no geocoder): country names, a Danish postcode together with its town, place aliases, and staff choices in Settings → Addresses. A hire is domestic only when every real address is in Denmark. When no address resolves, the source's city decides. It runs in a queued job after each import, and `ingest:replay` runs it synchronously.
+
+- `php artisan geo:resolve [--item=H1699] [--source=cds] [--all]` resolves again and reports each hire. Without options it takes the hires that were never resolved or are still unresolved. Run it with `--all` after changing the resolver (`CountryResolver::VERSION`), the country names or the postcodes.
+- `php artisan geo:fetch-danish-postcodes` downloads the Danish postcodes and rewrites `database/data/danish-postcodes.csv`; `php artisan db:seed --class=DanishPostcodeSeeder` loads it. Only the committed file is used in production.
+- `php artisan geo:generate-country-names` regenerates `app/Services/Geo/CountryNames.php` from ext-intl.
+
+Postcode data: [GeoNames](https://www.geonames.org/) (geonames.org), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Documentation
 
 Design and decisions live in [`docs/`](docs/). Start with `docs/decisions-log.md`, which overrides the other docs where they disagree. Project rules for contributors and AI assistants are in `CLAUDE.md`.
