@@ -173,3 +173,4 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
 ## Open
 - **Client reference on the invoice** (CDS `client_refs`, e.g. PO numbers): to discuss with the client. Store it in `billable_items.client_reference` either way.
 - The two future source systems: names, channels, samples. Not needed for phase 1.
+- **Currency:** CDS has no currency; EUR is assumed for all hires incl. UK (e.g. H1506 London). Confirm with the client whether any CDS prices are in GBP or other currencies.
