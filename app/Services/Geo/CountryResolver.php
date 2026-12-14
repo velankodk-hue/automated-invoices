@@ -39,7 +39,11 @@ final class CountryResolver
     /** The rightmost segment names a country and a segment to its left names another. */
     public const int CONFIDENCE_COUNTRY_NAME_CONFLICT = 70;
 
-    /** Only the first of 3+ segments names a country: likely a venue ("Hotel Danmark, …"). */
+    /**
+     * The country name is likely part of a venue or street name: it shares its segment with other
+     * words ("Hotel Sverige", "Grønland 2", "Jordan Road 5") or only the first of 3+ segments
+     * names it ("Hotel Danmark, …"). A postcode + town or an alias for another country wins.
+     */
     public const int CONFIDENCE_COUNTRY_NAME_WEAK = 50;
 
     public const int CONFIDENCE_POSTCODE_TOWN = 90;
@@ -202,8 +206,8 @@ final class CountryResolver
         }
 
         $confidence = match (true) {
+            ! $found[2], $foundIndex === 0 && count($segments) >= 3 => self::CONFIDENCE_COUNTRY_NAME_WEAK,
             $other => self::CONFIDENCE_COUNTRY_NAME_CONFLICT,
-            $foundIndex === 0 && count($segments) >= 3 => self::CONFIDENCE_COUNTRY_NAME_WEAK,
             default => self::CONFIDENCE_COUNTRY_NAME,
         };
 
@@ -212,9 +216,11 @@ final class CountryResolver
 
     /**
      * The country named last in the segment; of two names ending at the same word, the longer
-     * ("papua new guinea" over "guinea").
+     * ("papua new guinea" over "guinea"). The third value says whether the segment names only
+     * the country, apart from postcodes ("denmark", "1134 hungary", "d03 e5y8 ireland"): only
+     * then is it surely the address's country, not part of a street or venue name.
      *
-     * @return array{0: string, 1: string}|null [code, name]
+     * @return array{0: string, 1: string, 2: bool}|null [code, name, segment is just the country]
      */
     private function countryInSegment(string $segment): ?array
     {
@@ -227,12 +233,20 @@ final class CountryResolver
                 $code = CountryNames::codeFor($name);
 
                 if ($code !== null) {
-                    return [$code, $name];
+                    $rest = [...array_slice($words, 0, $end - $length + 1), ...array_slice($words, $end + 1)];
+
+                    return [$code, $name, array_filter($rest, $this->isPostcodeWord(...)) === $rest];
                 }
             }
         }
 
         return null;
+    }
+
+    /** A postcode or part of one: 3+ letters and digits with at least one digit ("0117", "w1k", "e5y8"). */
+    private function isPostcodeWord(string $word): bool
+    {
+        return preg_match('/^(?=.*[0-9])[a-z0-9]{3,}$/', $word) === 1;
     }
 
     /**
@@ -303,10 +317,16 @@ final class CountryResolver
 
     private function codeAppears(string $address, string $code): bool
     {
-        $upper = strtoupper($code);
+        if (preg_match('/\(\s*'.$code.'\s*\)/iu', $address) === 1) {
+            return true;
+        }
 
-        return preg_match('/(?<![\p{L}\p{N}])'.$upper.'(?![\p{L}\p{N}])/u', $address) === 1
-            || preg_match('/\(\s*'.$code.'\s*\)/iu', $address) === 1;
+        // In an address written all in capitals ("HEL DAG"), capitals say nothing.
+        if (preg_match('/\p{Ll}/u', $address) !== 1) {
+            return false;
+        }
+
+        return preg_match('/(?<![\p{L}\p{N}])'.strtoupper($code).'(?![\p{L}\p{N}])/u', $address) === 1;
     }
 
     /**
@@ -318,6 +338,8 @@ final class CountryResolver
             return;
         }
 
+        // A fixed order, so two jobs writing the same new addresses never deadlock.
+        ksort($rows, SORT_STRING);
         $now = CarbonImmutable::now()->format('Y-m-d H:i:s.u');
         $values = [];
 
@@ -354,6 +376,8 @@ final class CountryResolver
      */
     private function forget(array $hashes): void
     {
+        sort($hashes, SORT_STRING);
+
         if ($hashes !== []) {
             AddressCountryCache::query()->whereIn('address_hash', $hashes)->where('source', '!=', CountrySource::Manual)->delete();
         }
@@ -386,8 +410,7 @@ final class CountryResolver
     private function loadReferenceData(): void
     {
         $postcodes = [];
-        $imported = '';
-        $rows = DanishPostcode::query()->orderBy('id')->get(['postcode', 'town_normalized', 'imported_at']);
+        $rows = DanishPostcode::query()->orderBy('postcode')->orderBy('town_normalized')->get(['postcode', 'town_normalized']);
 
         foreach ($rows as $row) {
             $town = MatchText::of($row->town_normalized);
@@ -398,7 +421,6 @@ final class CountryResolver
                 $postcodes[$row->postcode][] = $matches[1];
             }
 
-            $imported = max($imported, (string) $row->imported_at?->format('Y-m-d H:i:s.u'));
         }
 
         $this->postcodes = array_map(static fn (array $towns): array => array_values(array_unique($towns)), $postcodes);
@@ -413,11 +435,12 @@ final class CountryResolver
         unset($aliases['']);
         $this->aliases = $aliases;
 
+        // From the content only: re-seeding an unchanged postcode file keeps the cached results.
+        ksort($aliases, SORT_STRING);
         $this->version = self::VERSION.':'.substr(hash('sha256', implode('|', [
             CountryNames::FINGERPRINT,
             json_encode($aliases, JSON_THROW_ON_ERROR),
-            $rows->count(),
-            $imported,
+            json_encode($this->postcodes, JSON_THROW_ON_ERROR),
         ])), 0, 16);
     }
 }
