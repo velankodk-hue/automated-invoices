@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -59,6 +60,8 @@ final class AppServiceProvider extends ServiceProvider
         // everywhere except production, where they would only break a page.
         Model::shouldBeStrict(! $isProduction);
 
+        $this->keepLogsConnectionOnTheTestDatabase();
+
         DB::prohibitDestructiveCommands($isProduction);
 
         Password::defaults(fn (): ?Password => $isProduction
@@ -70,6 +73,24 @@ final class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Parallel tests give the default connection a per-process database; the logs
+     * connection (same database, own connection) must follow it. Laravel's own callback
+     * is registered first, so this runs after the switch.
+     */
+    private function keepLogsConnectionOnTheTestDatabase(): void
+    {
+        if (! $this->app->runningUnitTests()) {
+            return;
+        }
+
+        ParallelTesting::setUpTestCase(static function (): void {
+            $default = (string) config('database.default');
+            config(['database.connections.logs.database' => config("database.connections.{$default}.database")]);
+            DB::purge('logs');
+        });
     }
 
     private function configureAuthorization(): void

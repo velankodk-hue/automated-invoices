@@ -19,6 +19,8 @@ enum RawRecordStatus: string
     case Updated = 'updated';
     case ChangedAfterDraft = 'changed_after_draft';
     case Rejected = 'rejected';
+    /** Arrived while a draft was being created; applied by ApplyPendingUpdate once the draft job finishes. */
+    case Deferred = 'deferred';
 
     public function label(): string
     {
@@ -29,6 +31,7 @@ enum RawRecordStatus: string
             self::Updated => __('Updated'),
             self::ChangedAfterDraft => __('Changed after draft'),
             self::Rejected => __('Rejected'),
+            self::Deferred => __('Deferred'),
         };
     }
 }

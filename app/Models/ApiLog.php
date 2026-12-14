@@ -45,6 +45,14 @@ final class ApiLog extends Model
     public const UPDATED_AT = null;
 
     /**
+     * Its own connection to the same database, so a log row survives when the transaction
+     * around the API call rolls back (config/database.php).
+     *
+     * @var string
+     */
+    protected $connection = 'logs';
+
+    /**
      * Mirrors the column defaults, so a new model has them before it is reloaded.
      *
      * @var array<string, string|int|bool|null>
@@ -76,6 +84,26 @@ final class ApiLog extends Model
     public function loggable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Related models (the user) live on the default connection: through the logs
+     * connection they would not see rows the current transaction has not committed yet.
+     *
+     * @template TRelatedModel of Model
+     *
+     * @param  class-string<TRelatedModel>  $class
+     * @return TRelatedModel
+     */
+    protected function newRelatedInstance($class)
+    {
+        $instance = new $class;
+
+        if ($instance->getConnectionName() === null) {
+            $instance->setConnection((string) config('database.default'));
+        }
+
+        return $instance;
     }
 
     /**

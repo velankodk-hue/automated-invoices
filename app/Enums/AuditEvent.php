@@ -30,6 +30,12 @@ enum AuditEvent: string
     case EconomicDisconnected = 'economic_disconnected';
     case EconomicConnectionTested = 'economic_connection_tested';
     case InvoicingSettingsChanged = 'invoicing_settings_changed';
+    case SourceSettingsChanged = 'source_settings_changed';
+    case SourceCutOverMovedEarlier = 'source_cut_over_moved_earlier';
+    case SourceDeactivated = 'source_deactivated';
+    case SourceActivated = 'source_activated';
+    case IngestTokenCreated = 'ingest_token_created';
+    case IngestTokenRevoked = 'ingest_token_revoked';
 
     public function label(): string
     {
@@ -55,6 +61,12 @@ enum AuditEvent: string
             self::EconomicDisconnected => __('e-conomic disconnected'),
             self::EconomicConnectionTested => __('e-conomic connection tested'),
             self::InvoicingSettingsChanged => __('Invoicing defaults changed'),
+            self::SourceSettingsChanged => __('Source settings changed'),
+            self::SourceCutOverMovedEarlier => __('Cut-over date moved earlier'),
+            self::SourceDeactivated => __('Source deactivated'),
+            self::SourceActivated => __('Source activated'),
+            self::IngestTokenCreated => __('MCP token created'),
+            self::IngestTokenRevoked => __('MCP token revoked'),
         };
     }
 }

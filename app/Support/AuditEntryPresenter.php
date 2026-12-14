@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\AuditEvent;
 use App\Enums\Role;
 use App\Models\EconomicAgreement;
+use App\Models\Source;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
@@ -28,12 +29,19 @@ final class AuditEntryPresenter
         'adhoc_customer_number' => 'Ad hoc customer number',
         'agreement_number' => 'Agreement number',
         'auto_link_customers' => 'Link clients automatically',
+        'cut_over_date' => 'Cut-over date',
+        'default_currency' => 'Default currency',
         'default_layout_number' => 'Layout',
         'default_payment_terms_number' => 'Payment terms',
         'default_vat_zone_number' => 'VAT zone',
+        'duplicate_check_until' => 'Duplicate check until',
         'error' => 'Error',
+        'expires_at' => 'Expires',
         'from' => 'From',
+        'import_window_days' => 'Import window (days)',
+        'importable_statuses' => 'Importable statuses',
         'ip' => 'IP address',
+        'is_active' => 'Active',
         'merchant_charge_rate_bps' => 'Merchant charge rate (basis points)',
         'missed_run_alert_hours' => 'Missed-run alert (hours)',
         'name' => 'Name',
@@ -46,7 +54,9 @@ final class AuditEntryPresenter
         'require_two_factor_for_admins' => 'Require two-factor for administrators',
         'result' => 'Result',
         'role' => 'Role',
+        'source' => 'Source',
         'to' => 'To',
+        'token_name' => 'Token name',
         'two_factor_grace_days' => 'Grace period (days)',
     ];
 
@@ -76,6 +86,7 @@ final class AuditEntryPresenter
         return match (true) {
             $subject instanceof User => $subject->name,
             $subject instanceof RoleModel => Role::labelFor($subject->name),
+            $subject instanceof Source => $subject->name,
             $subject instanceof EconomicAgreement => sprintf('%s (%d)', $subject->name, $subject->agreement_number),
             $subject instanceof Model => class_basename($subject).' #'.$subject->getKey(),
             default => Format::EMPTY,
@@ -182,6 +193,7 @@ final class AuditEntryPresenter
             $value === null => Format::EMPTY,
             is_bool($value) => $value ? __('Yes') : __('No'),
             is_scalar($value) => (string) $value,
+            is_array($value) && array_is_list($value) && array_filter($value, is_scalar(...)) === $value => implode(', ', array_map(strval(...), $value)),
             default => (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         };
     }
