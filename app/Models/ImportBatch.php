@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $batches_received
  * @property int|null $declared_row_count
  * @property int|null $declared_total_minor
+ * @property bool|null $checksum_match
  * @property int $received_count
  * @property int $accepted_count
  * @property int $duplicate_count
@@ -50,7 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Source $source
  * @property-read User $creator
  */
-#[Fillable(['source_id', 'channel', 'client_run_id', 'status', 'window_start', 'window_end', 'batch_count', 'batches_received', 'declared_row_count', 'declared_total_minor', 'received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'deferred_count', 'rejected_count', 'file_path', 'original_filename', 'file_checksum', 'is_dry_run', 'created_by', 'started_at', 'finished_at'])]
+#[Fillable(['source_id', 'channel', 'client_run_id', 'status', 'window_start', 'window_end', 'batch_count', 'batches_received', 'declared_row_count', 'declared_total_minor', 'checksum_match', 'received_count', 'accepted_count', 'duplicate_count', 'updated_count', 'changed_after_draft_count', 'deferred_count', 'rejected_count', 'file_path', 'original_filename', 'file_checksum', 'is_dry_run', 'created_by', 'started_at', 'finished_at'])]
 #[RouteKey('ulid')]
 #[WithoutTimestamps]
 final class ImportBatch extends Model
@@ -74,6 +75,7 @@ final class ImportBatch extends Model
         'batches_received' => 0,
         'declared_row_count' => null,
         'declared_total_minor' => null,
+        'checksum_match' => null,
         'received_count' => 0,
         'accepted_count' => 0,
         'duplicate_count' => 0,
@@ -137,6 +139,7 @@ final class ImportBatch extends Model
             'batches_received' => 'integer',
             'declared_row_count' => 'integer',
             'declared_total_minor' => 'integer',
+            'checksum_match' => 'boolean',
             'received_count' => 'integer',
             'accepted_count' => 'integer',
             'duplicate_count' => 'integer',

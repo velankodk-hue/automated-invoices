@@ -100,7 +100,7 @@ final class CanonicalValidator
             $errors[] = new FieldError('amount', 'The amount is negative.');
         }
 
-        if ($item->serviceEndedAt !== null && $item->serviceEndedAt->lt($item->serviceStartedAt)) {
+        if ($item->serviceEndedAt instanceof CarbonImmutable && $item->serviceEndedAt->lt($item->serviceStartedAt)) {
             $errors[] = new FieldError('service_ended_at', 'The service ends before it starts.');
         }
 

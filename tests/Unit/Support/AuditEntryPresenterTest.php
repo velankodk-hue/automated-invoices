@@ -67,7 +67,7 @@ it('keeps the IP address only on login entries, and never lists the correlation 
 it('summarises at most three details on one line', function (): void {
     $entry = presentedEntry(AuditEvent::RolePermissionsChanged, ['a' => 1, 'b' => null, 'c' => ['x', 'y'], 'd' => 'more']);
 
-    expect(AuditEntryPresenter::summary($entry))->toBe('a: 1 · b: — · c: ["x","y"] · …');
+    expect(AuditEntryPresenter::summary($entry))->toBe('a: 1 · b: — · c: x, y · …');
 });
 
 it('translates known keys and results, and shows unknown keys as stored', function (): void {

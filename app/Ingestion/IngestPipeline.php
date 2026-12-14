@@ -68,7 +68,7 @@ final readonly class IngestPipeline
                 ->get(['id', 'external_ref', 'status', 'reason_code', 'errors']);
 
             if ($stored->isNotEmpty()) {
-                return new ReceiveResult($batch, $run->batchIndex, array_values($stored->map(self::receivedRecord(...))->all()), true);
+                return new ReceiveResult($batch, $run->batchIndex, array_values($stored->map($this->receivedRecord(...))->all()), true);
             }
 
             if ($batch->finished_at !== null) {
@@ -95,7 +95,7 @@ final readonly class IngestPipeline
                 ]);
 
                 $rejected += $errors === [] ? 0 : 1;
-                $received[] = self::receivedRecord($raw);
+                $received[] = $this->receivedRecord($raw);
             }
 
             ImportBatch::query()->whereKey($batch->id)->incrementEach([
@@ -181,6 +181,7 @@ final readonly class IngestPipeline
                     'status' => $summary->checksumMatch && $summary->missingBatches === 0 && ! $hasDataErrors
                         ? ImportBatchStatus::Completed
                         : ImportBatchStatus::CompletedWithErrors,
+                    'checksum_match' => $summary->checksumMatch,
                     'finished_at' => now(),
                 ])->save();
 
@@ -294,7 +295,7 @@ final readonly class IngestPipeline
         }
     }
 
-    private static function receivedRecord(RawRecord $record): ReceivedRecord
+    private function receivedRecord(RawRecord $record): ReceivedRecord
     {
         if ($record->status === RawRecordStatus::Rejected && $record->reason_code === RawRecordReason::InvalidRecord) {
             /** @var list<array{field: string, message: string}> $errors */

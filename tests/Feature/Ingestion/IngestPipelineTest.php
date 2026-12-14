@@ -352,7 +352,7 @@ it('stores a repeated part once and answers it the same way', function (): void 
     $again = ingestRaw($this->source, $this->actor, [cdsRaw('H1699'), cdsRaw('H1723')], $runId, 1, 2);
 
     expect($again->alreadyReceived)->toBeTrue()
-        ->and(array_map(fn ($record) => $record->toArray(), $again->records))->toBe(array_map(fn ($record) => $record->toArray(), $first->records))
+        ->and(array_map(fn (App\Ingestion\Data\ReceivedRecord $record): array => $record->toArray(), $again->records))->toBe(array_map(fn (App\Ingestion\Data\ReceivedRecord $record): array => $record->toArray(), $first->records))
         ->and(RawRecord::query()->count())->toBe(2)
         ->and($again->batch->received_count)->toBe(2)
         ->and($again->batch->batches_received)->toBe(1);
@@ -367,7 +367,7 @@ it('stores a malformed record as rejected without a ref, so it never dedupes aga
 
     $records = RawRecord::query()->orderBy('id')->get();
 
-    expect(array_map(fn ($record) => $record->result, $result->records))->toBe(['rejected', 'rejected', 'received'])
+    expect(array_map(fn (App\Ingestion\Data\ReceivedRecord $record): string => $record->result, $result->records))->toBe(['rejected', 'rejected', 'received'])
         ->and($records[0]->external_ref)->toBeNull()
         ->and($records[0]->reason_code)->toBe(RawRecordReason::InvalidRecord)
         ->and($records[1]->errors)->toContain(['field' => 'raw.hire', 'message' => 'raw.hire must be a non-empty object.'])

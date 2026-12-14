@@ -110,7 +110,7 @@ final class IngestReplayCommand extends Command
             return null;
         }
 
-        return array_values(array_map($this->envelope(...), $list));
+        return array_map($this->envelope(...), $list);
     }
 
     /**

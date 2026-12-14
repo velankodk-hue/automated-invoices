@@ -42,6 +42,8 @@
         @elseif ($tab === 'invoicing')
             {{-- Deferred only while e-conomic's lists aren't cached, so a warm cache renders at once. --}}
             <livewire:settings.invoicing-defaults wire:key="settings-invoicing" :defer="$deferInvoicing" />
+        @elseif ($tab === 'sources')
+            <livewire:settings.sources wire:key="settings-sources" />
         @elseif ($tab === 'logs')
             <x-ui.tabs :label="__('Logs')" class="-mt-1">
                 @foreach ($logSections as $key => $label)
@@ -64,7 +66,7 @@
         @else
             @include('partials.coming-soon', [
                 'icon' => 'cog-6-tooth',
-                'phase' => match ($tab) { 'sources' => 5, 'addresses' => 6, default => 9 },
+                'phase' => match ($tab) { 'addresses' => 6, default => 9 },
             ])
         @endif
     </div>

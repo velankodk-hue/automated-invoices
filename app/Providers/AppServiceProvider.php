@@ -112,6 +112,7 @@ final class AppServiceProvider extends ServiceProvider
         // admins, so a lesser admin must not be able to switch it off.
         Gate::define('manageSecuritySettings', fn (User $user): bool => false);
         Gate::define('viewSettings', fn (User $user): bool => $user->can(Permission::SettingsManage->value)
-            || $user->can(Permission::UsersManage->value));
+            || $user->can(Permission::UsersManage->value)
+            || $user->can(Permission::SourcesManage->value));
     }
 }
