@@ -165,6 +165,41 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
   - Stored error messages are in English (they come from the pipeline, not the UI).
 - **Every run leaves a trace:** a run with nothing new calls `finish_run` with `batch_count: 0` (no `submit_records`). That creates an empty batch for its `run_id` (status `completed`, 0 received, shown as "0 records" in Imports) and sets `sources.last_import_at`; repeating the call changes nothing. Refused for an inactive source or a `run_id` that already has parts. **Phase 9:** the missed-run alert can rely on `sources.last_import_at`.
 
+## Phase 6 outcomes (2026-12-14)
+- **Built:** `CountryResolver`, `TripScopeResolver`, `ResolveItemCountries` (+ `ResolveItemCountriesJob` after `ItemIngested` / `ItemUpdatedFromSource`, synchronous in `ingest:replay`), `geo:resolve`, `geo:fetch-danish-postcodes`, `geo:generate-country-names`, Settings → Addresses, and a Scope column in the Imports batch sheet. Resolving reads only our database (arch test).
+- **Resolver order:**
+  1. placeholder: unresolved, never cached;
+  2. manual cache row (100);
+  3. country name: comma segments right to left (95; 70 when another segment names a different country);
+  4. Danish postcode + town in the same address (90);
+  5. place alias (75; 50 when aliases disagree);
+  6. otherwise unresolved. "Not found" never means foreign.
+- **Weak country names (50):** a postcode + town or an alias wins over them. A country name is weak when:
+  - only the first of 3+ segments names it (a venue: "Hotel Danmark, Vesterbrogade 1, Oslo"), or
+  - (code review) it shares its segment with other words except postcodes, as in "Grønland 2, 2100 København", "Jordan Road 5, 2770 Kastrup" or "Hotel Sverige, Copenhagen". These are all Danish.
+  - "1134 Hungary" and "Ireland, D03 E5Y8" stay strong.
+- **Three-letter aliases** (cph, osl, hel…) count only in capitals or in brackets. In an address written all in capitals they count only in brackets ("HEL DAG" stays unresolved).
+- **Postcodes:** from GeoNames (CC BY 4.0), 1,159 postcode/town pairs, committed as `database/data/danish-postcodes.csv` and loaded by `DanishPostcodeSeeder`. The source sits behind `DanishPostcodeSource`, so a Dataforsyningen source (token in `.env`) can replace it. A town also matches without its district ("København K" as "København").
+- **Country names:** generated from ext-intl in English + 15 languages + extras (UK, USA, Holland, Türkiye…). Names under 4 letters are skipped except the extras. "inde" is ignored.
+- **Cache:** rule results carry `resolver_version` (the code version + a hash of the country names, the active aliases and the postcode content) and are recomputed lazily when it changes. Manual rows are never overwritten, also when saved mid-resolve. After a resolver change, run `php artisan geo:resolve --all`.
+- **Trip scope:**
+  - any non-DK → international; all DK → domestic; DK + unresolved → unresolved;
+  - no address resolved → `city_countries` for the source's city (item scope only; the locations stay null); an unknown city → unresolved.
+  - Hires in `creating_draft` / `draft_created` keep their scope. Excluded hires are resolved too.
+  - `TripScopeChanged` fires after commit. **Phase 7:** the blocker engine listens to it.
+- **Addresses screen:**
+  - Access: `blockers.resolve.product` sees the country cache and the unresolved list; aliases, cities and postcodes need `settings.manage`.
+  - Each change is audited and queues only the affected hires again (address hash; alias words incl. weak country-name locations; city fallback hires of that city).
+  - Aliases are switched off, never deleted. The seeder never switches them back on or overwrites them.
+  - Alias uniqueness ignores punctuation.
+  - The unresolved list shows only hires whose scope can still change.
+- **Schema additions:**
+  - `address_country_cache.method`, `evidence` and `resolver_version` (manual ⇔ null);
+  - `item_locations.country_method` and `country_confidence`;
+  - `billable_items.trip_scope_method` and `trip_scope_resolved_at`;
+  - `danish_postcodes.imported_at` and `place_aliases.is_active`.
+- **Also:** a corrected `source_city` (not in the data hash) queues the hire to be resolved again.
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.

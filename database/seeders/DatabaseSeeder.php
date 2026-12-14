@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Safe to run in production and to run again: roles and permissions, the CDS source and its
- * cities. A test user exists only locally and in tests; production users come from
+ * cities, the Danish postcodes and the place aliases. A test user exists only locally and in tests; production users come from
  * app:create-super-admin and invitations.
  */
 final class DatabaseSeeder extends Seeder
@@ -23,6 +23,8 @@ final class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             CdsSourceSeeder::class,
             CityCountrySeeder::class,
+            DanishPostcodeSeeder::class,
+            PlaceAliasSeeder::class,
         ]);
 
         $email = 'test@example.com';

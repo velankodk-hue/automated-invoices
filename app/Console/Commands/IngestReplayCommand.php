@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Geo\ResolveItemCountries;
 use App\Actions\Ingest\EnsureSourceServiceUser;
 use App\Ingestion\Data\BatchSummary;
 use App\Ingestion\Data\RunData;
@@ -23,7 +24,7 @@ use JsonException;
 
 /**
  * Local testing: sends a file of records through exactly the pipeline MCP calls use, both
- * stages synchronously, as the source's service user. Accepts the fixture shape
+ * stages synchronously, as the source's service user, then resolves the items' countries. Accepts the fixture shape
  * ({records: [{client, hire, report_row, _case}]}) and the submit_records shape
  * ({records: [{external_ref, raw}]}).
  */
@@ -31,7 +32,7 @@ use JsonException;
 #[Signature('ingest:replay {file : JSON file shaped like tests/Fixtures/cds/records.json} {--source=cds : The source key} {--run-id= : Reuse a run id (UUID); a new one by default}')]
 final class IngestReplayCommand extends Command
 {
-    public function handle(IngestPipeline $pipeline, EnsureSourceServiceUser $serviceUser): int
+    public function handle(IngestPipeline $pipeline, EnsureSourceServiceUser $serviceUser, ResolveItemCountries $resolveItemCountries): int
     {
         $source = Source::query()->where('key', (string) $this->option('source'))->first();
 
@@ -77,6 +78,12 @@ final class IngestReplayCommand extends Command
 
             return self::FAILURE;
         }
+
+        // Synchronously, like the transform: the queued jobs the ingest events also started find
+        // nothing left to change.
+        $resolveItemCountries->handle(
+            RawRecord::query()->where('import_batch_id', $summary->batch->id)->whereNotNull('billable_item_id')->pluck('billable_item_id')->map(static fn (mixed $id): int => (int) $id)->all(),
+        );
 
         $this->report($summary);
 
@@ -155,13 +162,15 @@ final class IngestReplayCommand extends Command
     private function report(BatchSummary $summary): void
     {
         $rows = RawRecord::query()
+            ->with('billableItem:id,trip_scope,trip_scope_resolved_at')
             ->where('import_batch_id', $summary->batch->id)
             ->orderBy('id')
-            ->get(['external_ref', 'status', 'reason_code', 'errors'])
+            ->get(['external_ref', 'status', 'reason_code', 'errors', 'billable_item_id'])
             ->map(static fn (RawRecord $record): array => [
                 $record->external_ref ?? '–',
                 $record->status->value,
                 $record->reason_code->value ?? '',
+                $record->billableItem?->trip_scope->value ?? '',
                 implode('; ', array_map(
                     static fn (mixed $error): string => is_array($error) ? sprintf('%s: %s', $error['field'] ?? '', $error['message'] ?? '') : '',
                     $record->errors ?? [],
@@ -169,7 +178,7 @@ final class IngestReplayCommand extends Command
             ])
             ->all();
 
-        $this->table(['Ref', 'Result', 'Reason', 'Errors'], $rows);
+        $this->table(['Ref', 'Result', 'Reason', 'Scope', 'Errors'], $rows);
 
         $data = $summary->toArray();
         $this->components->twoColumnDetail('Run', (string) $data['run_id']);

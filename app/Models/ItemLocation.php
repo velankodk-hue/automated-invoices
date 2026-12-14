@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\LocationRole;
+use App\Enums\ResolutionMethod;
 use App\Models\Concerns\StoresMicroseconds;
 use Database\Factories\ItemLocationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,8 +25,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $address_hash
  * @property bool $is_placeholder
  * @property string|null $country_code
+ * @property ResolutionMethod|null $country_method
+ * @property int|null $country_confidence
  */
-#[Fillable(['billable_item_id', 'sequence', 'role', 'address', 'address_hash', 'is_placeholder', 'country_code'])]
+#[Fillable(['billable_item_id', 'sequence', 'role', 'address', 'address_hash', 'is_placeholder', 'country_code', 'country_method', 'country_confidence'])]
 #[WithoutTimestamps]
 final class ItemLocation extends Model
 {
@@ -41,6 +44,8 @@ final class ItemLocation extends Model
      */
     protected $attributes = [
         'country_code' => null,
+        'country_method' => null,
+        'country_confidence' => null,
     ];
 
     /**
@@ -61,6 +66,8 @@ final class ItemLocation extends Model
             'sequence' => 'integer',
             'role' => LocationRole::class,
             'is_placeholder' => 'boolean',
+            'country_method' => ResolutionMethod::class,
+            'country_confidence' => 'integer',
         ];
     }
 }

@@ -36,6 +36,9 @@ enum AuditEvent: string
     case SourceActivated = 'source_activated';
     case IngestTokenCreated = 'ingest_token_created';
     case IngestTokenRevoked = 'ingest_token_revoked';
+    case AddressCountrySet = 'address_country_set';
+    case PlaceAliasChanged = 'place_alias_changed';
+    case CityCountryChanged = 'city_country_changed';
 
     public function label(): string
     {
@@ -67,6 +70,9 @@ enum AuditEvent: string
             self::SourceActivated => __('Source activated'),
             self::IngestTokenCreated => __('MCP token created'),
             self::IngestTokenRevoked => __('MCP token revoked'),
+            self::AddressCountrySet => __('Address country set'),
+            self::PlaceAliasChanged => __('Place alias changed'),
+            self::CityCountryChanged => __('City country changed'),
         };
     }
 }

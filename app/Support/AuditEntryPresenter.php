@@ -6,7 +6,10 @@ namespace App\Support;
 
 use App\Enums\AuditEvent;
 use App\Enums\Role;
+use App\Models\AddressCountryCache;
+use App\Models\CityCountry;
 use App\Models\EconomicAgreement;
+use App\Models\PlaceAlias;
 use App\Models\Source;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -25,10 +28,15 @@ final class AuditEntryPresenter
 
     /** Stored property key => label translation key. */
     private const array LABELS = [
+        'action' => 'Change',
         'added' => 'Permissions added',
+        'address' => 'Address',
+        'alias' => 'Alias',
         'adhoc_customer_number' => 'Ad hoc customer number',
         'agreement_number' => 'Agreement number',
         'auto_link_customers' => 'Link clients automatically',
+        'city' => 'City',
+        'country' => 'Country',
         'cut_over_date' => 'Cut-over date',
         'default_currency' => 'Default currency',
         'default_layout_number' => 'Layout',
@@ -66,6 +74,14 @@ final class AuditEntryPresenter
         'failed' => 'Failed',
     ];
 
+    /** Stored action value (place aliases) => label translation key. */
+    private const array ACTIONS = [
+        'created' => 'Added',
+        'updated' => 'Edited',
+        'deactivated' => 'Switched off',
+        'reactivated' => 'Switched on',
+    ];
+
     /** Details rows the one-line summary shows at most. */
     private const int SUMMARY_ITEMS = 3;
 
@@ -88,6 +104,9 @@ final class AuditEntryPresenter
             $subject instanceof RoleModel => Role::labelFor($subject->name),
             $subject instanceof Source => $subject->name,
             $subject instanceof EconomicAgreement => sprintf('%s (%d)', $subject->name, $subject->agreement_number),
+            $subject instanceof PlaceAlias => $subject->alias_normalized,
+            $subject instanceof CityCountry => $subject->city_normalized,
+            $subject instanceof AddressCountryCache => $subject->normalized_address,
             $subject instanceof Model => class_basename($subject).' #'.$subject->getKey(),
             default => Format::EMPTY,
         };
@@ -143,7 +162,7 @@ final class AuditEntryPresenter
      */
     public static function translationKeys(): array
     {
-        return [...array_values(self::LABELS), ...array_values(self::RESULTS)];
+        return [...array_values(self::LABELS), ...array_values(self::RESULTS), ...array_values(self::ACTIONS)];
     }
 
     /**
@@ -174,9 +193,11 @@ final class AuditEntryPresenter
         $rows = [];
 
         foreach ($properties as $key => $value) {
-            $rows[self::label($key)] = $key === 'result' && is_string($value) && isset(self::RESULTS[$value])
-                ? __(self::RESULTS[$value])
-                : self::value($value);
+            $rows[self::label($key)] = match (true) {
+                $key === 'result' && is_string($value) && isset(self::RESULTS[$value]) => __(self::RESULTS[$value]),
+                $key === 'action' && is_string($value) && isset(self::ACTIONS[$value]) => __(self::ACTIONS[$value]),
+                default => self::value($value),
+            };
         }
 
         return $rows;

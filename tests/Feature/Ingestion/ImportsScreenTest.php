@@ -6,7 +6,9 @@ use App\Enums\ImportBatchStatus;
 use App\Enums\RawRecordReason;
 use App\Enums\RawRecordStatus;
 use App\Enums\Role;
+use App\Enums\TripScope;
 use App\Livewire\Pages\Imports;
+use App\Models\BillableItem;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
 use Livewire\Livewire;
@@ -140,4 +142,16 @@ it('shows a batch\'s window in the table and the sheet', function (): void {
     $component = Livewire::actingAs(userWithRole(Role::Viewer))->test(Imports::class)->call('openBatch', $batch->ulid);
 
     expect(substr_count($component->html(), '30.11.26 – 14.12.26'))->toBe(2);
+});
+
+it('shows each record\'s hire scope in the batch sheet, or pending until it is resolved', function (): void {
+    $batch = ImportBatch::factory()->create();
+    $domestic = BillableItem::factory()->create(['source_id' => $batch->source_id, 'trip_scope' => TripScope::Domestic, 'trip_scope_resolved_at' => now()]);
+    $pending = BillableItem::factory()->withoutTripScope()->create(['source_id' => $batch->source_id]);
+    RawRecord::factory()->for($batch)->create(['external_ref' => 'H1', 'status' => RawRecordStatus::Transformed, 'billable_item_id' => $domestic->id]);
+    RawRecord::factory()->for($batch)->create(['external_ref' => 'H2', 'status' => RawRecordStatus::Transformed, 'billable_item_id' => $pending->id]);
+
+    Livewire::actingAs(userWithRole(Role::Viewer))->test(Imports::class)
+        ->call('openBatch', $batch->ulid)
+        ->assertSeeInOrder(['H1', 'DK', 'H2', 'Pending']);
 });

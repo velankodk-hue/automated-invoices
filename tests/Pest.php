@@ -151,3 +151,22 @@ function threeDecimals(int|float|string $value): string
 {
     return sprintf('%.3F', (float) $value);
 }
+
+/**
+ * The CDS source with the country reference data production has: its cities, the Danish
+ * postcodes from database/data and the seeded place aliases.
+ */
+function geoReferenceData(): App\Models\Source
+{
+    $source = App\Models\Source::query()->where('key', 'cds')->first() ?? cdsSource();
+
+    if (App\Models\DanishPostcode::query()->exists()) {
+        return $source;
+    }
+
+    (new Database\Seeders\CityCountrySeeder)->run();
+    (new Database\Seeders\DanishPostcodeSeeder)->run();
+    (new Database\Seeders\PlaceAliasSeeder)->run();
+
+    return $source;
+}

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 arch('php preset')->preset()->php();
 arch('security preset')->preset()->security();
-// The e-conomic client's and the ingestion framework's typed exceptions live next to them
-// (App\Services\Economic\Exceptions, App\Ingestion\Exceptions), as the phase 4 and 5 specs
-// ask, instead of in App\Exceptions.
-arch('laravel preset')->preset()->laravel()->ignoring(['App\Services\Economic\Exceptions', 'App\Ingestion\Exceptions']);
+// The e-conomic client's, the ingestion framework's and the geo services' typed exceptions live
+// next to them (App\Services\Economic\Exceptions, App\Ingestion\Exceptions,
+// App\Services\Geo\Exceptions), as the phase 4–6 specs ask, instead of in App\Exceptions.
+arch('laravel preset')->preset()->laravel()->ignoring(['App\Services\Economic\Exceptions', 'App\Ingestion\Exceptions', 'App\Services\Geo\Exceptions']);
 
 arch('strict types everywhere')
     ->expect(['App', 'Database', 'Tests'])
@@ -90,3 +90,9 @@ it('never unguards a model', function (string $model): void {
     fn (string $file): string => 'App\\Models\\'.basename($file, '.php'),
     glob(__DIR__.'/../../app/Models/*.php') ?: [],
 ));
+
+// Country detection reads only our database (docs/application-spec.md §1.1 "rules are pure");
+// only the postcode download in App\Services\Geo\Postcodes goes to the network.
+arch('country detection never calls the network')
+    ->expect([App\Services\Geo\CountryResolver::class, App\Services\Geo\TripScopeResolver::class, App\Services\Geo\AffectedItems::class, 'App\Actions\Geo', App\Jobs\ResolveItemCountriesJob::class, App\Jobs\ReResolveItemsJob::class])
+    ->not->toUse([Illuminate\Support\Facades\Http::class, 'Illuminate\Http\Client', 'GuzzleHttp']);

@@ -35,7 +35,8 @@ dataset('protected pages', [
     'clients' => ['clients', Clients::class, ['super-admin', 'billing']],
     'payment links' => ['payment-links', PaymentLinks::class, ['super-admin', 'billing']],
     'imports' => ['imports', Imports::class, ['super-admin', 'billing', 'viewer']],
-    'settings' => ['settings', Settings::class, ['super-admin']],
+    // Billing resolves product blockers, so it opens Settings → Addresses (only that tab).
+    'settings' => ['settings', Settings::class, ['super-admin', 'billing']],
     'account' => ['account', null, ['super-admin', 'billing', 'viewer', NOBODY]],
 ]);
 
@@ -83,7 +84,7 @@ it('shows only the sidebar items the role may open', function (string $role, arr
     }
 })->with([
     'super admin' => ['super-admin', ['dashboard', 'hires', 'invoices', 'clients', 'payment-links', 'imports', 'settings'], []],
-    'billing' => ['billing', ['dashboard', 'hires', 'invoices', 'clients', 'payment-links', 'imports'], ['settings']],
+    'billing' => ['billing', ['dashboard', 'hires', 'invoices', 'clients', 'payment-links', 'imports', 'settings'], []],
     'viewer' => ['viewer', ['dashboard', 'hires', 'invoices', 'imports'], ['clients', 'payment-links', 'settings']],
     'no permissions' => [NOBODY, ['dashboard'], ['hires', 'invoices', 'clients', 'payment-links', 'imports', 'settings']],
 ]);
