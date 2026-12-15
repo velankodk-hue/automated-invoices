@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ingestion;
 
+use App\Enums\ExclusionKind;
 use App\Enums\ItemStatus;
 use App\Enums\RawRecordReason;
 use App\Enums\RawRecordStatus;
@@ -18,6 +19,7 @@ use App\Ingestion\Support\CanonicalItemHash;
 use App\Jobs\ResolveItemCountriesJob;
 use App\Models\BillableItem;
 use App\Models\ImportBatch;
+use App\Models\MerchantChargeDecision;
 use App\Models\RawRecord;
 use App\Models\Source;
 use App\Models\SourceClient;
@@ -128,6 +130,8 @@ final readonly class RecordProcessor
             $item = $this->createItem($record, $source, $client, $data);
 
             if ($item instanceof BillableItem) {
+                // A payment-link answer recorded before the hire arrived now belongs to it.
+                MerchantChargeDecision::query()->where('source_id', $source->id)->where('external_ref', $item->external_ref)->update(['billable_item_id' => $item->id]);
                 $this->excludeIfClientExcluded($item, $client);
                 ItemIngested::dispatch($item);
 
@@ -314,6 +318,7 @@ final readonly class RecordProcessor
                     'address' => $data->address,
                     'registration_no' => $data->registrationNo,
                     'raw_payload' => $data->rawPayload,
+                    'is_adhoc' => $data->isAdhoc,
                     'first_seen_at' => now(),
                     'last_seen_at' => now(),
                 ]));
@@ -345,6 +350,7 @@ final readonly class RecordProcessor
             'excluded_at' => now(),
             'excluded_by' => null,
             'excluded_reason' => self::EXCLUDED_CLIENT_REASON,
+            'exclusion_kind' => ExclusionKind::ClientExcluded,
         ]);
     }
 

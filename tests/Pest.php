@@ -170,3 +170,53 @@ function geoReferenceData(): App\Models\Source
 
     return $source;
 }
+
+/**
+ * Everything a hire needs to pass rules 1, 2 and 6: a connected agreement with EUR and DKK
+ * enabled, complete invoicing defaults and the CDS source (cut-over 2026-11-01).
+ */
+function blockerWorld(): App\Models\Source
+{
+    $source = App\Models\Source::query()->where('key', 'cds')->first() ?? cdsSource();
+
+    if (! App\Models\EconomicAgreement::query()->exists()) {
+        App\Models\EconomicAgreement::factory()->create(['currencies' => ['DKK', 'EUR'], 'currencies_refreshed_at' => now()]);
+    }
+
+    app(App\Settings\InvoicingSettings::class)->fill([
+        'default_layout_number' => 21,
+        'default_payment_terms_number' => 1,
+        'default_vat_zone_number' => 2,
+    ])->save();
+
+    return $source;
+}
+
+/**
+ * A hire that passes every rule: resolved, priced, after the cut-over, its client linked.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $clientAttributes
+ */
+function readyHire(array $attributes = [], array $clientAttributes = [], bool $linked = true): App\Models\BillableItem
+{
+    $source = blockerWorld();
+    $client = $attributes['source_client_id'] ?? null;
+
+    if ($client === null) {
+        $client = App\Models\SourceClient::factory()->create(['source_id' => $source->id, ...$clientAttributes])->id;
+
+        if ($linked) {
+            App\Models\CustomerMapping::factory()->create([
+                'source_client_id' => $client,
+                'economic_agreement_id' => App\Models\EconomicAgreement::query()->value('id'),
+            ]);
+        }
+    }
+
+    return App\Models\BillableItem::factory()->forSource($source)->resolved()->create([
+        'service_started_at' => '2026-12-01 09:00:00',
+        ...$attributes,
+        'source_client_id' => $client,
+    ]);
+}

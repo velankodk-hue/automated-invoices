@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Blockers\BlockerRegistry;
+use App\Blockers\Rules;
 use App\Enums\Permission;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RequireTwoFactor;
@@ -16,6 +18,7 @@ use App\Support\CorrelationId;
 use App\Support\Navigation\NavigateRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -39,6 +42,22 @@ final class AppServiceProvider extends ServiceProvider
 
         // Loads its reference data once per request or job, never across them.
         $this->app->scoped(CountryResolver::class);
+
+        // The computed blocker rules, in rule order (spec §1.5). A singleton, so a rule's
+        // once-per-process warning stays once.
+        $this->app->tag([
+            Rules\EconomicConnectionFailed::class,
+            Rules\SettingsIncomplete::class,
+            Rules\BeforeCutOver::class,
+            Rules\StatusNotImportable::class,
+            Rules\AmountInvalid::class,
+            Rules\CurrencyNotEnabled::class,
+            Rules\CustomerNotLinked::class,
+            Rules\AdhocRecipientMissing::class,
+            Rules\TripScopeUnresolved::class,
+            Rules\MerchantChargeUnanswered::class,
+        ], BlockerRegistry::TAG);
+        $this->app->singleton(BlockerRegistry::class, fn (Application $app): BlockerRegistry => new BlockerRegistry($app->tagged(BlockerRegistry::TAG)));
     }
 
     public function boot(): void

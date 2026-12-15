@@ -32,6 +32,9 @@ final class CdsTransformer implements ListsSourceStatuses, Transformer
 {
     public const string VERSION = 'cds-1';
 
+    /** CDS's walk-in client, invoiced to the ad hoc customer with a recipient typed in by staff. */
+    public const string ADHOC_CLIENT_CODE = 'ADHOC';
+
     /** Every "complete" status CDS reports (docs/cds-data-findings.md F7). */
     private const array STATUSES = ['Hire Complete', 'Client dropped', 'Cancelled - Chargeable', 'No Show', 'Cancelled'];
 
@@ -220,6 +223,7 @@ final class CdsTransformer implements ListsSourceStatuses, Transformer
             email: $this->optionalString($client, 'email'),
             phone: $this->optionalString($client, 'phone'),
             rawPayload: $client,
+            isAdhoc: $code === self::ADHOC_CLIENT_CODE,
         );
     }
 
