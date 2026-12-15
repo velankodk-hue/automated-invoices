@@ -22,7 +22,7 @@ final class CdsSourceSeeder extends Seeder
         Source::query()->firstOrCreate(['key' => self::KEY], [
             'name' => 'CDS',
             'channel' => SourceChannel::McpPush,
-            'transformer' => 'App\Ingestion\Transformers\CdsTransformer',
+            'transformer' => \App\Ingestion\Transformers\CdsTransformer::class,
             'default_currency' => 'EUR',
             'importable_statuses' => ['Hire Complete'],
             'import_window_days' => 14,
