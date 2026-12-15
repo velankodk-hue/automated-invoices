@@ -875,5 +875,278 @@ commands, and anything you assumed.
 
 ---
 
+## Phase 7a: Blocker engine, Hires screen and Payment links
+
+_Phase 7 is split in two. 7a: the engine, every rule, the Hires screen and the fixes that need no e-conomic call. 7b: customers (candidate lookup, link/create, Clients screen, go-live matching) and the duplicate check._
+
+```
+PHASE 7A: BLOCKER ENGINE, HIRES SCREEN AND PAYMENT LINKS.
+
+Read first: CLAUDE.md, docs/decisions-log.md (all, especially the "for later" notes for
+phase 7 and the Phase 5 and 6 outcomes), docs/application-spec.md §1 (blocker engine,
+all of it) and §3.2–3.3 (Hires, Payment links), docs/database-schema.md §3.4–3.7,
+docs/design/design-direction.md and the reference canvas markup in docs/design/reference/
+(the Hires list and the H1723 detail sheet). Work on a branch phase-7a-blockers; merge
+into main at the end and push.
+
+Goal: every open hire is checked by the blocker engine; staff see the Hires list with
+blockers and can fix everything that needs no e-conomic call. Items with zero blockers
+become queued (the draft job comes in phase 8). Customer linking is phase 7b: rule 7
+(customer_not_linked) is built now, but its fix modals come in 7b.
+
+0. Conventions as in phases 5–6 (navigate prop, ids/names, no wire:model.live on text
+   inputs, nothing slow in mount()/render(), server-side pagination, audited changes,
+   EN + DA). Plan mode first; ask where the docs don't settle something.
+   Also fix the placeholder pages' "Coming soon" text: Invoices → phase 8, Clients →
+   phase 7b, and remove the Hires placeholder.
+
+1. Lifecycle follow-ups (from the decisions log)
+   - Add queued → blocked (a queued item whose data changed and now has violations).
+     A queued item that still has 0 violations stays queued: never request a
+     transition to the same status.
+   - Un-exclude only for items excluded by a person, never for automatic exclusions
+     (client excluded). Keep before_cut_over and status_not_importable as blockers
+     (spec rules 3–4), not exclusions.
+
+2. Engine (app/Blockers, exactly as spec §1.2–1.3)
+   - BlockerRule contract, BlockerViolation, EvaluationContext (one per batch, eager
+     loaded, no N+1), BlockerRegistry (container tag, ordered), BlockerEngine::evaluate.
+   - Evaluate items in received, blocked, failed and queued. Per item: short
+     transaction with lockForUpdate; diff against open COMPUTED blockers (insert / keep
+     and refresh message and context / auto_clear); never touch RAISED ones; set
+     open_blocker_count; status blocked if > 0, queued if 0 (via transitionTo, only when
+     the status actually changes). After commit: ItemBlocked / ItemUnblocked /
+     ItemQueued events. No draft job yet: ItemQueued has no listener in this phase.
+   - Items whose trip scope hasn't been resolved yet (trip_scope_resolved_at null) are
+     skipped, not blocked: ResolveItemCountries triggers the evaluation when it
+     finishes. So ItemIngested / ItemUpdatedFromSource lead to resolve → evaluate, never
+     to a premature trip_scope_unresolved blocker.
+
+3. Rules 1–10 (spec §1.5), one final class each, pure (database only):
+   1 economic_connection_failed, 2 settings_incomplete (layout, payment terms, VAT zone,
+   products 1002/1008/1007, ad hoc customer, source cut-over), 3 before_cut_over (local
+   service date, as in phase 5), 4 status_not_importable, 5 amount_invalid (null or
+   ≤ 0), 6 currency_not_enabled, 7 customer_not_linked (no active mapping; candidates in
+   context come in 7b), 8 adhoc_recipient_missing, 9 trip_scope_unresolved (field per
+   unresolved real location), 10 merchant_charge_unanswered.
+   - Rule 6 must not depend on a cache that expires: store the agreement's enabled
+     currencies on economic_agreements (json + refreshed_at), filled on connect,
+     "Refresh from e-conomic" and a daily scheduled refresh. The rule reads that column.
+     Never set → treat as unknown and don't block (log once), so a cold start doesn't
+     block every hire.
+   - Raised types 11–13: enum support, display, and the generic clear/override flow
+     (super admin, note required) now; the jobs that raise them come in 7b and 8.
+   - The ADHOC client: is_adhoc is set when a source client with code ADHOC is first
+     ingested (CDS rule, in the transformer/upsert, not hard-coded in the engine).
+
+4. Triggers (spec §1.4) for what exists now: resolve finished, TripScopeChanged,
+   AddressCountrySet / alias / city changes (through their re-resolve), InvoicingSettings
+   saved, Source updated, e-conomic connected / replaced / disconnected / tested OK,
+   MerchantChargeDecided, SourceClientUpdated (flags), a nightly safety-net re-check.
+   Bulk re-checks: queued RecheckBlockersJob in chunks of 200 (unique per scope); a
+   single item from the sheet is re-checked synchronously.
+
+5. Invoice lines (pure, reused by phase 8)
+   - App\Actions\Invoicing\BuildInvoiceLines(BillableItem): the lines the draft will
+     have: product 1008 if trip scope domestic, 1002 if international; one line with
+     the hire amount and a description (hire ref, date, route short form); if the
+     merchant decision applies, a 1007 line of rate_bps of the hire amount, half-up to
+     the cent (100.00 → 4.00, total 104.00). Returns lines and totals in minor units.
+     Throws/returns "not buildable" while blockers that affect lines are open.
+   - Used by the sheet's Invoice preview tab now; phase 8 sends exactly this.
+
+6. Hires screen (spec §3.2; items.view)
+   - Status pills with counts (All, Needs attention = blocked, Queued, Draft created,
+     Failed, Excluded, Changed after draft), blocker summary cards (counts per blocker
+     type, click filters the list), filters (source, pickup date range, client, blocker
+     type, scope, status), search (hire ref, booking ref, client). Server-side
+     pagination (50), sortable by pickup date and amount; counts computed with grouped
+     queries. Columns as in the spec. Sidebar Hires badge = blocked count.
+   - Bulk: Re-check, Exclude (reason required, items.exclude), Retry failed (later).
+   - Hire bottom sheet (?hire=<ulid>): header with status, client, amount and actions;
+     blocker panel first (grouped System → Customer → Product → Pricing → Amount; a fix
+     button only with that blocker's permission, otherwise "Needs: <permission>"; green
+     "No blockers" / "Queued for draft creation" when clear); sub-tabs Hire (route with
+     each location's country, method and confidence), Client (source client, flags,
+     mapping or "not linked"), Chauffeur & partner, Pricing (all source price parts,
+     invoiced amount, merchant decision), Invoice preview (BuildInvoiceLines), History
+     (activity, blocker history, raw record revisions, related API calls). Blocking
+     fields highlighted with the explanation.
+
+7. Fix modals in this phase (each: authorize, validate, audit, then re-check the
+   item synchronously and every other affected item queued)
+   - Resolve country: per unresolved location; "Remember for this address" on by
+     default (uses SetAddressCountry from phase 6, so every hire with that address is
+     re-resolved and re-checked).
+   - Merchant charge: "Paying by payment link?" Yes/No, date, note; shows the 1007 line
+     on Yes. Writes merchant_charge_decisions (source, external_ref).
+   - Client flags in the sheet's Client tab: may_pay_by_link, is_adhoc, is_excluded
+     (customers.link; excluding a client asks for confirmation and excludes its open
+     items with reason "client excluded"). The Clients screen reuses these actions in 7b.
+   - Ad hoc recipient: name and address (items.edit).
+   - Exclude / un-exclude (items.exclude; reason required; un-exclude only for manual
+     exclusions).
+   - Override a raised blocker (super admin, note required).
+
+8. Payment links screen (spec §3.3; blockers.resolve.merchant_charge)
+   - Register of decisions: source, hire ref, client, applies, date, recorded by,
+     imported yet. Record form: source + hire ref (works before import; when the hire
+     arrives later, rule 10 sees the decision), Yes/No, date, note. Paginated, search.
+
+Tests (Pest):
+- Every rule: pass, fail, appliesTo guard, field paths (dataset per rule).
+- Engine: diff (new / kept / auto-cleared), raised untouched, counts, status changes
+  incl. queued → blocked, no same-status transition, events after commit, no N+1
+  (query count for 200 items), concurrency (two evaluations of one item).
+- Resolve → evaluate ordering: a fresh ingest never gets a transient
+  trip_scope_unresolved blocker.
+- Currency rule with stored currencies, without (not blocking), and after refresh.
+- "Fix once, unblock many": one country fix / one merchant decision / one client
+  flag re-checks every affected item, and items with 0 blockers become queued.
+- BuildInvoiceLines: domestic 1008, international 1002, 100.00 + 4% → 104.00, 437.30
+  → 17.49, no 1007 line when the decision is No or the client can't pay by link.
+- Hires screen: permissions per fix ("Needs: …"), filters, search, pagination, counts,
+  sheet tabs, upper-case ULID in ?hire=.
+- Payment links: record before import, then ingest → rule 10 satisfied.
+
+Verification (in addition to /check):
+- On the local data (9 hires): run the engine and report per hire: blockers (type),
+  status. Expected now: every hire blocked at least by customer_not_linked (7b),
+  H1720 also amount_invalid; trip scope resolved for all.
+- Open the Hires screen in the browser: list, a sheet, one country fix and one
+  merchant decision; report what you saw.
+
+Out of scope: customer lookup/link/create, Clients screen, go-live matching, the
+duplicate-check job (7b); the draft job and Invoices (8); dashboard and notifications (9).
+
+When finished, list the rules with their permissions, the triggers, the modals, any
+lifecycle or schema change, and anything you assumed.
+```
+
+---
+
+## Phase 7b: Customers, Clients screen and duplicate check
+
+```
+PHASE 7B: CUSTOMERS, CLIENTS SCREEN AND DUPLICATE CHECK.
+
+Read first: CLAUDE.md, docs/decisions-log.md (all; especially Phase 4 VAT zone rule,
+e-conomic findings, Phase 7a outcomes), docs/economic-api-findings.md,
+docs/application-spec.md §1.5 rules 7, 11, 12, §1.6 (external checks) and §3.5
+(Customers), docs/database-schema.md §3.6 (customer_mappings). Work on a branch
+phase-7b-customers; merge into main at the end and push.
+
+Goal: every source client can be linked to an e-conomic customer (automatically when
+it's certain, otherwise by staff in a few clicks), new customers can be created from
+the app, and possible duplicate invoices are flagged. After this phase a hire can
+reach 0 blockers on real data.
+
+0. Conventions as in phases 5–7a. e-conomic calls never run in mount()/render();
+   interactive searches are synchronous web calls (1 retry), everything else runs on
+   the `economic` queue, rate-limited, through the existing EconomicClient and
+   api_logs. Plan mode first; ask where the docs don't settle something.
+
+1. Mappings
+   - CustomerMapping per (source_client, agreement), as in the schema (active_key).
+     Actions: LinkCustomer (verify the number with GET /customers/{n} first: it must
+     exist and not be barred; store its name), UnlinkCustomer (invalidates with a
+     reason), RelinkCustomer. Each audited, then fires CustomerLinked /
+     CustomerMappingInvalidated → re-check all open hires of that client (7a engine).
+   - Several source clients may share one e-conomic customer.
+   - Ad hoc: a client with is_adhoc gets an automatic adhoc_default mapping to the
+     settings' adhoc_customer_number (checked to exist, as in phase 4) when it's first
+     seen or flagged, and when the ad hoc customer number setting changes.
+   - Mappings belong to an agreement: switching agreements (test → production) leaves
+     every client unlinked for the new agreement until it is linked there (go-live
+     matching, §4). Old mappings stay for history.
+
+2. FindCustomerCandidatesJob (spec §1.6)
+   - Once per unmapped source client per import batch (and on demand: "Search
+     again"). Searches e-conomic by email (filter email$eq) and by name
+     (searchByName, max 5). Exact name AND exact email (case-insensitive, trimmed)
+     on exactly one customer → auto-link (auto_exact), if the auto_link_customers
+     setting is on. Otherwise up to 5 candidates (number, name, email, matched on)
+     are stored in rule 7's blocker context and shown in the sheet.
+   - Barred customers are never auto-linked and are marked in the candidates.
+   - Unique per client; skipped when a mapping exists; failures logged, retried, and
+     never block ingest.
+
+3. Fix modals (from the hire sheet's rule 7 card and the Clients sheet)
+   - Link customer (customers.link): the stored candidates first, plus a search box
+     (by number, name or email; synchronous search on submit, results shown with
+     barred status). Choosing one runs LinkCustomer.
+   - Create customer (customers.create): prefilled from the source client (name,
+     email, phone); currency = the source's default currency; payment terms, customer
+     group and layout from InvoicingSettings (add customer_group_number to the settings
+     and the Invoicing defaults tab if missing, default 1); VAT zone chosen in the
+     modal, defaulting to default_vat_zone_number (EU / Abroad / Domestic per the
+     phase 4 rule, the accountant confirms for production); number: "Let e-conomic
+     assign" (default; omit customerNumber) or "Type a number" (checked free first).
+     Synchronous POST /customers; on success LinkCustomer (admin_created). On a 400,
+     show e-conomic's message in the modal; never retry a POST blindly (phase 4 rule).
+   - Both audited and both re-check the client's open hires.
+
+4. Clients screen (spec §3.5; customers.link, creating needs customers.create)
+   - Replaces the placeholder. Tabs: Linked · Unlinked · Excluded, with counts.
+     Columns: source, client code, name, email, e-conomic no. + name, match method,
+     flags (Ad hoc · Pays by link · Excluded), open hires. Filters, search, paginated.
+   - Client sheet: details, mapping and its history, flags as switches (reusing 7a's
+     UpdateSourceClientFlags), Link / Relink / Unlink / Create, candidates, "Search
+     again", and the client's open hires (links to the Hires list filtered by client).
+   - Go-live matching (a sub-tab or toolbar action): every unlinked client next to
+     its candidates, with "Link" per row and "Link all exact matches" (only exact
+     name + email). "Find candidates for all unlinked" queues the lookup job for each
+     (rate-limited, progress shown).
+
+5. CheckDuplicateInvoiceJob and rule 12 (raised)
+   - Once per hire at ingest (after resolve), only while the hire's service date is on
+     or before the source's duplicate_check_until (null → no check). Searches
+     e-conomic drafts and booked invoices for the hire ref (references.other$eq, and
+     as available notes.heading / textLine1 $like). Verify which filters the booked
+     invoices endpoint supports against our test company and record the finding in
+     docs/economic-api-findings.md.
+   - A match raises possible_duplicate_invoice (raised blocker; context: invoice type,
+     number, date, customer, amount). Cleared by: Exclude the hire, or super-admin
+     override with a note (7a's OverrideBlocker). The job clears its own blocker if a
+     later check finds nothing.
+   - Ask me before building how the team references hires on invoices made by hand
+     today (references.other? heading? line text?); the search must cover that.
+
+6. Rule 11 (customer_invalid_in_economic) is raised by the draft job in phase 8; here,
+   make sure LinkCustomer / RelinkCustomer clear it and re-check.
+
+Tests (Pest; Http::fake with the sample responses):
+- LinkCustomer: exists → linked; barred or 404 → refused; audit; re-check of every
+  open hire of the client; several clients → one customer.
+- Ad hoc auto-mapping; the setting changes → mapping updated.
+- Candidate job: exact match → auto_exact (setting on), not when off, not when two
+  customers match, never barred; candidates stored in the blocker context; skipped
+  when mapped; unique per client.
+- Create customer: number omitted vs given, 400 shown in the modal, no retry of the
+  POST, mapping admin_created, VAT zone default.
+- Agreement switch: clients unlinked for the new agreement; old mappings kept.
+- Duplicate job: match raises, no match clears, outside the date window not run,
+  override works.
+- Clients screen and go-live matching: permissions, tabs, "Link all exact matches"
+  only exact ones.
+- End to end on fixtures: link the clients → hires reach 0 blockers → queued (except
+  H1720: amount).
+
+Verification (in addition to /check), against our TEST company only:
+- Run the candidate lookup for the local clients and report what it found and
+  auto-linked. Link or create the rest (I'll tell you which, or use "Let e-conomic
+  assign" on the test company).
+- php artisan blockers:recheck --all: report per hire; expected all queued except
+  H1720 (amount missing).
+- Browser: Clients screen, go-live matching, one link and one create.
+
+Out of scope: draft creation (phase 8), the Invoices screen, notifications.
+
+When finished, list the actions, jobs, screens, the e-conomic calls each makes, the
+duplicate-check findings and anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 7–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 8–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
