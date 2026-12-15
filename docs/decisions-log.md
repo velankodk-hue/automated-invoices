@@ -200,8 +200,26 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
   - `danish_postcodes.imported_at` and `place_aliases.is_active`.
 - **Also:** a corrected `source_city` (not in the data hash) queues the hire to be resolved again.
 
+## Phase 7a outcomes (2026-12-15)
+- **Engine:** checks hires in `received`, `blocked`, `failed` and `queued`, one short locked transaction each. It diffs the open computed blockers on (type, field); raised blockers are left alone but count as open. `ItemBlocked`, `ItemUnblocked` and `ItemQueued` fire after commit. Hires whose route isn't resolved yet are skipped: resolving checks them when it finishes.
+- **Failed hires** are never requeued by an automatic check (nightly, bulk, settings change). With blockers they become `blocked`; with none they stay `failed`. Only a person's fix on that hire requeues it (a fix in the sheet now; Retry in phase 8).
+  - `billable_items.retry_required_at` remembers the failure. It is set on → `failed`, kept through `blocked`, `excluded` and `received`, and cleared only on → `queued`. Without a person's fix, a marked hire with no blockers goes back to `failed` (`blocked → failed` and `received → failed` were added for this).
+  - Including a hire or a client again and changing client flags are no retry: they never requeue a failed hire.
+- **Phase 8 requirement:** the draft job must take only hires with `trip_scope_resolved_at` set and run the engine under its own lock first. A source update of a `queued` hire clears its scope, and the hire stays `queued` until the resolve job checks it. The engine skips a hire whose data or route changed after the rules ran.
+- **Excluding a client** needs `items.exclude` as well as `customers.link`, and its audit entry names the hires it excluded or included.
+- **Lifecycle:** `queued → blocked` added. A status is only written when it changes.
+- **Exclusions** carry `exclusion_kind`: `manual` (a person) or `client_excluded` (the client flag). Un-flagging a client re-includes only `client_excluded` hires; "Include again" on a hire works only for `manual`.
+- **Country for one hire:** "Remember for this address" off pins the location (`country_pinned`, method manual, 100). Resolving never overwrites a pinned location; a changed route from the source (`replaceLocations`) resets it.
+- **Payment link answers** are keyed by (source, hire ref), can be recorded before import, and are linked when the hire arrives. They can change until the hire is `creating_draft`; each change is audited (old → new, note).
+- **Currencies:** stored on `economic_agreements` (`currencies`, `currencies_refreshed_at`), refreshed on connect, on "Refresh from e-conomic" and daily at 02:00. Switching to another agreement clears them until the refresh. Never refreshed → rule 6 doesn't block and logs one warning per worker process.
+- **Connection test:** re-checks hires only when the status changes (connected ↔ invalid), not on every successful test.
+- **Country "Remember for this address"** on a location pinned earlier drops the pin, so the hire takes the address's country.
+- **Triggers:** resolve finished (covers ingest, `TripScopeChanged` and address/alias/city changes); invoicing settings; source update; e-conomic connected/replaced/disconnected/tested/currencies changed; payment link answer; client flags; nightly re-check at 02:30 (`RecheckBlockersJob`, chunks of 200, unique per scope). `php artisan blockers:recheck` runs it now and reports per hire.
+- **ADHOC:** a client created with code `ADHOC` gets `is_adhoc`; later imports never reset it.
+- **Assumptions:** no agreement counts as rule 1; settings-wide blockers (1, 2, 6) show on every open hire; rule 7 uses the current agreement's active mappings; the ad hoc recipient address is optional; Re-check needs only `items.view`; excluding a client records the person as `excluded_by`.
+
 ## Proposed (awaiting confirmation)
-- **4% rounding:** to the nearest cent (half-up), per line. Build it this way.
+- **4% rounding:** to the nearest cent (half-up), per line. Built this way in phase 7a (`BuildInvoiceLines`).
 - **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.
 - **CDS `invoiceID`:** stored in the raw data; optionally only import hires where it's null.
 
