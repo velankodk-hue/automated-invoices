@@ -13,6 +13,7 @@ use App\Services\Economic\EconomicReferenceData;
 use App\Settings\InvoicingSettings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -20,6 +21,8 @@ use Spatie\Activitylog\Models\Activity;
 beforeEach(function (): void {
     Http::preventStrayRequests();
     Sleep::fake(syncWithCarbon: true);
+    // Its own call; tested in Blockers\TriggersTest.
+    Queue::fake([App\Jobs\RefreshAgreementCurrenciesJob::class]);
 });
 
 function economicAudit(AuditEvent $event): ?Activity
@@ -87,6 +90,7 @@ describe('e-conomic connection', function (): void {
             ->status->toBe(AgreementStatus::Connected)
             ->verified_at->not->toBeNull()
             ->and($agreement->getRawOriginal('grant_token'))->not->toContain($token);
+        Queue::assertPushed(App\Jobs\RefreshAgreementCurrenciesJob::class);
 
         $audit = economicAudit(AuditEvent::EconomicConnected);
         expect($audit?->causer_id)->toBe($admin->id)
@@ -202,7 +206,7 @@ describe('e-conomic connection', function (): void {
 
     describe('switching to another agreement', function (): void {
         beforeEach(function (): void {
-            $this->current = EconomicAgreement::factory()->create(['name' => 'Old ApS', 'agreement_number' => 1111111, 'grant_token' => 'old-token']);
+            $this->current = EconomicAgreement::factory()->create(['name' => 'Old ApS', 'agreement_number' => 1111111, 'grant_token' => 'old-token', 'currencies' => ['DKK'], 'currencies_refreshed_at' => now()]);
             Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
         });
 
@@ -252,7 +256,10 @@ describe('e-conomic connection', function (): void {
                 ->agreement_number->toBe(2477189)
                 ->grant_token->toBe('token-for-another-company')
                 ->and(session()->has(EconomicConnection::PENDING_TOKEN_KEY))->toBeFalse()
-                ->and(economicAudit(AuditEvent::EconomicTokenReplaced)?->properties->get('previous_agreement_number'))->toBe(1111111);
+                ->and(economicAudit(AuditEvent::EconomicTokenReplaced)?->properties->get('previous_agreement_number'))->toBe(1111111)
+                // The old company's currencies must not decide the new one's hires.
+                ->and($this->current->currencies)->toBeNull()
+                ->and($this->current->currencies_refreshed_at)->toBeNull();
         });
 
         it('asks for the token again once the pending switch has expired', function (): void {

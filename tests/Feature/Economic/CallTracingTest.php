@@ -8,6 +8,7 @@ use App\Models\ApiLog;
 use App\Models\EconomicAgreement;
 use App\Services\Economic\Resources\SelfApi;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -15,6 +16,8 @@ use Spatie\Activitylog\Models\Activity;
 beforeEach(function (): void {
     Http::preventStrayRequests();
     Sleep::fake(syncWithCarbon: true);
+    // Its own call; tested in Blockers\TriggersTest.
+    Queue::fake([App\Jobs\RefreshAgreementCurrenciesJob::class]);
     Http::fake([
         'restapi.e-conomic.com/self' => economicResponse('self'),
         'restapi.e-conomic.com/layouts*' => economicResponse('layouts'),
