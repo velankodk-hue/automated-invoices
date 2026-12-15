@@ -7,10 +7,13 @@ namespace App\Support;
 use App\Enums\AuditEvent;
 use App\Enums\Role;
 use App\Models\AddressCountryCache;
+use App\Models\BillableItem;
 use App\Models\CityCountry;
 use App\Models\EconomicAgreement;
+use App\Models\MerchantChargeDecision;
 use App\Models\PlaceAlias;
 use App\Models\Source;
+use App\Models\SourceClient;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
@@ -34,6 +37,7 @@ final class AuditEntryPresenter
         'alias' => 'Alias',
         'adhoc_customer_number' => 'Ad hoc customer number',
         'agreement_number' => 'Agreement number',
+        'blocker' => 'Blocker',
         'auto_link_customers' => 'Link clients automatically',
         'city' => 'City',
         'country' => 'Country',
@@ -46,18 +50,27 @@ final class AuditEntryPresenter
         'error' => 'Error',
         'expires_at' => 'Expires',
         'from' => 'From',
+        'hire' => 'Hire',
+        'hires' => 'Hires',
         'import_window_days' => 'Import window (days)',
         'importable_statuses' => 'Importable statuses',
         'ip' => 'IP address',
+        'is_adhoc' => 'Ad hoc client',
+        'is_excluded' => 'Client excluded',
         'is_active' => 'Active',
+        'may_pay_by_link' => 'May pay by link',
         'merchant_charge_rate_bps' => 'Merchant charge rate (basis points)',
         'missed_run_alert_hours' => 'Missed-run alert (hours)',
         'name' => 'Name',
+        'note' => 'Note',
         'previous_agreement_number' => 'Previous agreement number',
         'product_domestic' => 'Product, domestic',
         'product_international' => 'Product, international',
         'product_merchant_charge' => 'Product, merchant charge',
         'promoted' => 'Promoted an existing user',
+        'reason' => 'Reason',
+        'recipient_address' => 'Recipient address',
+        'recipient_name' => 'Recipient name',
         'removed' => 'Permissions removed',
         'require_two_factor_for_admins' => 'Require two-factor for administrators',
         'result' => 'Result',
@@ -107,6 +120,9 @@ final class AuditEntryPresenter
             $subject instanceof PlaceAlias => $subject->alias_normalized,
             $subject instanceof CityCountry => $subject->city_normalized,
             $subject instanceof AddressCountryCache => $subject->normalized_address,
+            $subject instanceof BillableItem => $subject->external_ref,
+            $subject instanceof MerchantChargeDecision => $subject->external_ref,
+            $subject instanceof SourceClient => sprintf('%s (%s)', $subject->name, $subject->external_code),
             $subject instanceof Model => class_basename($subject).' #'.$subject->getKey(),
             default => Format::EMPTY,
         };

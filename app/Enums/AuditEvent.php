@@ -39,6 +39,13 @@ enum AuditEvent: string
     case AddressCountrySet = 'address_country_set';
     case PlaceAliasChanged = 'place_alias_changed';
     case CityCountryChanged = 'city_country_changed';
+    case LocationCountrySet = 'location_country_set';
+    case MerchantChargeDecided = 'merchant_charge_decided';
+    case ClientFlagsChanged = 'client_flags_changed';
+    case AdhocRecipientSet = 'adhoc_recipient_set';
+    case ItemExcluded = 'item_excluded';
+    case ItemUnexcluded = 'item_unexcluded';
+    case BlockerOverridden = 'blocker_overridden';
 
     public function label(): string
     {
@@ -73,6 +80,13 @@ enum AuditEvent: string
             self::AddressCountrySet => __('Address country set'),
             self::PlaceAliasChanged => __('Place alias changed'),
             self::CityCountryChanged => __('City country changed'),
+            self::LocationCountrySet => __('Country set for one hire'),
+            self::MerchantChargeDecided => __('Payment link answered'),
+            self::ClientFlagsChanged => __('Client flags changed'),
+            self::AdhocRecipientSet => __('Ad hoc recipient set'),
+            self::ItemExcluded => __('Hire excluded'),
+            self::ItemUnexcluded => __('Hire included again'),
+            self::BlockerOverridden => __('Blocker overridden'),
         };
     }
 }
