@@ -454,6 +454,7 @@ it('treats an insert that collides with a concurrent one as the existing item', 
     $existing = itemFor('H1699');
     $row = (array) DB::table('billable_items')->where('id', $existing->id)->first();
     DB::table('item_locations')->where('billable_item_id', $existing->id)->delete();
+    DB::table('item_blockers')->where('billable_item_id', $existing->id)->delete();
     DB::table('raw_records')->update(['billable_item_id' => null]);
     DB::table('billable_items')->delete();
 

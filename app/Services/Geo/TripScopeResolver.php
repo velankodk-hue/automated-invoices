@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Geo;
 
+use App\Enums\ResolutionMethod;
 use App\Enums\TripScope;
 use App\Enums\TripScopeMethod;
 use App\Models\ItemLocation;
@@ -32,9 +33,12 @@ final class TripScopeResolver
         $countries = [];
 
         foreach ($locations as $location) {
-            $resolution = $location->is_placeholder
-                ? Resolution::unresolved()
-                : ($resolutions[$location->address_hash] ?? Resolution::unresolved());
+            $resolution = match (true) {
+                $location->is_placeholder => Resolution::unresolved(),
+                // Chosen for this hire only: the address's own result doesn't apply.
+                $location->country_pinned && $location->country_code !== null => Resolution::found($location->country_code, ResolutionMethod::Manual, CountryResolver::CONFIDENCE_MANUAL, null),
+                default => $resolutions[$location->address_hash] ?? Resolution::unresolved(),
+            };
             $byLocation[$location->id] = $resolution;
 
             if ($location->is_placeholder) {

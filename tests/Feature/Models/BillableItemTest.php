@@ -39,14 +39,14 @@ it('writes the exclusion details in the same update, and clears them on un-exclu
     $user = App\Models\User::factory()->create();
     $item = BillableItem::factory()->blocked()->create();
 
-    $item->transitionTo(ItemStatus::Excluded, ['excluded_at' => now(), 'excluded_by' => $user->id, 'excluded_reason' => 'Test hire']);
+    $item->transitionTo(ItemStatus::Excluded, ['excluded_at' => now(), 'excluded_by' => $user->id, 'excluded_reason' => 'Test hire', 'exclusion_kind' => App\Enums\ExclusionKind::Manual]);
 
     expect($item->fresh())
         ->status->toBe(ItemStatus::Excluded)
         ->excluded_by->toBe($user->id)
         ->excluded_reason->toBe('Test hire');
 
-    $item->transitionTo(ItemStatus::Received, ['excluded_at' => null, 'excluded_by' => null, 'excluded_reason' => null]);
+    $item->transitionTo(ItemStatus::Received, ['excluded_at' => null, 'excluded_by' => null, 'excluded_reason' => null, 'exclusion_kind' => null]);
 
     expect($item->fresh())
         ->status->toBe(ItemStatus::Received)

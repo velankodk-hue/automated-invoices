@@ -32,15 +32,26 @@ function usedTranslationKeys(): array
         ->notPath('#(^|/)(Dev|dev)/#');
 
     foreach ($files as $file) {
-        preg_match_all("/__\\('((?:[^'\\\\]|\\\\.)*)'/", $file->getContents(), $matches);
+        preg_match_all("/(?:__|trans_choice)\\('((?:[^'\\\\]|\\\\.)*)'/", $file->getContents(), $matches);
         foreach ($matches[1] as $key) {
             $keys[] = stripslashes($key);
         }
 
         // Keys with an apostrophe are written in double quotes.
-        preg_match_all('/__\\("((?:[^"\\\\$]|\\\\.)*)"/', $file->getContents(), $matches);
+        preg_match_all('/(?:__|trans_choice)\\("((?:[^"\\\\$]|\\\\.)*)"/', $file->getContents(), $matches);
         foreach ($matches[1] as $key) {
             $keys[] = stripcslashes($key);
+        }
+    }
+
+    // Blocker messages are stored as keys and translated when shown (ItemBlocker::message()).
+    foreach (Finder::create()->files()->name('*.php')->in(app_path('Blockers/Rules')) as $file) {
+        preg_match_all('/new BlockerViolation\\((?:[^;]*?)\\)\\]?;/s', $file->getContents(), $calls);
+        foreach ($calls[0] as $call) {
+            preg_match_all("/'(?=[^']* )([A-Za-z](?:[^'\\\\]|\\\\.)*[.?])'/", $call, $matches);
+            foreach ($matches[1] as $key) {
+                $keys[] = stripslashes($key);
+            }
         }
     }
 
@@ -58,6 +69,7 @@ function usedTranslationKeys(): array
         ...array_values(Account::TABS),
         ...array_values(Users::STATUSES),
         ...array_values(ApiLogs::OUTCOMES),
+        ...array_values(App\Livewire\Hires\HireSheet::PRICE_PARTS),
     ]));
 }
 

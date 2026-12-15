@@ -7,7 +7,9 @@ namespace App\Actions\Economic;
 use App\Enums\AgreementStatus;
 use App\Enums\AuditEvent;
 use App\Enums\Permission;
+use App\Events\EconomicConnectionChanged;
 use App\Exceptions\AgreementSwitchNeedsConfirmation;
+use App\Jobs\RefreshAgreementCurrenciesJob;
 use App\Models\EconomicAgreement;
 use App\Models\User;
 use App\Services\Economic\Data\AgreementData;
@@ -90,6 +92,8 @@ final readonly class ConnectEconomicAgreement
             'status' => AgreementStatus::Connected,
             'verified_at' => now(),
             'last_error' => null,
+            // Another agreement has its own currencies: fetched again right after this.
+            ...($previousNumber !== null && $previousNumber !== $remote->agreementNumber ? ['currencies' => null, 'currencies_refreshed_at' => null] : []),
         ])->save();
 
         Audit::record($event, $agreement, array_filter([
@@ -97,6 +101,11 @@ final readonly class ConnectEconomicAgreement
             'name' => $remote->companyName,
             'previous_agreement_number' => $previousNumber !== $remote->agreementNumber ? $previousNumber : null,
         ], static fn (mixed $value): bool => $value !== null), $actor, withCorrelationId: true);
+
+        // Queued: a failed currency call must not undo the connection. Until it runs the
+        // currency rule doesn't block (the list is unknown).
+        RefreshAgreementCurrenciesJob::dispatch()->afterCommit();
+        EconomicConnectionChanged::dispatch($event->value);
 
         return $agreement;
     }

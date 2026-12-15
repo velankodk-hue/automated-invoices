@@ -7,6 +7,7 @@ namespace App\Actions\Economic;
 use App\Enums\AgreementStatus;
 use App\Enums\AuditEvent;
 use App\Enums\Permission;
+use App\Events\EconomicConnectionChanged;
 use App\Models\EconomicAgreement;
 use App\Models\User;
 use App\Services\Economic\EconomicReferenceData;
@@ -44,5 +45,6 @@ final readonly class DisconnectEconomicAgreement
         ]);
 
         Audit::record(AuditEvent::EconomicDisconnected, $agreement, ['agreement_number' => $agreement->agreement_number], $actor);
+        EconomicConnectionChanged::dispatch('disconnected');
     }
 }

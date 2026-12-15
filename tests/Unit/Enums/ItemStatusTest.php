@@ -10,9 +10,10 @@ use App\Enums\ItemStatus;
 function itemStatusPairs(): array
 {
     $allowed = [
-        'received' => ['blocked', 'queued', 'excluded'],
-        'blocked' => ['queued', 'excluded'],
-        'queued' => ['creating_draft', 'excluded'],
+        // → failed: a hire that failed before, with no blockers now, waits for a person's retry.
+        'received' => ['blocked', 'queued', 'excluded', 'failed'],
+        'blocked' => ['queued', 'excluded', 'failed'],
+        'queued' => ['creating_draft', 'blocked', 'excluded'],
         'creating_draft' => ['draft_created', 'failed', 'blocked'],
         'failed' => ['queued', 'blocked', 'excluded'],
         'excluded' => ['received'],

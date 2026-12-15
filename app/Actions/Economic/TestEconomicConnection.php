@@ -7,6 +7,7 @@ namespace App\Actions\Economic;
 use App\Enums\AgreementStatus;
 use App\Enums\AuditEvent;
 use App\Enums\Permission;
+use App\Events\EconomicConnectionChanged;
 use App\Models\EconomicAgreement;
 use App\Models\User;
 use App\Services\Economic\Data\AgreementData;
@@ -60,6 +61,8 @@ final readonly class TestEconomicConnection
             throw $exception;
         }
 
+        $wasConnected = $agreement?->status === AgreementStatus::Connected;
+
         $agreement?->update([
             'name' => $remote->companyName,
             'granted_by_name' => $remote->userName,
@@ -71,17 +74,28 @@ final readonly class TestEconomicConnection
 
         Audit::record(AuditEvent::EconomicConnectionTested, $agreement, ['result' => 'ok', 'agreement_number' => $remote->agreementNumber], $actor, withCorrelationId: true);
 
+        // Only a change of status can change what blocks; a routine OK test re-checks nothing.
+        if ($agreement instanceof EconomicAgreement && ! $wasConnected) {
+            EconomicConnectionChanged::dispatch('tested');
+        }
+
         return $remote;
     }
 
     private function recordFailure(User $actor, ?EconomicAgreement $agreement, EconomicException $exception): void
     {
         if ($agreement instanceof EconomicAgreement && ! $exception instanceof EconomicNotConnectedException) {
+            $wasConnected = $agreement->status === AgreementStatus::Connected;
+
             // Only a rejected token says the connection is broken; an outage says nothing about it.
             $agreement->update(array_filter([
                 'status' => $exception instanceof EconomicAuthenticationException ? AgreementStatus::Invalid : null,
                 'last_error' => $exception->getMessage(),
             ], static fn (mixed $value): bool => $value !== null));
+
+            if ($wasConnected && $exception instanceof EconomicAuthenticationException) {
+                EconomicConnectionChanged::dispatch('invalid');
+            }
         }
 
         Audit::record(AuditEvent::EconomicConnectionTested, $agreement, ['result' => 'failed', 'error' => class_basename($exception)], $actor, withCorrelationId: true);

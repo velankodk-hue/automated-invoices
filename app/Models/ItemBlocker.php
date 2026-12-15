@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Blockers\Rules\SettingsIncomplete;
 use App\Enums\BlockerKind;
 use App\Enums\BlockerResolution;
 use App\Enums\BlockerType;
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $resolved_by
  * @property BlockerResolution|null $resolution
  * @property string|null $resolution_note
+ * @property-read BillableItem $billableItem
  */
 #[Fillable(['billable_item_id', 'type', 'kind', 'field', 'message_key', 'message_params', 'context', 'detected_at', 'resolved_at', 'resolved_by', 'resolution', 'resolution_note'])]
 #[WithoutTimestamps]
@@ -71,6 +73,25 @@ final class ItemBlocker extends Model
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
+    }
+
+    /**
+     * The stored message key (an English sentence) translated with its parameters.
+     */
+    public function message(): string
+    {
+        $params = array_map(strval(...), array_filter($this->message_params ?? [], static fn (mixed $value, int|string $key): bool => is_string($key) && is_scalar($value), ARRAY_FILTER_USE_BOTH));
+        $missing = $this->context['missing'] ?? null;
+
+        // Stored as setting keys; shown in the reader's language.
+        if ($this->type === BlockerType::SettingsIncomplete && is_array($missing)) {
+            $params['missing'] = implode(', ', array_map(
+                static fn (mixed $key): string => is_string($key) && isset(SettingsIncomplete::LABELS[$key]) ? __(SettingsIncomplete::LABELS[$key]) : (is_scalar($key) ? (string) $key : ''),
+                $missing,
+            ));
+        }
+
+        return __($this->message_key, $params);
     }
 
     /**

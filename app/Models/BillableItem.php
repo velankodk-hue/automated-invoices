@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ExclusionKind;
 use App\Enums\ItemStatus;
 use App\Enums\TripScope;
 use App\Enums\TripScopeMethod;
@@ -63,19 +64,21 @@ use InvalidArgumentException;
  * @property string $data_hash hash of the transformed data that decides duplicate/updated (CanonicalItemHash)
  * @property int $open_blocker_count
  * @property CarbonImmutable|null $changed_after_draft_at
+ * @property CarbonImmutable|null $retry_required_at
  * @property CarbonImmutable|null $pending_update_at
  * @property string|null $latest_data_hash data hash of what the source sent last (the item's own hash stays frozen under a draft)
  * @property int|null $latest_amount_minor the amount the source sent last
  * @property CarbonImmutable|null $excluded_at
  * @property int|null $excluded_by
  * @property string|null $excluded_reason
+ * @property ExclusionKind|null $exclusion_kind who excluded the hire: a person, or the client flag
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Source $source
  * @property-read ImportBatch $importBatch
  * @property-read SourceClient $sourceClient
  */
-#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'trip_scope_method', 'trip_scope_resolved_at', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason'])]
+#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'trip_scope_method', 'trip_scope_resolved_at', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason', 'exclusion_kind', 'retry_required_at'])]
 #[RouteKey('ulid')]
 final class BillableItem extends Model
 {
@@ -114,6 +117,7 @@ final class BillableItem extends Model
         'revenue_ex_tax_minor' => null,
         'cost_minor' => null,
         'changed_after_draft_at' => null,
+        'retry_required_at' => null,
         'pending_update_at' => null,
         'latest_data_hash' => null,
         'latest_amount_minor' => null,
@@ -121,6 +125,7 @@ final class BillableItem extends Model
         'excluded_at' => null,
         'excluded_by' => null,
         'excluded_reason' => null,
+        'exclusion_kind' => null,
     ];
 
     /**
@@ -237,6 +242,14 @@ final class BillableItem extends Model
 
         $now = CarbonImmutable::now();
 
+        // A hire that failed must be retried by a person: the mark outlives blocked, excluded
+        // and received, and goes only when the hire is queued again.
+        if ($to === ItemStatus::Failed && $this->retry_required_at === null) {
+            $attributes['retry_required_at'] = $now;
+        } elseif ($to === ItemStatus::Queued) {
+            $attributes['retry_required_at'] = null;
+        }
+
         // A throwaway copy turns the values into their stored form (casts, dates, enums)
         // without touching this model before the UPDATE succeeded.
         $stored = (clone $this)->forceFill([...$attributes, 'status' => $to, 'updated_at' => $now]);
@@ -279,9 +292,11 @@ final class BillableItem extends Model
             'payload' => 'array',
             'open_blocker_count' => 'integer',
             'changed_after_draft_at' => 'datetime',
+            'retry_required_at' => 'datetime',
             'pending_update_at' => 'datetime',
             'latest_amount_minor' => 'integer',
             'excluded_at' => 'datetime',
+            'exclusion_kind' => ExclusionKind::class,
             'excluded_by' => 'integer',
         ];
     }

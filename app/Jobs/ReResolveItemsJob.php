@@ -35,8 +35,9 @@ final class ReResolveItemsJob implements ShouldQueue
     {
         $ids = array_values(array_unique([...$itemIds]));
 
+        // A caller may hold a transaction (SetLocationCountry): resolve what it committed.
         foreach (array_chunk($ids, ResolveItemCountries::CHUNK) as $chunk) {
-            self::dispatch($chunk);
+            self::dispatch($chunk)->afterCommit();
         }
 
         return count($ids);

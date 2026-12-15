@@ -29,10 +29,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property AgreementStatus $status
  * @property CarbonImmutable|null $verified_at
  * @property string|null $last_error
+ * @property list<string>|null $currencies the agreement's enabled currency codes; null until first refreshed
+ * @property CarbonImmutable|null $currencies_refreshed_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'agreement_number', 'grant_token', 'granted_by_name', 'granted_by_email', 'status', 'verified_at', 'last_error'])]
+#[Fillable(['name', 'agreement_number', 'grant_token', 'granted_by_name', 'granted_by_email', 'status', 'verified_at', 'last_error', 'currencies', 'currencies_refreshed_at'])]
 #[Hidden(['grant_token'])]
 final class EconomicAgreement extends Model
 {
@@ -51,6 +53,8 @@ final class EconomicAgreement extends Model
         'granted_by_email' => null,
         'verified_at' => null,
         'last_error' => null,
+        'currencies' => null,
+        'currencies_refreshed_at' => null,
     ];
 
     public function isConnected(): bool
@@ -131,6 +135,8 @@ final class EconomicAgreement extends Model
             'grant_token' => 'encrypted',
             'status' => AgreementStatus::class,
             'verified_at' => 'datetime',
+            'currencies' => 'array',
+            'currencies_refreshed_at' => 'datetime',
         ];
     }
 }

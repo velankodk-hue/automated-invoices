@@ -47,14 +47,22 @@ enum ItemStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::Received => [self::Blocked, self::Queued, self::Excluded],
-            self::Blocked => [self::Queued, self::Excluded],
-            self::Queued => [self::CreatingDraft, self::Excluded],
+            // → failed: a hire that failed before has no blockers now, but only a person may retry it.
+            self::Received => [self::Blocked, self::Queued, self::Excluded, self::Failed],
+            self::Blocked => [self::Queued, self::Excluded, self::Failed],
+            // queued → blocked: the source changed the data and it now has violations.
+            self::Queued => [self::CreatingDraft, self::Blocked, self::Excluded],
             self::CreatingDraft => [self::DraftCreated, self::Failed, self::Blocked],
             self::Failed => [self::Queued, self::Blocked, self::Excluded],
             self::Excluded => [self::Received],
             self::DraftCreated => [],
         };
+    }
+
+    /** A draft is being built or exists: the hire's data and decisions are fixed. */
+    public function hasDraft(): bool
+    {
+        return $this === self::CreatingDraft || $this === self::DraftCreated;
     }
 
     public function canTransitionTo(self $to): bool

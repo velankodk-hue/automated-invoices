@@ -23,7 +23,7 @@ final class SourceFactory extends Factory
             'key' => fake()->unique()->lexify('src-????'),
             'name' => fake()->company(),
             'channel' => SourceChannel::McpPush,
-            'transformer' => 'App\\Ingestion\\Transformers\\CdsTransformer',
+            'transformer' => \App\Ingestion\Transformers\CdsTransformer::class,
             'default_currency' => 'EUR',
             'importable_statuses' => ['Hire Complete'],
             'import_window_days' => 14,

@@ -18,7 +18,7 @@ it('seeds the CDS source', function (): void {
     $source = Source::query()->where('key', 'cds')->sole();
 
     expect($source->channel)->toBe(SourceChannel::McpPush)
-        ->and($source->transformer)->toBe('App\Ingestion\Transformers\CdsTransformer')
+        ->and($source->transformer)->toBe(App\Ingestion\Transformers\CdsTransformer::class)
         ->and($source->default_currency)->toBe('EUR')
         ->and($source->importable_statuses)->toBe(['Hire Complete'])
         ->and($source->import_window_days)->toBe(14)

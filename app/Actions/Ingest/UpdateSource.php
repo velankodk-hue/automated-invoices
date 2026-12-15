@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Ingest;
 
 use App\Enums\AuditEvent;
+use App\Events\SourceUpdated;
 use App\Ingestion\SourceRegistry;
 use App\Models\Source;
 use App\Models\User;
@@ -82,6 +83,7 @@ final readonly class UpdateSource
             $changed = array_keys(array_filter($new, static fn (mixed $value, string $key): bool => $value !== $old[$key], ARRAY_FILTER_USE_BOTH));
 
             if ($changed !== []) {
+                SourceUpdated::dispatch($source);
                 Audit::record(AuditEvent::SourceSettingsChanged, $source, [
                     'old' => array_intersect_key($old, array_flip($changed)),
                     'new' => array_intersect_key($new, array_flip($changed)),

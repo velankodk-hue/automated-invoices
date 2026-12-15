@@ -6,6 +6,7 @@ namespace App\Actions\Economic;
 
 use App\Enums\AuditEvent;
 use App\Enums\Permission;
+use App\Events\InvoicingSettingsUpdated;
 use App\Models\User;
 use App\Services\Economic\Exceptions\EconomicException;
 use App\Settings\InvoicingSettings;
@@ -94,5 +95,7 @@ final readonly class UpdateInvoicingSettings
             'old' => array_intersect_key($old, array_flip($changed)),
             'new' => array_intersect_key($new, array_flip($changed)),
         ], causer: $actor, withCorrelationId: true);
+
+        InvoicingSettingsUpdated::dispatch();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Geo;
 
+use App\Blockers\BlockerEngine;
 use App\Enums\ItemStatus;
 use App\Events\TripScopeChanged;
 use App\Models\BillableItem;
@@ -24,7 +25,11 @@ use Illuminate\Support\Facades\DB;
  * scope. Works in chunks: per chunk one transaction with the items locked, one resolver call
  * for all their addresses, and grouped updates, so the number of queries doesn't grow with the
  * number of items. Items with a draft (being) created keep their scope: the draft's product
- * depends on it.
+ * depends on it. Locations pinned for one hire keep their country.
+ *
+ * After each chunk commits, the blocker engine checks the chunk's items: ingest, a route
+ * change and every scope change (TripScopeChanged) all pass through here, so a hire is only
+ * ever checked once its countries are known.
  */
 final readonly class ResolveItemCountries
 {
@@ -35,6 +40,7 @@ final readonly class ResolveItemCountries
     public function __construct(
         private CountryResolver $countryResolver,
         private TripScopeResolver $tripScopeResolver,
+        private BlockerEngine $blockerEngine,
     ) {}
 
     /**
@@ -47,7 +53,9 @@ final readonly class ResolveItemCountries
 
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
             // Retried on a deadlock: parallel jobs may write the same new cache rows.
-            $summary = $summary->merge(DB::transaction(fn (): ResolveSummary => $this->resolveChunk($chunk), self::ATTEMPTS));
+            $result = DB::transaction(fn (): ResolveSummary => $this->resolveChunk($chunk), self::ATTEMPTS);
+            $summary = $summary->merge($result);
+            $this->blockerEngine->evaluate(array_map(static fn (ResolvedItem $item): int => $item->itemId, $result->items));
         }
 
         return $summary;
@@ -73,7 +81,7 @@ final readonly class ResolveItemCountries
             return new ResolveSummary([], $skipped->count());
         }
 
-        $addresses = $items->flatMap(static fn (BillableItem $item) => $item->locations->reject(static fn (ItemLocation $location): bool => $location->is_placeholder)->pluck('address'))->all();
+        $addresses = $items->flatMap(static fn (BillableItem $item) => $item->locations->reject(static fn (ItemLocation $location): bool => $location->is_placeholder || $location->country_pinned)->pluck('address'))->all();
         $resolutions = $this->countryResolver->resolveMany($addresses);
         $cities = $this->cityCountries($items);
 
@@ -90,6 +98,10 @@ final readonly class ResolveItemCountries
             );
 
             foreach ($item->locations as $location) {
+                if ($location->country_pinned) {
+                    continue;
+                }
+
                 $resolution = $result->locations[$location->id] ?? Resolution::unresolved();
 
                 if ($location->country_code !== $resolution->countryCode || $location->country_method !== $resolution->method || $location->country_confidence !== ($resolution->isResolved() ? $resolution->confidence : null)) {
