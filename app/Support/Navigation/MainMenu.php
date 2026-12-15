@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Navigation;
 
+use App\Enums\ItemStatus;
 use App\Enums\Permission;
+use App\Models\BillableItem;
 
 /**
  * The sidebar navigation. The layout only renders what this class returns, and
@@ -61,10 +63,10 @@ final class MainMenu
     }
 
     /**
-     * Hires don't exist until phase 3; the blocker engine (phase 7) supplies the real count.
+     * The blocked hires: the "Needs attention" list.
      */
     private function hiresNeedingAttention(): int
     {
-        return 0;
+        return BillableItem::query()->where('status', ItemStatus::Blocked)->count();
     }
 }

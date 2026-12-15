@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The status filter pills on the Hires list. The default view is "Needs attention".
- * Phase 3 maps these to item statuses.
+ * The status filter pills on the Hires list. The default view is "Needs attention". "Changed
+ * after draft" is a flag, not a status.
  */
 enum HireFilter: string
 {
@@ -16,6 +16,7 @@ enum HireFilter: string
     case DraftCreated = 'draft';
     case Failed = 'failed';
     case Excluded = 'excluded';
+    case ChangedAfterDraft = 'changed';
 
     public static function default(): self
     {
@@ -31,6 +32,20 @@ enum HireFilter: string
             self::DraftCreated => __('Draft created'),
             self::Failed => __('Failed'),
             self::Excluded => __('Excluded'),
+            self::ChangedAfterDraft => __('Changed after draft'),
+        };
+    }
+
+    /** The item status the pill shows; null for All and for the changed-after-draft flag. */
+    public function status(): ?ItemStatus
+    {
+        return match ($this) {
+            self::NeedsAttention => ItemStatus::Blocked,
+            self::Queued => ItemStatus::Queued,
+            self::DraftCreated => ItemStatus::DraftCreated,
+            self::Failed => ItemStatus::Failed,
+            self::Excluded => ItemStatus::Excluded,
+            self::All, self::ChangedAfterDraft => null,
         };
     }
 

@@ -25,6 +25,7 @@ final class MenuBadge extends Component
      * Listening is enough: Livewire renders the component again after the event.
      */
     #[On('page-changed')]
+    #[On('hire-updated')]
     public function refreshCount(): void {}
 
     public function render(): View
