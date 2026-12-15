@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\ExclusionKind;
 use App\Enums\ItemStatus;
 use App\Enums\LocationRole;
 use App\Enums\TripScope;
+use App\Enums\TripScopeMethod;
 use App\Models\BillableItem;
 use App\Models\ImportBatch;
 use App\Models\ItemLocation;
@@ -81,7 +83,7 @@ final class BillableItemFactory extends Factory
 
     public function failed(): static
     {
-        return $this->state(['status' => ItemStatus::Failed]);
+        return $this->state(['status' => ItemStatus::Failed, 'retry_required_at' => now()]);
     }
 
     public function excluded(string $reason = 'Excluded in a test.'): static
@@ -91,7 +93,14 @@ final class BillableItemFactory extends Factory
             'excluded_at' => now(),
             'excluded_by' => User::factory(),
             'excluded_reason' => $reason,
+            'exclusion_kind' => ExclusionKind::Manual,
         ]);
+    }
+
+    /** Countries resolved, as the blocker engine needs before it checks a hire. */
+    public function resolved(TripScope $scope = TripScope::Domestic): static
+    {
+        return $this->state(['trip_scope' => $scope, 'trip_scope_method' => $scope === TripScope::Unresolved ? null : TripScopeMethod::Locations, 'trip_scope_resolved_at' => now()]);
     }
 
     /** Countries not resolved yet, as right after ingest. */

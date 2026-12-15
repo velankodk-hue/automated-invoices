@@ -27,8 +27,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $country_code
  * @property ResolutionMethod|null $country_method
  * @property int|null $country_confidence
+ * @property bool $country_pinned a country chosen for this hire only; resolving never overwrites it
+ * @property-read BillableItem $billableItem
  */
-#[Fillable(['billable_item_id', 'sequence', 'role', 'address', 'address_hash', 'is_placeholder', 'country_code', 'country_method', 'country_confidence'])]
+#[Fillable(['billable_item_id', 'sequence', 'role', 'address', 'address_hash', 'is_placeholder', 'country_code', 'country_method', 'country_confidence', 'country_pinned'])]
 #[WithoutTimestamps]
 final class ItemLocation extends Model
 {
@@ -46,6 +48,7 @@ final class ItemLocation extends Model
         'country_code' => null,
         'country_method' => null,
         'country_confidence' => null,
+        'country_pinned' => false,
     ];
 
     /**
@@ -68,6 +71,7 @@ final class ItemLocation extends Model
             'is_placeholder' => 'boolean',
             'country_method' => ResolutionMethod::class,
             'country_confidence' => 'integer',
+            'country_pinned' => 'boolean',
         ];
     }
 }
