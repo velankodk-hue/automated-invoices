@@ -200,7 +200,9 @@ Indexes: `(source_id, external_ref)`, `(import_batch_id, status)`.
 | chauffeur_name, partner_name | varchar(255) null | |
 | client_reference | varchar(255) null | CDS `client_refs` (whether it goes on the invoice is open) |
 | recipient_name | varchar(255) null | Ad hoc invoices |
-| recipient_address | text null | |
+| recipient_street | varchar(250) null | Ad hoc address (phase 8; replaced `recipient_address`, whose text moved here). Required when any address part is given. |
+| recipient_zip, recipient_city | varchar(50) null, varchar(250) null | e-conomic's limits |
+| recipient_country_code | char(2) null | ISO code from `CountryNames`; sent to e-conomic as the English name |
 | currency | char(3) | From the source default when the source has none. CHECK regex. |
 | amount_minor | bigint null | CDS `fullRevenueIncTax`. Null allowed (CDS can send none; it's a blocker). CHECK `amount_minor IS NULL OR amount_minor >= 0`. |
 | revenue_ex_tax_minor, cost_minor | bigint null | |
@@ -339,15 +341,23 @@ Also on `source_clients` (phase 7b): `customer_candidates json null` (up to 5 `{
 | invoice_date | date | |
 | due_date | date null | |
 | currency | char(3) | |
-| payment_terms_number, vat_zone_number, layout_number | int unsigned | |
+| payment_terms_number, vat_zone_number, layout_number | int unsigned | From the customer's fresh GET, else the invoicing defaults |
+| payment_terms_source, vat_zone_source, layout_source | varchar(16) | CHECK `customer`, `default` (`ConfigSource`): where the value came from |
+| customer_name | varchar(255) null | The e-conomic customer's name at creation |
 | recipient_name | varchar(255) | |
-| recipient_address | text null | |
-| heading | varchar(255) null | |
-| net_minor, vat_minor, gross_minor | bigint | CHECK `gross_minor = net_minor + vat_minor` |
+| recipient_street, recipient_zip, recipient_city, recipient_country_code | as on `billable_items` | The ad hoc recipient, or the linked customer's own address |
+| heading | varchar(255) null | Filled from `heading_template`, at most 250 characters |
+| data_hash | char(64) ascii null | The item's `data_hash` the draft was built from; a later record with the same hash is no change (revert) |
+| expected_net_minor | bigint default 0 | Sum of our lines; compared with e-conomic's net |
+| net_minor, vat_minor, gross_minor | bigint | e-conomic's totals. CHECK `gross_minor = net_minor + vat_minor` |
+| total_mismatch_at, vat_unexpected_at | datetime(6) null | Flags: e-conomic's net ≠ ours; e-conomic added VAT. The draft is kept either way. |
+| change_reviewed_at, change_reviewed_by, change_review_note | datetime(6) null, FK users null, text null | "Mark reviewed" for a change after the draft (or "Draft updated in e-conomic"). CHECK: set together. |
 | attempts | smallint unsigned default 0 | |
 | last_error | text null | |
-| last_attempt_at, draft_created_at | datetime(6) null | |
+| last_attempt_at, draft_created_at | datetime(6) null | `attempts` and `last_attempt_at` are committed before each POST |
 | timestamps | | |
+
+Index `(status, created_at)` for the Invoices screen.
 
 **`invoice_lines`**: `invoice_id` FK cascade, `line_number` (unique with invoice), `kind` (CHECK `item`, `merchant_charge`), `product_number varchar(32)`, `description text`, `quantity decimal(12,2)`, `unit_net_price_minor bigint`, `discount_bps int unsigned default 0`, `total_net_minor bigint`.
 
