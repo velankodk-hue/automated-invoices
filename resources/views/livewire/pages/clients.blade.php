@@ -18,7 +18,7 @@
                 wire:key="tab-{{ $key }}"
                 wire:click="setTab('{{ $key }}')"
                 :active="$tab === $key"
-                :count="$key === 'go-live' ? ($counts['unlinked'] ?: null) : $counts[$key]"
+                :count="$key === 'go-live' ? $counts['unlinked'] : $counts[$key]"
                 :attention="in_array($key, ['unlinked', 'go-live'], true)"
                 controls="clients-panel"
             >{{ $label }}</x-ui.tabs.tab>
