@@ -46,6 +46,11 @@ enum AuditEvent: string
     case ItemExcluded = 'item_excluded';
     case ItemUnexcluded = 'item_unexcluded';
     case BlockerOverridden = 'blocker_overridden';
+    case CustomerLinked = 'customer_linked';
+    case CustomerUnlinked = 'customer_unlinked';
+    case CustomerCreated = 'customer_created';
+    case DuplicateCheckRequested = 'duplicate_check_requested';
+    case AgreementSwitched = 'agreement_switched';
 
     public function label(): string
     {
@@ -87,6 +92,11 @@ enum AuditEvent: string
             self::ItemExcluded => __('Hire excluded'),
             self::ItemUnexcluded => __('Hire included again'),
             self::BlockerOverridden => __('Blocker overridden'),
+            self::CustomerLinked => __('Client linked to a customer'),
+            self::CustomerUnlinked => __('Client unlinked'),
+            self::CustomerCreated => __('e-conomic customer created'),
+            self::DuplicateCheckRequested => __('Duplicate check requested'),
+            self::AgreementSwitched => __('e-conomic agreement switched'),
         };
     }
 }

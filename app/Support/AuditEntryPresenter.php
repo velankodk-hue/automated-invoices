@@ -41,6 +41,9 @@ final class AuditEntryPresenter
         'auto_link_customers' => 'Link clients automatically',
         'city' => 'City',
         'country' => 'Country',
+        'customer_group_number' => 'Customer group',
+        'customer_name' => 'Customer name',
+        'customer_number' => 'Customer number',
         'cut_over_date' => 'Cut-over date',
         'default_currency' => 'Default currency',
         'default_layout_number' => 'Layout',
@@ -58,12 +61,14 @@ final class AuditEntryPresenter
         'is_adhoc' => 'Ad hoc client',
         'is_excluded' => 'Client excluded',
         'is_active' => 'Active',
+        'match_method' => 'Match method',
         'may_pay_by_link' => 'May pay by link',
         'merchant_charge_rate_bps' => 'Merchant charge rate (basis points)',
         'missed_run_alert_hours' => 'Missed-run alert (hours)',
         'name' => 'Name',
         'note' => 'Note',
         'previous_agreement_number' => 'Previous agreement number',
+        'previous_customer_number' => 'Previous customer',
         'product_domestic' => 'Product, domestic',
         'product_international' => 'Product, international',
         'product_merchant_charge' => 'Product, merchant charge',
@@ -79,6 +84,7 @@ final class AuditEntryPresenter
         'to' => 'To',
         'token_name' => 'Token name',
         'two_factor_grace_days' => 'Grace period (days)',
+        'vat_zone_number' => 'VAT zone',
     ];
 
     /** Stored result value => label translation key. */

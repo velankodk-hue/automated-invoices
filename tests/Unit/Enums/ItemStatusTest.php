@@ -13,7 +13,8 @@ function itemStatusPairs(): array
         // → failed: a hire that failed before, with no blockers now, waits for a person's retry.
         'received' => ['blocked', 'queued', 'excluded', 'failed'],
         'blocked' => ['queued', 'excluded', 'failed'],
-        'queued' => ['creating_draft', 'blocked', 'excluded'],
+        // → received: waits again while a duplicate-check window covers it later.
+        'queued' => ['creating_draft', 'blocked', 'excluded', 'received'],
         'creating_draft' => ['draft_created', 'failed', 'blocked'],
         'failed' => ['queued', 'blocked', 'excluded'],
         'excluded' => ['received'],

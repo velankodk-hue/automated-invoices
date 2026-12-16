@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\StoresMicroseconds;
+use App\Services\Customers\Data\CustomerCandidate;
 use Carbon\CarbonImmutable;
 use Database\Factories\SourceClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,13 +30,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $may_pay_by_link
  * @property bool $is_excluded
  * @property array<array-key, mixed>|null $raw_payload
+ * @property array<array-key, mixed>|null $customer_candidates
+ * @property CarbonImmutable|null $candidates_checked_at
+ * @property CarbonImmutable|null $candidates_requested_at
  * @property CarbonImmutable $first_seen_at
  * @property CarbonImmutable $last_seen_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Source $source
  */
-#[Fillable(['source_id', 'external_code', 'name', 'email', 'phone', 'address', 'registration_no', 'is_adhoc', 'may_pay_by_link', 'is_excluded', 'raw_payload', 'first_seen_at', 'last_seen_at'])]
+#[Fillable(['source_id', 'external_code', 'name', 'email', 'phone', 'address', 'registration_no', 'is_adhoc', 'may_pay_by_link', 'is_excluded', 'raw_payload', 'customer_candidates', 'candidates_checked_at', 'candidates_requested_at', 'first_seen_at', 'last_seen_at'])]
 final class SourceClient extends Model
 {
     /** @use HasFactory<SourceClientFactory> */
@@ -57,6 +61,9 @@ final class SourceClient extends Model
         'may_pay_by_link' => false,
         'is_excluded' => false,
         'raw_payload' => null,
+        'customer_candidates' => null,
+        'candidates_checked_at' => null,
+        'candidates_requested_at' => null,
     ];
 
     /**
@@ -88,7 +95,25 @@ final class SourceClient extends Model
      */
     public function activeMapping(): HasOne
     {
-        return $this->hasOne(CustomerMapping::class)->whereNull('invalidated_at');
+        // One active link per agreement: only the current agreement's counts.
+        return $this->hasOne(CustomerMapping::class)
+            ->where('economic_agreement_id', EconomicAgreement::current()->id ?? 0)
+            ->whereNull('invalidated_at');
+    }
+
+    /**
+     * The customers the lookup suggested, exact matches first.
+     *
+     * @return list<CustomerCandidate>
+     */
+    public function candidates(): array
+    {
+        $stored = is_array($this->customer_candidates) ? $this->customer_candidates : [];
+
+        return array_values(array_filter(array_map(
+            static fn (mixed $row): ?CustomerCandidate => is_array($row) ? CustomerCandidate::fromArray($row) : null,
+            $stored,
+        )));
     }
 
     /**
@@ -102,6 +127,9 @@ final class SourceClient extends Model
             'may_pay_by_link' => 'boolean',
             'is_excluded' => 'boolean',
             'raw_payload' => 'array',
+            'customer_candidates' => 'array',
+            'candidates_checked_at' => 'datetime',
+            'candidates_requested_at' => 'datetime',
             'first_seen_at' => 'datetime',
             'last_seen_at' => 'datetime',
         ];
