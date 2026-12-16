@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Events\CustomerLinked;
+use App\Events\CustomerMappingInvalidated;
 use App\Events\EconomicConnectionChanged;
 use App\Events\InvoicingSettingsUpdated;
 use App\Events\MerchantChargeDecided;
@@ -17,11 +19,12 @@ use App\Jobs\RecheckBlockersJob;
  */
 final class QueueBlockerRecheck
 {
-    public function handle(InvoicingSettingsUpdated|SourceUpdated|EconomicConnectionChanged|MerchantChargeDecided|SourceClientUpdated $event): void
+    public function handle(InvoicingSettingsUpdated|SourceUpdated|EconomicConnectionChanged|MerchantChargeDecided|SourceClientUpdated|CustomerLinked|CustomerMappingInvalidated $event): void
     {
         $job = match (true) {
             $event instanceof SourceUpdated => RecheckBlockersJob::forSource($event->source->id),
             $event instanceof SourceClientUpdated => RecheckBlockersJob::forClient($event->client->id),
+            $event instanceof CustomerLinked, $event instanceof CustomerMappingInvalidated => RecheckBlockersJob::forClient($event->mapping->source_client_id),
             $event instanceof MerchantChargeDecided => $event->decision->billable_item_id === null ? null : RecheckBlockersJob::forItems([$event->decision->billable_item_id]),
             default => RecheckBlockersJob::all(),
         };

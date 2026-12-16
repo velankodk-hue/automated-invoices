@@ -82,6 +82,8 @@ it('pins a country on one hire only, and resolving never overwrites it until the
 });
 
 it('drops a pinned country when the source sends a different route', function (): void {
+    // The customer lookups ingest queues are tested in Customers\FindCustomerCandidatesTest.
+    Queue::fake([App\Jobs\FindCustomerCandidatesJob::class, App\Jobs\EnsureAdhocMappingJob::class]);
     $source = geoReferenceData();
     blockerWorld();
     $raw = cdsRaw('H1699', ['hire' => ['dropoff_address' => NOWHERE_STOP]]);
@@ -113,6 +115,8 @@ it('answers a payment link once and unblocks the hire; before import the answer 
 });
 
 it('records a decision before the hire is imported, and the hire arrives answered', function (): void {
+    // The customer lookups ingest queues are tested in Customers\FindCustomerCandidatesTest.
+    Queue::fake([App\Jobs\FindCustomerCandidatesJob::class, App\Jobs\EnsureAdhocMappingJob::class]);
     $source = blockerWorld();
     geoReferenceData();
     app(RecordMerchantChargeDecision::class)->handle(superAdmin(), $source, 'h1699', false, null, null);

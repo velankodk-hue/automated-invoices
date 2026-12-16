@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 it('records an answer before the hire is imported, and the import satisfies rule 10 with it', function (): void {
+    // The customer lookups ingest queues are tested in Customers\FindCustomerCandidatesTest.
+    Queue::fake([App\Jobs\FindCustomerCandidatesJob::class, App\Jobs\EnsureAdhocMappingJob::class]);
     $source = blockerWorld();
     $billing = userWithRole(Role::Billing);
 
