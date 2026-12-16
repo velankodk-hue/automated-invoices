@@ -115,16 +115,18 @@ final readonly class IngestPipeline
     }
 
     /**
-     * Stage 2: transforms every pending record of the batch, one transaction each.
+     * Stage 2: transforms the batch's pending records, one transaction each; at most $limit
+     * of them when given, so a queued job stays inside its timeout.
      *
      * @return int the number of records processed
      */
-    public function transformPending(ImportBatch $batch): int
+    public function transformPending(ImportBatch $batch, ?int $limit = null): int
     {
         $ids = RawRecord::query()
             ->where('import_batch_id', $batch->id)
             ->where('status', RawRecordStatus::Pending)
             ->orderBy('id')
+            ->when($limit !== null, fn ($query) => $query->limit((int) $limit))
             ->pluck('id');
 
         $processed = 0;
@@ -170,6 +172,11 @@ final readonly class IngestPipeline
         )));
 
         return $this->finish($source, $run->runId, 0);
+    }
+
+    public function hasPending(ImportBatch $batch): bool
+    {
+        return $this->pendingCount($batch) > 0;
     }
 
     public function finish(Source $source, string $runId, int $waitSeconds = 20): BatchSummary
