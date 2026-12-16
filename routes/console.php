@@ -17,3 +17,6 @@ Schedule::job(new RefreshAgreementCurrenciesJob)->dailyAt('02:00')->onOneServer(
 
 // Safety net (spec §1.4): every open hire is checked again each night.
 Schedule::job(RecheckBlockersJob::all())->dailyAt('02:30')->onOneServer();
+
+// The duplicate-check index (economic_invoice_texts) and any duplicate check still pending.
+Schedule::command('duplicates:check')->dailyAt('03:00')->onOneServer();

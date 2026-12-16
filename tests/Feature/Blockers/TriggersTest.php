@@ -80,6 +80,7 @@ it('fires the settings and source events from their actions, only when something
         'restapi.e-conomic.com/layouts*' => economicResponse('layouts'),
         'restapi.e-conomic.com/payment-terms*' => economicResponse('payment-terms'),
         'restapi.e-conomic.com/vat-zones*' => economicResponse('vat-zones'),
+        'restapi.e-conomic.com/customer-groups*' => economicResponse('customer-groups'),
         'restapi.e-conomic.com/products*' => economicResponse('products'),
         'restapi.e-conomic.com/customers/*' => economicResponse('customer-created'),
     ]);
@@ -101,7 +102,7 @@ it('fires the settings and source events from their actions, only when something
     Event::assertDispatched(SourceUpdated::class);
 
     app(App\Actions\Economic\UpdateInvoicingSettings::class)->handle($admin, [
-        'default_layout_number' => 21, 'default_payment_terms_number' => 1, 'default_vat_zone_number' => 2,
+        'default_layout_number' => 21, 'default_payment_terms_number' => 1, 'default_vat_zone_number' => 2, 'customer_group_number' => 1,
         'product_international' => '1002', 'product_domestic' => '1008', 'product_merchant_charge' => '1007',
         'adhoc_customer_number' => 99999, 'merchant_charge_rate' => '4', 'auto_link_customers' => false, 'missed_run_alert_hours' => 26,
     ]);

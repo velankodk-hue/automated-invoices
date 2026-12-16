@@ -67,6 +67,15 @@ final readonly class BlockerEngine
             return new EvaluationSummary(skipped: 1);
         }
 
+        if ($item->duplicate_checked_at === null && $context->source($item)->coversDuplicateCheck($item)) {
+            // Inside the duplicate-check window and not checked yet: the check runs the engine
+            // when it finishes, so the hire is never queued before it. A hire queued before the
+            // window covered it goes back to waiting.
+            $this->holdForDuplicateCheck($item);
+
+            return new EvaluationSummary(skipped: 1);
+        }
+
         $violations = [];
 
         foreach ($this->registry->rules() as $rule) {
@@ -133,6 +142,22 @@ final readonly class BlockerEngine
         }
 
         return new EvaluationSummary(checked: 1, blocked: $to === ItemStatus::Blocked ? 1 : 0, queued: $to === ItemStatus::Queued ? 1 : 0);
+    }
+
+    private function holdForDuplicateCheck(BillableItem $item): void
+    {
+        if ($item->status !== ItemStatus::Queued) {
+            return;
+        }
+
+        DB::transaction(function () use ($item): void {
+            $locked = BillableItem::query()->whereKey($item->id)->lockForUpdate()->first();
+
+            if ($locked?->status === ItemStatus::Queued && $locked->duplicate_checked_at === null) {
+                $locked->transitionTo(ItemStatus::Received);
+                $item->setRawAttributes($locked->getAttributes(), true);
+            }
+        }, 3);
     }
 
     /**

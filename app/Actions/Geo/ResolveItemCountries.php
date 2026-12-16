@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Geo;
 
+use App\Actions\Duplicates\QueueDuplicateChecks;
 use App\Blockers\BlockerEngine;
 use App\Enums\ItemStatus;
 use App\Events\TripScopeChanged;
@@ -41,6 +42,7 @@ final readonly class ResolveItemCountries
         private CountryResolver $countryResolver,
         private TripScopeResolver $tripScopeResolver,
         private BlockerEngine $blockerEngine,
+        private QueueDuplicateChecks $queueDuplicateChecks,
     ) {}
 
     /**
@@ -55,7 +57,10 @@ final readonly class ResolveItemCountries
             // Retried on a deadlock: parallel jobs may write the same new cache rows.
             $result = DB::transaction(fn (): ResolveSummary => $this->resolveChunk($chunk), self::ATTEMPTS);
             $summary = $summary->merge($result);
-            $this->blockerEngine->evaluate(array_map(static fn (ResolvedItem $item): int => $item->itemId, $result->items));
+            $resolvedIds = array_map(static fn (ResolvedItem $item): int => $item->itemId, $result->items);
+            $this->blockerEngine->evaluate($resolvedIds);
+            // The engine waits for these inside the source's duplicate-check window.
+            $this->queueDuplicateChecks->handle($resolvedIds);
         }
 
         return $summary;
