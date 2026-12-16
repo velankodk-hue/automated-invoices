@@ -108,7 +108,7 @@ describe('get_sync_state', function (): void {
         IngestServer::tool(GetSyncState::class, ['source' => 'cds'])
             ->assertOk()
             ->assertStructuredContent([
-                'schema_version' => '2',
+                'schema_version' => '3',
                 'source' => 'cds',
                 'window_start' => '2026-11-30',
                 'window_end' => '2026-12-14',
@@ -119,7 +119,18 @@ describe('get_sync_state', function (): void {
                     ['external_ref' => 'H1720', 'amount' => null],
                     ['external_ref' => 'H1723', 'amount' => '135.00'],
                 ],
+                'clients_with_email' => [],
             ]);
+    });
+
+    it('lists the clients whose email is already stored, so the task looks up only the others', function (): void {
+        IngestServer::tool(SubmitRecords::class, submitArguments([
+            cdsRaw('H1699', ['client' => ['email' => 'billing@dcp.example', 'phone' => '+45 00 00 00 00']]),
+            cdsRaw('H1723'),
+        ]))->assertOk();
+
+        IngestServer::tool(GetSyncState::class, ['source' => 'cds'])
+            ->assertStructuredContentPath('clients_with_email', ['DCP']);
     });
 
     it('starts the window at the cut-over when that is later', function (): void {

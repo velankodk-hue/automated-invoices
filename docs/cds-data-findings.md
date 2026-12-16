@@ -13,7 +13,7 @@ No single CDS call gives everything. One hire needs three sources:
 | Full details: stops, booker, passengers, payment method, client refs | `get_hire` (one call per hire) | No prices. |
 | Client contact details | `find_client` | Code, name, email, phone, status. No address and no VAT number. |
 
-**Task flow:** one `search_hires` for the window → keep statuses in `importable_statuses` → drop refs we already have → one `get_report_table(Hire)` for the window (page size 500), matched on `hireNo` → `get_hire` for each new hire → send the raw records.
+**Task flow:** one `search_hires` for the window → keep statuses in `importable_statuses` → drop refs we already have → one `get_report_table(Hire)` for the window (page size 500), matched on `hireNo` → `get_hire` for each new hire → `find_client` once for each client code the app has no email for (`clients_with_email` in the sync state), adding only `email` and `phone` to `raw.client` → send the raw records.
 
 ## 2. Confirmed by the data
 - **`fullRevenueIncTax` is the right amount.** It equals fixed/time/distance/waiting revenue + expenses + parking + gratuity − discount + tax. Example: H1727 = 600 (time) + 300 (expenses) = 900.
