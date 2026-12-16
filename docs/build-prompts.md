@@ -1148,5 +1148,125 @@ duplicate-check findings and anything you assumed.
 
 ---
 
+## Phase 8: Draft invoices
+
+```
+PHASE 8: DRAFT INVOICES.
+
+Read first: CLAUDE.md, docs/decisions-log.md (all; especially the phase 4 retry rule
+and VAT zone rule, the phase 5 deferred-update notes, the phase 7a/7b notes for phase 8),
+docs/economic-api-findings.md and docs/economic-samples/ (the draft request/response),
+docs/application-spec.md §1.5 rules 11 and 13, §1.6 (CreateDraftInvoiceJob) and §3.4
+(Invoices), docs/database-schema.md §3.8 (invoices, invoice_lines). Work on a branch
+phase-8-drafts; merge into main at the end and push.
+
+Goal: every queued hire becomes exactly one draft invoice in e-conomic, never two,
+with exactly the lines BuildInvoiceLines shows in the preview. Failures land in the
+right place (blocked with a raised blocker, or failed for a person to retry). Drafts
+only: no booking, no sending.
+
+0. Conventions as before. Plan mode first; ask where the docs don't settle something.
+   Groundwork: job timeouts must be shorter than the queue's retry_after on every
+   connection (7b found RecheckBlockersJob at 900 s vs retry_after 90 s, so a long
+   job could run twice). Fix it (smaller chunks per job and/or per-queue retry_after),
+   and add a test/arch rule that every job's timeout < its connection's retry_after.
+
+1. Safety switch
+   - InvoicingSettings::auto_create_drafts (default OFF), on the Invoicing defaults tab,
+     audited. Off: queued hires wait; the Hires list shows "Queued (drafts paused)" and
+     a "Create drafts now" action (invoices.retry) for selected or all queued hires.
+     On: ItemQueued dispatches the job.
+
+2. CreateDraftInvoiceJob (economic queue; unique per item; tries/backoff for transient
+   errors only)
+   a. Lock the item. Re-run the blocker engine for it under that lock and continue only
+      if it is still queued with 0 open blockers, its trip scope is resolved, and its
+      duplicate check has run when it's inside the window (second guard from 7b).
+   b. transitionTo(creating_draft). Create or reuse the invoices row (unique per item):
+      snapshot customer number, agreement, date, currency, payment terms, layout,
+      recipient, heading, reference = external_ref, the lines from BuildInvoiceLines,
+      and data_hash = the item's data hash the draft is built from (add the column).
+   c. GET /customers/{n} (fresh): it must exist and not be barred. Use ITS vatZone for
+      the recipient (the phase 4 rule: VAT zone belongs to the customer). Not found or
+      barred → raise customer_invalid_in_economic, invoice failed, item blocked.
+   d. Before every POST attempt after the first: findByReference(ref). Found → adopt
+      that draft (store its number and totals) instead of posting again.
+   e. POST /invoices/drafts once per attempt, with references.other = external_ref,
+      the ad hoc recipient (name, address) for ad hoc clients, and exactly the
+      snapshot lines (amounts as 2-decimal numbers from minor units).
+   f. Outcomes:
+      - 201 → store draft number, due date and totals (parsed to minor units).
+        If e-conomic's net total ≠ our net total, still keep the draft but flag the
+        invoice ("total mismatch") and show it in Invoices and the sheet.
+        Invoice draft_created; item draft_created; then ApplyPendingUpdate (phase 5).
+      - 400 validation → economic_rejected raised with e-conomic's message (and
+        logId), invoice failed, item blocked. No retry.
+      - 401/403 → mark the agreement invalid (the connection rule then blocks
+        everything); item back to queued without counting an attempt.
+      - 404 customer → as in c.
+      - Timeout / 5xx / connection error → never re-POST blindly: the next attempt
+        starts with findByReference (d). 429 → respect Retry-After.
+      - Attempts exhausted → invoice failed, item failed, retry_required_at set.
+   g. Every call is in api_logs with the invoice as the morph target.
+
+3. Pending updates (phase 5 note): when the job ends, ApplyPendingUpdate compares the
+   deferred record's data hash with the invoice's data_hash: equal → no change (the
+   change was reverted); different → changed_after_draft. Fix the bug logged in 7b's
+   decisions log the same way.
+
+4. Retry and changed-after-draft
+   - Retry (invoices.retry): failed → queued for a person, clears retry_required_at,
+     audited; bulk from the Hires and Invoices lists.
+   - Changed after draft: the sheet shows what changed (old → new: amount, route,
+     date, client) from the deferred record vs the invoice snapshot. Actions:
+     "Mark reviewed" (audited, note) and, if verified on the test company that a draft
+     can be updated (PUT /invoices/drafts/{n}) while it's still a draft, "Update draft
+     in e-conomic" (rebuild lines, same rules: GET customer first, never blind
+     retries). Verify PUT first and record the finding; if it isn't supported, build
+     only "Mark reviewed" and tell me.
+
+5. Invoices screen (spec §3.4; invoices.view)
+   - Replaces the placeholder. Tabs: Draft created · Failed · Changed after draft ·
+     Total mismatch. Columns: draft no., hire ref, customer, invoice date, amount,
+     currency, status, created. Filters, search, paginated.
+   - Invoice sheet laid out like an e-conomic invoice: customer block left; date, due
+     date, currency, payment terms, VAT zone, layout right; lines; totals. "Open in
+     e-conomic" (external link, no wire:navigate) and the PDF (streamed through a
+     controller with permission check, downloaded, not wire:navigate).
+   - Hire sheet: "Open draft" and the invoice tab show the real draft once created.
+
+6. Invoice date: the draft's date is the day it's created (Europe/Copenhagen); e-conomic
+   computes the due date from the payment terms. Ask me before building if the docs
+   say otherwise.
+
+Tests (Pest; Http::fake with the samples):
+- Happy path: domestic 1008, international 1002, merchant 100.00 → 104.00, ad hoc
+  recipient, the customer's VAT zone used, references.other = hire ref.
+- No double draft: timeout after POST → next attempt finds the draft by reference and
+  adopts it (exactly one POST in the log); unique job; two workers.
+- 400 → economic_rejected + blocked; barred/404 customer → rule 11 + blocked;
+  401 → agreement invalid; 5xx then success; attempts exhausted → failed and not
+  re-queued by the nightly check; Retry → queued.
+- Second guard: unresolved scope, duplicate check pending, new blocker → no POST.
+- Total mismatch flagged; pending update equal hash → no flag, different → flagged.
+- Safety switch off → nothing dispatched; "Create drafts now" works.
+- Job timeout < retry_after for every job.
+- Invoices screen permissions, PDF permission.
+
+Verification (in addition to /check), on our TEST company only:
+- Turn auto_create_drafts on, let the 8 queued local hires become drafts. Report per
+  hire: draft number, product(s), amounts, VAT zone, e-conomic's totals vs ours.
+- Open two drafts in e-conomic (I'll check them too) and one PDF in the app.
+- Simulate a timeout once (local fake) and show the api_logs proving one POST.
+- Report the PUT finding.
+
+Out of scope: booking and sending invoices, notifications and the dashboard (phase 9).
+
+When finished, list the job's states and outcomes, the e-conomic calls per draft, the
+screens, the findings and anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 8–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompts for phases 9–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
