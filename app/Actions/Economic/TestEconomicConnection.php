@@ -30,6 +30,7 @@ final readonly class TestEconomicConnection
     public function __construct(
         private EconomicClient $client,
         private CredentialsResolver $resolver,
+        private MarkAgreementInvalid $markAgreementInvalid,
     ) {}
 
     /**
@@ -85,16 +86,11 @@ final readonly class TestEconomicConnection
     private function recordFailure(User $actor, ?EconomicAgreement $agreement, EconomicException $exception): void
     {
         if ($agreement instanceof EconomicAgreement && ! $exception instanceof EconomicNotConnectedException) {
-            $wasConnected = $agreement->status === AgreementStatus::Connected;
-
             // Only a rejected token says the connection is broken; an outage says nothing about it.
-            $agreement->update(array_filter([
-                'status' => $exception instanceof EconomicAuthenticationException ? AgreementStatus::Invalid : null,
-                'last_error' => $exception->getMessage(),
-            ], static fn (mixed $value): bool => $value !== null));
-
-            if ($wasConnected && $exception instanceof EconomicAuthenticationException) {
-                EconomicConnectionChanged::dispatch('invalid');
+            if ($exception instanceof EconomicAuthenticationException) {
+                $this->markAgreementInvalid->handle($agreement, $exception, $actor);
+            } else {
+                $agreement->update(['last_error' => $exception->getMessage()]);
             }
         }
 

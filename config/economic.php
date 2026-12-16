@@ -22,6 +22,10 @@ return [
 
     'rest_base_url' => env('ECONOMIC_REST_BASE_URL', 'https://restapi.e-conomic.com'),
 
+    // The web app's page for a draft invoice; {number} is the draft number. Empty hides "Open in
+    // e-conomic". Check it on the agreement in use: e-conomic may change its web URLs.
+    'web_draft_url' => env('ECONOMIC_WEB_DRAFT_URL', 'https://secure.e-conomic.com/sales/invoicing/drafts/{number}'),
+
     'openapi_base_url' => env('ECONOMIC_OPENAPI_BASE_URL'),
 
     // Seconds.
