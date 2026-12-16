@@ -11,6 +11,7 @@ use App\Events\EconomicConnectionChanged;
 use App\Exceptions\AgreementSwitchNeedsConfirmation;
 use App\Jobs\RefreshAgreementCurrenciesJob;
 use App\Models\EconomicAgreement;
+use App\Models\SourceClient;
 use App\Models\User;
 use App\Services\Economic\Data\AgreementData;
 use App\Services\Economic\EconomicClient;
@@ -23,6 +24,7 @@ use App\Services\Economic\Support\CredentialsResolver;
 use App\Services\Economic\Support\EconomicCredentials;
 use App\Support\Audit;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -59,42 +61,40 @@ final readonly class ConnectEconomicAgreement
 
         $remote = $this->verify($this->resolver->forGrantToken($grantToken));
         $existing = EconomicAgreement::current();
+        $switching = $existing instanceof EconomicAgreement && $existing->agreement_number !== $remote->agreementNumber;
 
-        // Invoices and customer links hold numbers that only mean something in the old agreement.
-        if ($existing instanceof EconomicAgreement
-            && $existing->agreement_number !== $remote->agreementNumber
-            && ($existing->invoices()->exists() || $existing->customerMappings()->exists())) {
-            throw ValidationException::withMessages(['grantToken' => __('This token opens agreement :new, but invoices or client links already belong to agreement :old. Use a token for agreement :old.', [
-                'new' => $remote->agreementNumber,
-                'old' => $existing->agreement_number,
-            ])]);
-        }
-
-        if ($existing instanceof EconomicAgreement
-            && $existing->agreement_number !== $remote->agreementNumber
-            && $confirmedAgreementNumber !== $remote->agreementNumber) {
+        if ($switching && $confirmedAgreementNumber !== $remote->agreementNumber) {
             throw new AgreementSwitchNeedsConfirmation($remote->agreementNumber, $remote->companyName, $existing->agreement_number);
         }
 
-        $event = $existing?->grant_token === null ? AuditEvent::EconomicConnected : AuditEvent::EconomicTokenReplaced;
+        $event = match (true) {
+            $switching => AuditEvent::AgreementSwitched,
+            $existing?->grant_token === null => AuditEvent::EconomicConnected,
+            default => AuditEvent::EconomicTokenReplaced,
+        };
         $previousNumber = $existing?->agreement_number;
 
         // Lists cached for the old agreement must not show up for the new one.
         $this->referenceData->refresh();
 
-        $agreement = $existing ?? new EconomicAgreement;
-        $agreement->fill([
-            'name' => $remote->companyName,
-            'agreement_number' => $remote->agreementNumber,
-            'grant_token' => $grantToken,
-            'granted_by_name' => $remote->userName,
-            'granted_by_email' => $remote->userEmail,
-            'status' => AgreementStatus::Connected,
-            'verified_at' => now(),
-            'last_error' => null,
-            // Another agreement has its own currencies: fetched again right after this.
-            ...($previousNumber !== null && $previousNumber !== $remote->agreementNumber ? ['currencies' => null, 'currencies_refreshed_at' => null] : []),
-        ])->save();
+        // One transaction: a failed save must not leave the old row revoked and no new one.
+        $agreement = DB::transaction(function () use ($switching, $existing, $remote, $grantToken, $previousNumber): EconomicAgreement {
+            $agreement = $switching ? $this->switchFrom($existing, $remote->agreementNumber) : ($existing ?? new EconomicAgreement);
+            $agreement->fill([
+                'name' => $remote->companyName,
+                'agreement_number' => $remote->agreementNumber,
+                'grant_token' => $grantToken,
+                'granted_by_name' => $remote->userName,
+                'granted_by_email' => $remote->userEmail,
+                'status' => AgreementStatus::Connected,
+                'verified_at' => now(),
+                'last_error' => null,
+                // Another agreement has its own currencies: fetched again right after this.
+                ...($previousNumber !== null && $previousNumber !== $remote->agreementNumber ? ['currencies' => null, 'currencies_refreshed_at' => null] : []),
+            ])->save();
+
+            return $agreement;
+        });
 
         Audit::record($event, $agreement, array_filter([
             'agreement_number' => $remote->agreementNumber,
@@ -108,6 +108,22 @@ final readonly class ConnectEconomicAgreement
         EconomicConnectionChanged::dispatch($event->value);
 
         return $agreement;
+    }
+
+    /**
+     * Each agreement keeps its own row: the old one keeps its invoices and client links (their
+     * numbers only mean something there) and loses its token. Every client is unlinked on the
+     * new agreement until it is linked there; the lookup's suggestions named the old company's
+     * customers, so they go. Switching back reuses the old row and its links.
+     */
+    private function switchFrom(EconomicAgreement $old, int $newAgreementNumber): EconomicAgreement
+    {
+        return DB::transaction(function () use ($old, $newAgreementNumber): EconomicAgreement {
+            $old->fill(['grant_token' => null, 'status' => AgreementStatus::Revoked])->save();
+            SourceClient::query()->update(['customer_candidates' => null, 'candidates_checked_at' => null, 'candidates_requested_at' => null]);
+
+            return EconomicAgreement::query()->firstOrNew(['agreement_number' => $newAgreementNumber]);
+        });
     }
 
     private function verify(EconomicCredentials $credentials): AgreementData

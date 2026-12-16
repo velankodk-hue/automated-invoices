@@ -39,6 +39,7 @@ function fakeEconomicReference(?int $customerNumber = 111): void
         'restapi.e-conomic.com/layouts*' => economicResponse('layouts'),
         'restapi.e-conomic.com/payment-terms*' => economicResponse('payment-terms'),
         'restapi.e-conomic.com/vat-zones*' => economicResponse('vat-zones'),
+        'restapi.e-conomic.com/customer-groups*' => economicResponse('customer-groups'),
         'restapi.e-conomic.com/products*' => economicResponse('products'),
         'restapi.e-conomic.com/customers/*' => $customerNumber === null
             ? economicResponse('customer-not-found', 404)
@@ -135,32 +136,6 @@ describe('e-conomic connection', function (): void {
         expect(EconomicAgreement::query()->exists())->toBeFalse();
     });
 
-    it('refuses a token for another agreement once invoices exist', function (): void {
-        $agreement = EconomicAgreement::factory()->create(['agreement_number' => 1111111]);
-        App\Models\Invoice::factory()->create(['economic_agreement_id' => $agreement->id]);
-        Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
-
-        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
-            ->set('grantToken', 'other-agreement-token')
-            ->call('connect')
-            ->assertHasErrors('grantToken');
-
-        expect($agreement->refresh()->agreement_number)->toBe(1111111);
-    });
-
-    it('refuses a token for another agreement once clients are linked', function (): void {
-        $agreement = EconomicAgreement::factory()->create(['agreement_number' => 1111111]);
-        App\Models\CustomerMapping::factory()->create(['economic_agreement_id' => $agreement->id]);
-        Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
-
-        Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
-            ->set('grantToken', 'other-agreement-token')
-            ->call('connect')
-            ->assertHasErrors('grantToken');
-
-        expect($agreement->refresh()->agreement_number)->toBe(1111111);
-    });
-
     it('stores and shows who granted the token', function (): void {
         Http::fake(['restapi.e-conomic.com/self' => economicResponse('self')]);
 
@@ -252,14 +227,45 @@ describe('e-conomic connection', function (): void {
                 ->assertSet('pendingSwitch', null)
                 ->assertSet('showConnect', false);
 
-            expect($this->current->refresh())
-                ->agreement_number->toBe(2477189)
-                ->grant_token->toBe('token-for-another-company')
+            $new = EconomicAgreement::query()->where('agreement_number', 2477189)->sole();
+
+            expect($new->isNot($this->current))->toBeTrue()
+                ->and(EconomicAgreement::current()?->is($new))->toBeTrue()
+                ->and($new->grant_token)->toBe('token-for-another-company')
                 ->and(session()->has(EconomicConnection::PENDING_TOKEN_KEY))->toBeFalse()
-                ->and(economicAudit(AuditEvent::EconomicTokenReplaced)?->properties->get('previous_agreement_number'))->toBe(1111111)
+                ->and(economicAudit(AuditEvent::AgreementSwitched)?->properties->get('previous_agreement_number'))->toBe(1111111)
                 // The old company's currencies must not decide the new one's hires.
-                ->and($this->current->currencies)->toBeNull()
-                ->and($this->current->currencies_refreshed_at)->toBeNull();
+                ->and($new->currencies)->toBeNull()
+                ->and($new->currencies_refreshed_at)->toBeNull()
+                // The old agreement keeps its row, without its token.
+                ->and($this->current->refresh())
+                ->agreement_number->toBe(1111111)
+                ->grant_token->toBeNull()
+                ->status->toBe(AgreementStatus::Revoked);
+        });
+
+        it('keeps the invoices and client links with the old agreement and leaves every client unlinked on the new one', function (): void {
+            $invoice = App\Models\Invoice::factory()->create(['economic_agreement_id' => $this->current->id]);
+            $mapping = App\Models\CustomerMapping::factory()->create(['economic_agreement_id' => $this->current->id]);
+            $mapping->sourceClient->forceFill(['customer_candidates' => [['number' => 5, 'name' => 'Old company customer']], 'candidates_checked_at' => now()])->save();
+
+            Livewire::actingAs(superAdmin())->test(EconomicConnection::class)
+                ->call('openConnect')
+                ->set('grantToken', 'token-for-another-company')
+                ->call('connect')
+                ->set('confirmAgreementNumber', '2477189')
+                ->call('confirmSwitch')
+                ->assertHasNoErrors();
+
+            $new = EconomicAgreement::current();
+
+            expect($new?->agreement_number)->toBe(2477189)
+                ->and($invoice->refresh()->economic_agreement_id)->toBe($this->current->id)
+                ->and($mapping->refresh()->invalidated_at)->toBeNull()
+                ->and($mapping->economic_agreement_id)->toBe($this->current->id)
+                ->and(App\Models\CustomerMapping::query()->where('economic_agreement_id', $new?->id)->exists())->toBeFalse()
+                // The suggestions named the old company's customers.
+                ->and($mapping->sourceClient->refresh()->customer_candidates)->toBeNull();
         });
 
         it('asks for the token again once the pending switch has expired', function (): void {
@@ -381,6 +387,7 @@ describe('invoicing defaults', function (): void {
             'layout' => '21',
             'paymentTerms' => '1',
             'vatZone' => '2',
+            'customerGroup' => '1',
             'productInternational' => '1002',
             'productDomestic' => '1008',
             'productMerchantCharge' => '1007',
@@ -477,8 +484,8 @@ describe('invoicing defaults', function (): void {
             ->call('refreshReferenceData')
             ->assertDispatched('toast');
 
-        // 4 lists to render, then on refresh 4 lists again plus the ad hoc customer.
-        Http::assertSentCount(9);
+        // 5 lists to render, then on refresh 5 lists again plus the ad hoc customer.
+        Http::assertSentCount(11);
     });
 
     it('opens without calling e-conomic once the lists and the customer are cached', function (): void {
@@ -585,6 +592,7 @@ describe('invoicing defaults', function (): void {
         $referenceData->layouts();
         $referenceData->paymentTerms();
         $referenceData->vatZones();
+        $referenceData->customerGroups();
         $referenceData->products();
 
         $settingsPage()->assertOk()
