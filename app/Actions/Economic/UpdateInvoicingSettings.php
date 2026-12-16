@@ -37,11 +37,12 @@ final readonly class UpdateInvoicingSettings
     {
         Gate::forUser($actor)->authorize(Permission::SettingsManage->value);
 
-        /** @var array{default_layout_number: int|string, default_payment_terms_number: int|string, default_vat_zone_number: int|string, product_international: string, product_domestic: string, product_merchant_charge: string, adhoc_customer_number: int|string, merchant_charge_rate: string, auto_link_customers: bool, missed_run_alert_hours: int|string} $validated */
+        /** @var array{default_layout_number: int|string, default_payment_terms_number: int|string, default_vat_zone_number: int|string, customer_group_number: int|string, product_international: string, product_domestic: string, product_merchant_charge: string, adhoc_customer_number: int|string, merchant_charge_rate: string, auto_link_customers: bool, missed_run_alert_hours: int|string} $validated */
         $validated = Validator::make($input, [
             'default_layout_number' => ['required', 'integer', 'min:1'],
             'default_payment_terms_number' => ['required', 'integer', 'min:1'],
             'default_vat_zone_number' => ['required', 'integer', 'min:1'],
+            'customer_group_number' => ['required', 'integer', 'min:1'],
             'product_international' => ['required', 'string', 'max:25'],
             'product_domestic' => ['required', 'string', 'max:25'],
             'product_merchant_charge' => ['required', 'string', 'max:25'],
@@ -63,6 +64,7 @@ final readonly class UpdateInvoicingSettings
             'default_layout_number' => (int) $validated['default_layout_number'],
             'default_payment_terms_number' => (int) $validated['default_payment_terms_number'],
             'default_vat_zone_number' => (int) $validated['default_vat_zone_number'],
+            'customer_group_number' => (int) $validated['customer_group_number'],
             'product_international' => trim($validated['product_international']),
             'product_domestic' => trim($validated['product_domestic']),
             'product_merchant_charge' => trim($validated['product_merchant_charge']),

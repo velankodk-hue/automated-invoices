@@ -72,7 +72,7 @@ it('links the audit entries of actions that call e-conomic to their calls', func
     'connect' => [AuditEvent::EconomicTokenReplaced->value, fn (App\Models\User $user) => app(App\Actions\Economic\ConnectEconomicAgreement::class)->handle($user, 'new-token')],
     'test' => [AuditEvent::EconomicConnectionTested->value, fn (App\Models\User $user) => app(App\Actions\Economic\TestEconomicConnection::class)->handle($user)],
     'invoicing defaults' => [AuditEvent::InvoicingSettingsChanged->value, fn (App\Models\User $user) => app(App\Actions\Economic\UpdateInvoicingSettings::class)->handle($user, [
-        'default_layout_number' => '21', 'default_payment_terms_number' => '1', 'default_vat_zone_number' => '2',
+        'default_layout_number' => '21', 'default_payment_terms_number' => '1', 'default_vat_zone_number' => '2', 'customer_group_number' => '1',
         'product_international' => '1002', 'product_domestic' => '1008', 'product_merchant_charge' => '1007',
         'adhoc_customer_number' => '111', 'merchant_charge_rate' => '2.5', 'auto_link_customers' => false, 'missed_run_alert_hours' => '24',
     ])],

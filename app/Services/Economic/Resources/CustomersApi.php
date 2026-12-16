@@ -39,6 +39,19 @@ final readonly class CustomersApi
     }
 
     /**
+     * Every customer with exactly this email (several customers may share one).
+     *
+     * @return list<CustomerData>
+     */
+    public function findAllByEmail(string $email): array
+    {
+        return array_map(
+            CustomerData::fromFields(...),
+            $this->client->get('/customers', ['filter' => EconomicFilter::eq('email', trim($email))])->collection(),
+        );
+    }
+
+    /**
      * Up to five customers whose name contains $name.
      *
      * @return list<CustomerData>

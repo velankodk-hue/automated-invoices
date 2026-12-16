@@ -17,6 +17,7 @@ final readonly class NewCustomerData
         public int $vatZoneNumber,
         public ?int $customerNumber = null,
         public ?string $email = null,
+        public ?int $layoutNumber = null,
     ) {}
 
     /**
@@ -35,6 +36,7 @@ final readonly class NewCustomerData
             'customerGroup' => ['customerGroupNumber' => $this->customerGroupNumber],
             'paymentTerms' => ['paymentTermsNumber' => $this->paymentTermsNumber],
             'vatZone' => ['vatZoneNumber' => $this->vatZoneNumber],
+            'layout' => $this->layoutNumber === null ? null : ['layoutNumber' => $this->layoutNumber],
         ], static fn (mixed $value): bool => $value !== null);
     }
 }
