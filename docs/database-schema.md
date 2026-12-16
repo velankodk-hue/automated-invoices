@@ -83,7 +83,7 @@ erDiagram
 
 ### 3.3 e-conomic connection and global settings
 
-**`economic_agreements`**: one row. Its token is shared by every user and by background jobs.
+**`economic_agreements`**: one row per agreement ever connected; the current one is the last connected (`verified_at`), and only it holds a token. Its token is shared by every user and by background jobs. A switch keeps the old row (token cleared, status `revoked`) with its invoices and client links.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -111,6 +111,7 @@ erDiagram
 | merchant_charge_rate_bps | 400 |
 | adhoc_customer_number | 111 |
 | auto_link_customers | true |
+| customer_group_number | 1 (for customers created from the app) |
 | missed_run_alert_hours | 26 |
 
 ### 3.4 Ingest
@@ -207,6 +208,7 @@ Indexes: `(source_id, external_ref)`, `(import_batch_id, status)`.
 | data_hash | char(64) ascii_bin | Hash of the transformed data (`CanonicalItemHash`), not of the raw payload; decides duplicate / updated |
 | latest_data_hash | char(64) ascii_bin null | Data hash of what the source sent last (the item's own stays frozen under a draft) |
 | open_blocker_count | smallint unsigned default 0 | |
+| duplicate_checked_at | datetime(6) null | Phase 7b: set when the duplicate check ran; inside the source's window the engine waits for it |
 | changed_after_draft_at | datetime(6) null | |
 | excluded_at | datetime(6) null | |
 | excluded_by | FK users null | |
@@ -267,6 +269,24 @@ Indexes: `(resolved_at, type)`, `(billable_item_id, resolved_at)`.
 | invalidated_at | datetime(6) null | |
 | invalidated_reason | text null | |
 | active_key | varchar(64) **stored generated** | `IF(invalidated_at IS NULL, CONCAT(source_client_id,':',economic_agreement_id), NULL)`. **Unique.** |
+
+Also on `source_clients` (phase 7b): `customer_candidates json null` (up to 5 `{number, name, email, barred, matched_on, exact}` from the lookup), `candidates_checked_at`, `candidates_requested_at` (datetime(6) null).
+
+**`economic_invoice_texts`** (duplicate-check index, phase 7b; pruned once every source's `duplicate_check_until` has passed)
+
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint unsigned PK | |
+| economic_agreement_id | FK economic_agreements | cascade |
+| kind | varchar(16) | CHECK: `draft`, `booked` |
+| invoice_number | bigint unsigned | Unique with agreement and kind |
+| invoice_date | date | Indexed with agreement |
+| customer_number | bigint unsigned null | |
+| customer_name | varchar(255) null | The recipient's name |
+| net_amount_minor | bigint | |
+| currency | char(3) | CHECK |
+| search_text | text | Other reference, heading, text lines and line descriptions, upper-case |
+| indexed_at | datetime(6) | |
 
 ### 3.7 Pricing rules and country data
 
