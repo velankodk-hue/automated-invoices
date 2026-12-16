@@ -11,9 +11,11 @@ use App\Enums\RawRecordStatus;
 use App\Enums\Tone;
 use App\Enums\TripScope;
 use App\Livewire\Concerns\DispatchesToasts;
+use App\Models\EconomicAgreement;
 use App\Models\ImportBatch;
 use App\Models\RawRecord;
 use App\Models\Source;
+use App\Services\Invoicing\EconomicInvoiceIndex;
 use App\Support\Format;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -200,6 +202,27 @@ final class Imports extends Component
             RawRecordStatus::Pending => Tone::Queued,
             RawRecordStatus::Duplicate => Tone::Neutral,
         };
+    }
+
+    /**
+     * The duplicate-check index of e-conomic invoices: progress of a run, or the last one.
+     * Null while no source is inside its duplicate-check window.
+     *
+     * @return array{running: bool, fetched: int, total: int, finished_at: string|null, last_count: int|null, last_seconds: int|null}|null
+     */
+    #[Computed]
+    public function invoiceIndex(): ?array
+    {
+        $index = app(EconomicInvoiceIndex::class);
+        $agreement = EconomicAgreement::current();
+
+        if (! $agreement instanceof EconomicAgreement || $index->windowStart() === null) {
+            return null;
+        }
+
+        $state = $index->state($agreement);
+
+        return array_intersect_key($state, array_flip(['running', 'fetched', 'total', 'finished_at', 'last_count', 'last_seconds']));
     }
 
     public function paginationView(): string

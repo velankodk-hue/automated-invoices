@@ -178,6 +178,7 @@ final class Hires extends Component
 
     /** The sheet changed the hire: counts, cards and the row may differ now. */
     #[On('hire-updated')]
+    #[On('client-linked')]
     public function refreshList(): void
     {
         unset($this->hires, $this->statusCounts, $this->blockerCounts);

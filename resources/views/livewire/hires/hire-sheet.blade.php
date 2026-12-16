@@ -53,6 +53,8 @@
         </x-ui.alert>
     @elseif ($item->trip_scope_resolved_at === null)
         <x-ui.alert variant="info">{{ __('The route is being checked. Blockers appear when that is done.') }}</x-ui.alert>
+    @elseif ($this->duplicateCheckPending())
+        <x-ui.alert variant="info" :title="__('Duplicate check pending')">{{ __('e-conomic is searched for an invoice that already has this hire. Blockers appear when that is done.') }}</x-ui.alert>
     @elseif ($blockers->isEmpty())
         <x-ui.alert variant="success" :title="__('No blockers')">
             {{ match ($item->status) {
@@ -70,9 +72,27 @@
                     <x-ui.blocker-banner :title="$blocker->type->label()" wire:key="blocker-{{ $blocker->id }}">
                         {{ $blocker->message() }}
                         @if ($blocker->type === \App\Enums\BlockerType::CustomerNotLinked)
-                            <span class="text-text-muted">{{ __('Linking clients comes in phase 7b.') }}</span>
+                            @include('livewire.hires.partials.customer-blocker', ['blocker' => $blocker, 'client' => $client])
+                        @elseif ($blocker->type === \App\Enums\BlockerType::PossibleDuplicateInvoice)
+                            @include('livewire.hires.partials.duplicate-blocker', ['blocker' => $blocker])
                         @endif
                         <x-slot:actions>
+                            @if ($blocker->type === \App\Enums\BlockerType::CustomerNotLinked && $this->canFix($blocker))
+                                @can(\App\Enums\Permission::CustomersCreate->value)
+                                    <x-ui.button size="sm" variant="secondary" wire:click="$dispatch('create-customer', { clientId: {{ $client->id }} })">{{ __('Create customer') }}</x-ui.button>
+                                @endcan
+                                <x-ui.button size="sm" variant="ghost" icon="arrow-path" wire:click="searchCustomersAgain">{{ __('Search again') }}</x-ui.button>
+                            @endif
+                            @if ($blocker->type === \App\Enums\BlockerType::PossibleDuplicateInvoice)
+                                @if ($this->canCheckDuplicateAgain())
+                                    <x-ui.button size="sm" variant="ghost" icon="arrow-path" wire:click="checkDuplicateAgain">{{ __('Check again') }}</x-ui.button>
+                                @endif
+                                @if ($item->status->canTransitionTo(\App\Enums\ItemStatus::Excluded))
+                                    @can(\App\Enums\Permission::ItemsExclude->value)
+                                        <x-ui.button size="sm" variant="secondary" wire:click="openExclude">{{ __('Exclude') }}</x-ui.button>
+                                    @endcan
+                                @endif
+                            @endif
                             @if ($fix !== null)
                                 @if ($this->canFix($blocker))
                                     @isset($fix['href'])
@@ -105,7 +125,18 @@
                     <dt @class(['text-text-muted', 'font-semibold text-danger' => isset($blockedFields['client.code'])])>{{ __('Client') }}</dt>
                     <dd>{{ $client->name }} <span class="font-mono text-xs text-text-muted">{{ $client->external_code }}</span></dd>
                     <dt class="text-text-muted">{{ __('e-conomic customer') }}</dt>
-                    <dd>{{ $client->activeMapping?->economic_customer_number ?? __('Not linked') }}</dd>
+                    <dd class="flex flex-wrap items-center gap-2">
+                        @if ($client->activeMapping)
+                            <span><span class="font-mono tabular-nums">{{ $client->activeMapping->economic_customer_number }}</span> · {{ $client->activeMapping->economic_customer_name }}</span>
+                            <span class="text-text-muted">· {{ $client->activeMapping->match_method->label() }}</span>
+                        @else
+                            <span>{{ __('Not linked') }}</span>
+                        @endif
+                        @can(\App\Enums\Permission::CustomersLink->value)
+                            <x-ui.button variant="ghost" size="sm" wire:click="$dispatch('link-customer', { clientId: {{ $client->id }} })">{{ $client->activeMapping ? __('Relink') : __('Link') }}</x-ui.button>
+                            <x-ui.link :href="route('clients', ['client' => $client->id])" navigate class="text-sm">{{ __('Open client') }}</x-ui.link>
+                        @endcan
+                    </dd>
                     <dt @class(['text-text-muted', 'font-semibold text-danger' => isset($blockedFields['invoice.recipient_name'])])>{{ __('Recipient') }}</dt>
                     <dd class="flex flex-wrap items-center gap-2">
                         <span>{{ $item->recipient_name ?? \App\Support\Format::EMPTY }}</span>

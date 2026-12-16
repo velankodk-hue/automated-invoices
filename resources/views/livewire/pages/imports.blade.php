@@ -1,6 +1,20 @@
 <div class="contents">
     <x-ui.page-header :title="__('Imports')" :subtitle="__('Every batch received from an import source, with what was accepted and rejected.')" />
 
+    @php($invoiceIndex = $this->invoiceIndex)
+    @if ($invoiceIndex)
+        <x-ui.alert variant="info" :title="__('Duplicate-check index')" data-invoice-index>
+            @if ($invoiceIndex['running'])
+                <span wire:poll.5s role="status">{{ __('Fetching e-conomic invoices: :fetched of :total.', ['fetched' => $invoiceIndex['fetched'], 'total' => $invoiceIndex['total']]) }}</span>
+            @elseif ($invoiceIndex['finished_at'])
+                {{ __('Last updated') }} <x-ui.datetime :value="\Carbon\CarbonImmutable::parse($invoiceIndex['finished_at'])" />
+                · {{ trans_choice(':count invoice fetched in :seconds s.|:count invoices fetched in :seconds s.', (int) $invoiceIndex['last_count'], ['count' => (int) $invoiceIndex['last_count'], 'seconds' => (int) $invoiceIndex['last_seconds']]) }}
+            @else
+                {{ __('Not built yet. It is built in the background; hires inside the duplicate-check window wait for it.') }}
+            @endif
+        </x-ui.alert>
+    @endif
+
     <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
             @if ($this->sources->count() > 1)
