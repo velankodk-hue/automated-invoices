@@ -36,10 +36,13 @@ enum RawRecordReason: string
     /** A deferred update replaced by a later one before it was applied. */
     case Superseded = 'superseded';
 
+    /** The source went back to the data the draft was built from: nothing to apply. */
+    case Reverted = 'reverted';
+
     public function isDataError(): bool
     {
         return match ($this) {
-            self::StatusNotImportable, self::BeforeCutOver, self::Superseded => false,
+            self::StatusNotImportable, self::BeforeCutOver, self::Superseded, self::Reverted => false,
             default => true,
         };
     }
@@ -55,6 +58,7 @@ enum RawRecordReason: string
             self::StatusNotImportable => __('Status not importable'),
             self::BeforeCutOver => __('Before cut-over'),
             self::Superseded => __('Superseded'),
+            self::Reverted => __('Reverted to the draft\'s data'),
         };
     }
 }

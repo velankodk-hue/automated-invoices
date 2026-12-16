@@ -12,6 +12,7 @@ use App\Exceptions\InvalidStatusTransition;
 use App\Exceptions\StaleStatusTransition;
 use App\Models\Concerns\HasUlidRouteKeys;
 use App\Models\Concerns\StoresMicroseconds;
+use App\Services\Invoicing\Data\PostalAddress;
 use App\Support\Money;
 use Brick\Money\Money as BrickMoney;
 use Carbon\CarbonImmutable;
@@ -55,7 +56,10 @@ use InvalidArgumentException;
  * @property string|null $partner_name
  * @property string|null $client_reference
  * @property string|null $recipient_name
- * @property string|null $recipient_address
+ * @property string|null $recipient_street
+ * @property string|null $recipient_zip
+ * @property string|null $recipient_city
+ * @property string|null $recipient_country_code
  * @property string $currency
  * @property int|null $amount_minor
  * @property int|null $revenue_ex_tax_minor
@@ -79,7 +83,7 @@ use InvalidArgumentException;
  * @property-read ImportBatch $importBatch
  * @property-read SourceClient $sourceClient
  */
-#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'trip_scope_method', 'trip_scope_resolved_at', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_address', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason', 'exclusion_kind', 'retry_required_at', 'duplicate_checked_at'])]
+#[Fillable(['source_id', 'external_ref', 'booking_ref', 'import_batch_id', 'source_client_id', 'status_in_source', 'service_type', 'service_started_at', 'service_time_tbc', 'service_ended_at', 'completed_at', 'source_time_zone', 'source_city', 'pickup_address', 'dropoff_address', 'description', 'trip_scope', 'trip_scope_method', 'trip_scope_resolved_at', 'vehicle_type', 'chauffeur_name', 'partner_name', 'client_reference', 'recipient_name', 'recipient_street', 'recipient_zip', 'recipient_city', 'recipient_country_code', 'currency', 'amount_minor', 'revenue_ex_tax_minor', 'cost_minor', 'payload', 'data_hash', 'open_blocker_count', 'changed_after_draft_at', 'pending_update_at', 'latest_data_hash', 'latest_amount_minor', 'excluded_at', 'excluded_by', 'excluded_reason', 'exclusion_kind', 'retry_required_at', 'duplicate_checked_at'])]
 #[RouteKey('ulid')]
 final class BillableItem extends Model
 {
@@ -113,7 +117,10 @@ final class BillableItem extends Model
         'partner_name' => null,
         'client_reference' => null,
         'recipient_name' => null,
-        'recipient_address' => null,
+        'recipient_street' => null,
+        'recipient_zip' => null,
+        'recipient_city' => null,
+        'recipient_country_code' => null,
         'amount_minor' => null,
         'revenue_ex_tax_minor' => null,
         'cost_minor' => null,
@@ -213,6 +220,11 @@ final class BillableItem extends Model
     }
 
     /** The amount to invoice, or null when the source sent none (an amount_invalid blocker). */
+    public function recipientAddress(): PostalAddress
+    {
+        return new PostalAddress($this->recipient_street, $this->recipient_zip, $this->recipient_city, $this->recipient_country_code);
+    }
+
     public function amount(): ?BrickMoney
     {
         return $this->amount_minor === null ? null : Money::fromMinor($this->amount_minor, $this->currency);

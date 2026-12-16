@@ -15,7 +15,7 @@ function itemStatusPairs(): array
         'blocked' => ['queued', 'excluded', 'failed'],
         // → received: waits again while a duplicate-check window covers it later.
         'queued' => ['creating_draft', 'blocked', 'excluded', 'received'],
-        'creating_draft' => ['draft_created', 'failed', 'blocked'],
+        'creating_draft' => ['draft_created', 'failed', 'blocked', 'queued'],
         'failed' => ['queued', 'blocked', 'excluded'],
         'excluded' => ['received'],
         'draft_created' => [],
