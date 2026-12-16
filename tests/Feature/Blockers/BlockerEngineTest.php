@@ -251,7 +251,8 @@ it('keeps one open blocker per problem when another check of the same hire finis
 it('checks a freshly ingested hire only once its countries are resolved, never with an early country blocker', function (): void {
     blockerWorld();
     geoReferenceData();
-    Queue::fake([ResolveItemCountriesJob::class]);
+    // The customer lookups ingest queues are tested in Customers\FindCustomerCandidatesTest.
+    Queue::fake([ResolveItemCountriesJob::class, App\Jobs\FindCustomerCandidatesJob::class, App\Jobs\EnsureAdhocMappingJob::class]);
     $raw = cdsRaw('H1699');
 
     app(IngestPipeline::class)->receive(App\Models\Source::query()->where('key', 'cds')->sole(), User::factory()->create(), new RunData((string) Str::uuid(), 1, 1), [

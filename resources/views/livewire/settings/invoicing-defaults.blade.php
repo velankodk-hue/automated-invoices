@@ -32,7 +32,7 @@
                     <x-ui.button variant="ghost" size="sm" icon="arrow-path" wire:click="refreshReferenceData">{{ __('Refresh from e-conomic') }}</x-ui.button>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-3">
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <x-ui.field :label="__('Layout')" for="layout" name="default_layout_number" required>
                         <x-ui.select id="layout" wire:model="layout" :options="$reference['layouts'] ?? []" :placeholder="__('Choose…')" :invalid="$errors->has('default_layout_number')" required />
                     </x-ui.field>
@@ -41,6 +41,9 @@
                     </x-ui.field>
                     <x-ui.field :label="__('VAT zone')" for="vat-zone" name="default_vat_zone_number" required>
                         <x-ui.select id="vat-zone" wire:model="vatZone" :options="$reference['vatZones'] ?? []" :placeholder="__('Choose…')" :invalid="$errors->has('default_vat_zone_number')" required />
+                    </x-ui.field>
+                    <x-ui.field :label="__('Customer group')" for="customer-group" name="customer_group_number" :hint="__('For customers created from the app.')" required>
+                        <x-ui.select id="customer-group" wire:model="customerGroup" :options="$reference['customerGroups'] ?? []" :placeholder="__('Choose…')" :invalid="$errors->has('customer_group_number')" required />
                     </x-ui.field>
                 </div>
 

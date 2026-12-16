@@ -23,9 +23,10 @@ Call this FIRST in every import run. Returns what to fetch from the source syste
 Input: {"source": "cds"}
 
 Output (example):
-{"schema_version": "2", "source": "cds", "window_start": "2026-11-30", "window_end": "2026-12-14",
+{"schema_version": "3", "source": "cds", "window_start": "2026-11-30", "window_end": "2026-12-14",
  "cut_over_date": "2026-11-01", "importable_statuses": ["Hire Complete"], "max_records_per_call": 50,
- "known_refs": [{"external_ref": "H1699", "amount": "85.00"}, {"external_ref": "H1720", "amount": null}]}
+ "known_refs": [{"external_ref": "H1699", "amount": "85.00"}, {"external_ref": "H1720", "amount": null}],
+ "clients_with_email": ["DCP"]}
 
 - window_start / window_end: service (pickup) dates to fetch, inclusive, in local Copenhagen dates.
 - importable_statuses: only hires with one of these statuses are imported; skip the others.
@@ -33,6 +34,8 @@ Output (example):
   decimal string, or null). Skip a known hire unless its current fullRevenueIncTax differs
   from "amount" (compare as numbers; null equals null). Re-send only hires whose amount changed.
 - max_records_per_call: the most records one submit_records call may carry.
+- clients_with_email: client codes whose email is already stored. For any other client code
+  you send, add the client's email and phone (as the source returns them) to raw.client.
 Returns an error "cut-over date not set" when nothing may be imported yet: stop and report it.
 TEXT)]
 #[IsReadOnly]

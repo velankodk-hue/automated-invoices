@@ -51,7 +51,8 @@ enum ItemStatus: string
             self::Received => [self::Blocked, self::Queued, self::Excluded, self::Failed],
             self::Blocked => [self::Queued, self::Excluded, self::Failed],
             // queued → blocked: the source changed the data and it now has violations.
-            self::Queued => [self::CreatingDraft, self::Blocked, self::Excluded],
+            // → received: back to waiting while its duplicate check is pending (window set later).
+            self::Queued => [self::CreatingDraft, self::Blocked, self::Excluded, self::Received],
             self::CreatingDraft => [self::DraftCreated, self::Failed, self::Blocked],
             self::Failed => [self::Queued, self::Blocked, self::Excluded],
             self::Excluded => [self::Received],

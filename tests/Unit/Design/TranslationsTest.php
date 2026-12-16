@@ -70,6 +70,7 @@ function usedTranslationKeys(): array
         ...array_values(Users::STATUSES),
         ...array_values(ApiLogs::OUTCOMES),
         ...array_values(App\Livewire\Hires\HireSheet::PRICE_PARTS),
+        ...array_values(App\Actions\Duplicates\CheckDuplicateInvoice::MESSAGES),
     ]));
 }
 

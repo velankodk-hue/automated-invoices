@@ -7,6 +7,7 @@ namespace App\Ingestion;
 use App\Ingestion\Exceptions\IngestException;
 use App\Models\BillableItem;
 use App\Models\Source;
+use App\Models\SourceClient;
 use App\Support\Format;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -17,12 +18,12 @@ use Carbon\CarbonImmutable;
  */
 final class SyncState
 {
-    public const string SCHEMA_VERSION = '2';
+    public const string SCHEMA_VERSION = '3';
 
     public const int MAX_RECORDS_PER_CALL = 50;
 
     /**
-     * @return array{schema_version: string, source: string, window_start: string, window_end: string, cut_over_date: string, importable_statuses: list<string>, max_records_per_call: int, known_refs: list<array{external_ref: string, amount: string|null}>}
+     * @return array{schema_version: string, source: string, window_start: string, window_end: string, cut_over_date: string, importable_statuses: list<string>, max_records_per_call: int, known_refs: list<array{external_ref: string, amount: string|null}>, clients_with_email: list<string>}
      *
      * @throws IngestException when the source has no cut-over date yet
      */
@@ -49,6 +50,7 @@ final class SyncState
             'importable_statuses' => $source->importable_statuses,
             'max_records_per_call' => self::MAX_RECORDS_PER_CALL,
             'known_refs' => $this->knownRefs($source, $windowStart, $today),
+            'clients_with_email' => $this->clientsWithEmail($source),
         ];
     }
 
@@ -80,5 +82,23 @@ final class SyncState
                 ];
             })
             ->all());
+    }
+
+    /**
+     * Client codes we already hold an email for. The caller looks up the contact details of
+     * any other client it sends (CDS find_client): the customer lookup needs the email to
+     * link a client automatically.
+     *
+     * @return list<string>
+     */
+    private function clientsWithEmail(Source $source): array
+    {
+        return array_values(array_map(strval(...), SourceClient::query()
+            ->where('source_id', $source->id)
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->orderBy('external_code')
+            ->pluck('external_code')
+            ->all()));
     }
 }

@@ -92,6 +92,22 @@ final class Source extends Model
     }
 
     /**
+     * Whether the hire's service date (in the source's time zone) is inside the duplicate-check
+     * window: on or before duplicate_check_until. No date: no check.
+     */
+    public function coversDuplicateCheck(BillableItem $item): bool
+    {
+        if (! $this->duplicate_check_until instanceof CarbonImmutable) {
+            return false;
+        }
+
+        $zone = $item->source_time_zone;
+        $serviceDate = $item->service_started_at->setTimezone(is_string($zone) && in_array($zone, timezone_identifiers_list(), true) ? $zone : 'UTC');
+
+        return $serviceDate->toDateString() <= $this->duplicate_check_until->toDateString();
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

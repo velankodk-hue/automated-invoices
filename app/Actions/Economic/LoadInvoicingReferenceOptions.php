@@ -16,7 +16,7 @@ final readonly class LoadInvoicingReferenceOptions
     public function __construct(private EconomicReferenceData $referenceData) {}
 
     /**
-     * @return array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, products: array<string, string>}
+     * @return array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, customerGroups: array<int, string>, products: array<string, string>}
      *
      * @throws EconomicException
      */
@@ -26,6 +26,7 @@ final readonly class LoadInvoicingReferenceOptions
             'layouts' => [],
             'paymentTerms' => [],
             'vatZones' => [],
+            'customerGroups' => [],
             'products' => [],
         ];
 
@@ -39,6 +40,10 @@ final readonly class LoadInvoicingReferenceOptions
 
         foreach ($this->referenceData->vatZones() as $zone) {
             $options['vatZones'][$zone->number] = $this->label($zone->number, $zone->name);
+        }
+
+        foreach ($this->referenceData->customerGroups() as $group) {
+            $options['customerGroups'][$group->number] = $this->label($group->number, $group->name);
         }
 
         foreach ($this->referenceData->products() as $product) {

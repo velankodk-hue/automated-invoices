@@ -69,6 +69,14 @@
                         'currentNumber' => $agreement?->agreement_number,
                     ]) }}
                 </x-ui.alert>
+                <div class="flex flex-col gap-1 text-sm text-text-secondary">
+                    <p class="font-semibold text-text">{{ __('What switching does') }}</p>
+                    <ul class="list-disc pl-5">
+                        <li>{{ __('Every client is unlinked on :new until it is linked there (Clients → Go-live matching).', ['new' => $pendingSwitch['name']]) }}</li>
+                        <li>{{ __('Invoices and client links made so far stay with agreement :currentNumber, as history.', ['currentNumber' => $agreement?->agreement_number]) }}</li>
+                        <li>{{ __('The token for agreement :currentNumber is cleared. Switching back needs that token again.', ['currentNumber' => $agreement?->agreement_number]) }}</li>
+                    </ul>
+                </div>
                 <form id="switch-form" wire:submit="confirmSwitch" class="flex flex-col gap-4">
                     <x-ui.field :label="__('Type :number to switch to :name', ['number' => $pendingSwitch['number'], 'name' => $pendingSwitch['name']])" for="confirm-agreement-number" name="confirmAgreementNumber" required>
                         <x-ui.input id="confirm-agreement-number" wire:model="confirmAgreementNumber" inputmode="numeric" autocomplete="off" required :invalid="$errors->has('confirmAgreementNumber')" />

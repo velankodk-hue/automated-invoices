@@ -29,6 +29,9 @@ final class InvoicingSettings extends Settings
     /** 400 = 4%. */
     public int $merchant_charge_rate_bps;
 
+    /** The customer group a customer created from the app joins. */
+    public int $customer_group_number;
+
     /** The e-conomic customer for the source's ad hoc client. */
     public int $adhoc_customer_number;
 

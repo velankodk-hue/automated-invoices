@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Economic;
 
 use App\Enums\CustomerAvailability;
+use App\Services\Economic\Data\CustomerGroupData;
 use App\Services\Economic\Data\LayoutData;
 use App\Services\Economic\Data\PaymentTermsData;
 use App\Services\Economic\Data\ProductData;
@@ -47,6 +48,11 @@ final readonly class CheckInvoicingDefaults
         $zone = $this->intValue($values, 'default_vat_zone_number');
         if ($zone !== null && ! in_array($zone, array_map(fn (VatZoneData $item): int => $item->number, $this->referenceData->vatZones()), true)) {
             $problems['default_vat_zone_number'] = __('VAT zone :number no longer exists in e-conomic.', ['number' => $zone]);
+        }
+
+        $group = $this->intValue($values, 'customer_group_number');
+        if ($group !== null && ! in_array($group, array_map(fn (CustomerGroupData $item): int => $item->number, $this->referenceData->customerGroups()), true)) {
+            $problems['customer_group_number'] = __('Customer group :number no longer exists in e-conomic.', ['number' => $group]);
         }
 
         $products = [];

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\Customers\QueueCustomerLinking;
 use App\Ingestion\IngestPipeline;
 use App\Models\ImportBatch;
+use App\Models\SourceClient;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -46,12 +49,22 @@ final class TransformBatchJob implements ShouldBeUniqueUntilProcessing, ShouldQu
         return (string) $this->importBatchId;
     }
 
-    public function handle(IngestPipeline $pipeline): void
+    public function handle(IngestPipeline $pipeline, QueueCustomerLinking $queueCustomerLinking): void
     {
         $batch = ImportBatch::query()->find($this->importBatchId);
 
-        if ($batch instanceof ImportBatch) {
-            $pipeline->transformPending($batch);
+        if (! $batch instanceof ImportBatch) {
+            return;
         }
+
+        $startedAt = CarbonImmutable::now();
+        $pipeline->transformPending($batch);
+
+        // Once per batch, the clients it brought get their ad hoc link or customer lookup
+        // (spec §1.6); those jobs run on the economic queue and never hold up the import.
+        $queueCustomerLinking->handle(SourceClient::query()
+            ->where('source_id', $batch->source_id)
+            ->where('last_seen_at', '>=', $startedAt)
+            ->lazyById());
     }
 }

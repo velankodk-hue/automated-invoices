@@ -7,12 +7,15 @@ namespace App\Livewire\Hires;
 use App\Actions\Blockers\OverrideBlocker;
 use App\Actions\Blockers\RecordMerchantChargeDecision;
 use App\Actions\Clients\UpdateSourceClientFlags;
+use App\Actions\Customers\RequestCustomerLookup;
+use App\Actions\Duplicates\RequestDuplicateCheck;
 use App\Actions\Invoicing\BuildInvoiceLines;
 use App\Actions\Items\ExcludeItem;
 use App\Actions\Items\RecheckItems;
 use App\Actions\Items\SetAdhocRecipient;
 use App\Actions\Items\SetLocationCountry;
 use App\Actions\Items\UnexcludeItem;
+use App\Blockers\BlockerEngine;
 use App\Enums\BlockerKind;
 use App\Enums\BlockerType;
 use App\Enums\ExclusionKind;
@@ -36,8 +39,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Spatie\Activitylog\Models\Activity;
@@ -222,6 +227,12 @@ final class HireSheet extends Component
      */
     public function fixFor(ItemBlocker $blocker): ?array
     {
+        $linkCall = "\$dispatch('link-customer', { clientId: ".$this->item->source_client_id.' })';
+
+        if ($blocker->type === BlockerType::CustomerInvalidInEconomic) {
+            return ['label' => __('Relink'), 'call' => $linkCall];
+        }
+
         if ($blocker->kind === BlockerKind::Raised) {
             return ['label' => __('Override'), 'call' => 'openOverride('.$blocker->id.')'];
         }
@@ -230,6 +241,7 @@ final class HireSheet extends Component
 
         return match ($blocker->type) {
             BlockerType::TripScopeUnresolved => $locationId === null ? null : ['label' => __('Choose country'), 'call' => 'openCountry('.$locationId.')'],
+            BlockerType::CustomerNotLinked => ['label' => __('Link customer'), 'call' => $linkCall],
             BlockerType::MerchantChargeUnanswered => ['label' => __('Answer'), 'call' => 'openMerchant'],
             BlockerType::AdhocRecipientMissing => ['label' => __('Enter recipient'), 'call' => 'openRecipient'],
             BlockerType::AmountInvalid, BlockerType::BeforeCutOver, BlockerType::StatusNotImportable => ['label' => __('Exclude'), 'call' => 'openExclude'],
@@ -242,11 +254,71 @@ final class HireSheet extends Component
     /** Whether the current user may use the blocker's fix; raised blockers need a super admin. */
     public function canFix(ItemBlocker $blocker): bool
     {
-        if ($blocker->kind === BlockerKind::Raised) {
+        // Relinking is the fix for rule 11, so it needs the linking permission, not a super admin.
+        if ($blocker->kind === BlockerKind::Raised && $blocker->type !== BlockerType::CustomerInvalidInEconomic) {
             return $this->actor()->isSuperAdmin();
         }
 
         return Gate::allows($blocker->type->permission()->value);
+    }
+
+    /** Inside the source's duplicate-check window and not checked yet: the engine waits for it. */
+    public function duplicateCheckPending(): bool
+    {
+        $item = $this->item;
+
+        return $item->duplicate_checked_at === null && $item->source->coversDuplicateCheck($item);
+    }
+
+    /** "Check again" for the duplicate check: in the window or with a match, and no draft yet. */
+    public function canCheckDuplicateAgain(): bool
+    {
+        $item = $this->item;
+
+        return ! $item->status->hasDraft()
+            && $item->status !== ItemStatus::Excluded
+            && ($item->source->duplicate_check_until !== null || $this->blockers->contains('type', BlockerType::PossibleDuplicateInvoice))
+            && Gate::allows(Permission::ItemsExclude->value);
+    }
+
+    public function checkDuplicateAgain(RequestDuplicateCheck $requestDuplicateCheck): void
+    {
+        try {
+            $requestDuplicateCheck->handle($this->actor(), $this->item);
+        } catch (ValidationException $exception) {
+            $this->toastRefusal($exception);
+
+            return;
+        }
+
+        $this->toast(__('Duplicate check queued. The hire updates when it is done.'));
+    }
+
+    public function searchCustomersAgain(RequestCustomerLookup $requestCustomerLookup): void
+    {
+        try {
+            $queued = $requestCustomerLookup->handle($this->actor(), $this->item->sourceClient);
+        } catch (ValidationException $exception) {
+            $this->toastRefusal($exception);
+
+            return;
+        }
+
+        $this->toast($queued > 0 ? __('Customer lookup queued. Suggestions appear when it is done.') : __('This client needs no lookup.'));
+    }
+
+    /** A client was linked in the customer modal: this hire is checked now if it is that client's. */
+    #[On('client-linked')]
+    public function clientLinked(int $clientId, BlockerEngine $engine): void
+    {
+        if ($this->item->source_client_id !== $clientId) {
+            return;
+        }
+
+        // A link is no fix on this hire alone, so a failed hire stays for a person to retry.
+        $engine->evaluate([$this->item->id]);
+        unset($this->item, $this->decision, $this->blockers, $this->blockedFields, $this->preview, $this->history);
+        $this->dispatch('hire-updated');
     }
 
     public function recheck(RecheckItems $recheckItems): void

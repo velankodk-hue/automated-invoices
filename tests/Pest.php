@@ -220,3 +220,13 @@ function readyHire(array $attributes = [], array $clientAttributes = [], bool $l
         'source_client_id' => $client,
     ]);
 }
+
+/**
+ * An e-conomic customer as GET /customers returns it, from the test company's sample.
+ *
+ * @return array<string, mixed>
+ */
+function economicCustomer(int $number, string $name = 'Flux Tours', ?string $email = null, bool $barred = false): array
+{
+    return [...economicJson('customer-created'), 'customerNumber' => $number, 'name' => $name, 'email' => $email, 'barred' => $barred];
+}

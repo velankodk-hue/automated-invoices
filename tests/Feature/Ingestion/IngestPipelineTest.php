@@ -418,6 +418,14 @@ it('excludes the items of an excluded client at ingest', function (): void {
         ->and($item->excluded_at)->not->toBeNull();
 });
 
+it('stores the email and phone the task adds to raw.client from find_client', function (): void {
+    ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['client' => ['email' => 'billing@dcp.example', 'phone' => '+45 00 00 00 00']])]);
+
+    expect(SourceClient::query()->where('external_code', 'DCP')->sole())
+        ->email->toBe('billing@dcp.example')
+        ->phone->toBe('+45 00 00 00 00');
+});
+
 it('keeps a client\'s email when the source sends none, and refreshes its name', function (): void {
     SourceClient::factory()->create(['source_id' => $this->source->id, 'external_code' => 'DCP', 'name' => 'Old name', 'email' => 'billing@dcp.test']);
 

@@ -29,13 +29,15 @@ final class InvoicingDefaults extends Component
     use DispatchesToasts;
 
     /** The lists the form's dropdowns need; when all are cached the tab renders without waiting. */
-    public const array REFERENCE_LISTS = ['layouts', 'payment-terms', 'vat-zones', 'products'];
+    public const array REFERENCE_LISTS = ['layouts', 'payment-terms', 'vat-zones', 'customer-groups', 'products'];
 
     public string $layout = '';
 
     public string $paymentTerms = '';
 
     public string $vatZone = '';
+
+    public string $customerGroup = '';
 
     public string $productInternational = '';
 
@@ -64,6 +66,7 @@ final class InvoicingDefaults extends Component
         $this->layout = (string) $settings->default_layout_number;
         $this->paymentTerms = (string) $settings->default_payment_terms_number;
         $this->vatZone = (string) $settings->default_vat_zone_number;
+        $this->customerGroup = (string) $settings->customer_group_number;
         $this->productInternational = $settings->product_international;
         $this->productDomestic = $settings->product_domestic;
         $this->productMerchantCharge = $settings->product_merchant_charge;
@@ -102,6 +105,7 @@ final class InvoicingDefaults extends Component
             'default_layout_number' => $this->layout,
             'default_payment_terms_number' => $this->paymentTerms,
             'default_vat_zone_number' => $this->vatZone,
+            'customer_group_number' => $this->customerGroup,
             'product_international' => $this->productInternational,
             'product_domestic' => $this->productDomestic,
             'product_merchant_charge' => $this->productMerchantCharge,
@@ -128,7 +132,7 @@ final class InvoicingDefaults extends Component
     }
 
     /**
-     * @return array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, products: array<string, string>}
+     * @return array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, customerGroups: array<int, string>, products: array<string, string>}
      *
      * @throws EconomicException
      */
@@ -163,8 +167,8 @@ final class InvoicingDefaults extends Component
      * A saved value missing from e-conomic stays selectable, marked, so the field shows what
      * is saved instead of silently jumping to another option.
      *
-     * @param  array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, products: array<string, string>}  $reference
-     * @return array{layouts: array<int|string, string>, paymentTerms: array<int|string, string>, vatZones: array<int|string, string>, products: array<int|string, string>}
+     * @param  array{layouts: array<int, string>, paymentTerms: array<int, string>, vatZones: array<int, string>, customerGroups: array<int, string>, products: array<string, string>}  $reference
+     * @return array{layouts: array<int|string, string>, paymentTerms: array<int|string, string>, vatZones: array<int|string, string>, customerGroups: array<int|string, string>, products: array<int|string, string>}
      */
     private function withCurrentValues(array $reference): array
     {
@@ -172,6 +176,7 @@ final class InvoicingDefaults extends Component
             'layouts' => [$this->layout],
             'paymentTerms' => [$this->paymentTerms],
             'vatZones' => [$this->vatZone],
+            'customerGroups' => [$this->customerGroup],
             'products' => [$this->productInternational, $this->productDomestic, $this->productMerchantCharge],
         ];
 
@@ -199,6 +204,7 @@ final class InvoicingDefaults extends Component
             'default_layout_number' => 'layout',
             'default_payment_terms_number' => 'paymentTerms',
             'default_vat_zone_number' => 'vatZone',
+            'customer_group_number' => 'customerGroup',
             'product_international' => 'productInternational',
             'product_domestic' => 'productDomestic',
             'product_merchant_charge' => 'productMerchantCharge',

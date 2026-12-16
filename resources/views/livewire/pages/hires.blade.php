@@ -176,4 +176,8 @@
             <livewire:hires.hire-sheet :ulid="$selectedHire" :key="'sheet-'.$selectedHire" />
         @endif
     </x-ui.bottom-sheet>
+
+    @canany([\App\Enums\Permission::CustomersLink->value, \App\Enums\Permission::CustomersCreate->value])
+        <livewire:clients.customer-linker />
+    @endcanany
 </div>

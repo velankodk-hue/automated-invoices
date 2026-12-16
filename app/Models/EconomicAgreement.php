@@ -74,11 +74,18 @@ final class EconomicAgreement extends Model
     }
 
     /**
-     * The single agreement row, if one was ever connected. Read once per request or job.
+     * The agreement in use: the one connected last, if any was ever connected. Read once per
+     * request or job.
      */
     public static function current(): ?self
     {
-        return app(CurrentAgreement::class)->get(static fn (): ?self => self::query()->oldest('id')->first());
+        // One row per agreement ever connected; the current one is the last connected (a
+        // disconnect keeps it current, so the connection rule still reports it).
+        return app(CurrentAgreement::class)->get(static fn (): ?self => self::query()
+            ->orderByRaw('verified_at is null')
+            ->orderByDesc('verified_at')
+            ->orderByDesc('id')
+            ->first());
     }
 
     /**
