@@ -592,3 +592,82 @@ it('expires the transform job\'s unique lock, so a lost job can be dispatched ag
     expect($attributes)->toHaveCount(1)
         ->and($attributes[0]->newInstance()->uniqueFor)->toBeGreaterThan(0);
 });
+
+describe('a change that goes back to the draft\'s data', function (): void {
+    beforeEach(function (): void {
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+    });
+
+    function draftFor(BillableItem $item, ?string $dataHash = null): App\Models\Invoice
+    {
+        // A disconnected agreement, so the ingest doesn't try to link clients in e-conomic.
+        return App\Models\Invoice::factory()->draftCreated(1)->create(['economic_agreement_id' => App\Models\EconomicAgreement::factory()->invalid(), 'billable_item_id' => $item->id, 'reference' => $item->external_ref, 'data_hash' => $dataHash ?? $item->data_hash]);
+    }
+
+    it('drops the deferred change when the source sends the old data while the draft is being created', function (): void {
+        setItemStatus('H1699', ItemStatus::CreatingDraft);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]])]);
+        $deferred = rawRecordFor('H1699');
+
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+
+        expect($deferred->refresh())->status->toBe(RawRecordStatus::Duplicate)->reason_code->toBe(RawRecordReason::Reverted)
+            ->and(itemFor('H1699')->pending_update_at)->toBeNull()
+            ->and(ImportBatch::query()->sum('deferred_count'))->toEqual(0);
+
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+
+        expect(app(ApplyPendingUpdate::class)->handle(itemFor('H1699')))->toBeNull()
+            ->and(itemFor('H1699')->changed_after_draft_at)->toBeNull();
+    });
+
+    it('does not flag a deferred change whose data equals the draft\'s', function (): void {
+        setItemStatus('H1699', ItemStatus::CreatingDraft);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]])]);
+        $deferred = rawRecordFor('H1699');
+        // The draft was built from the changed data (it was applied before the job snapshotted).
+        draftFor(itemFor('H1699'), app(App\Ingestion\RecordPreview::class)->dataHash($deferred));
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+
+        expect(app(ApplyPendingUpdate::class)->handle(itemFor('H1699')))->toBe(RawRecordStatus::Duplicate)
+            ->and($deferred->refresh()->reason_code)->toBe(RawRecordReason::Reverted)
+            ->and(itemFor('H1699'))->changed_after_draft_at->toBeNull()->pending_update_at->toBeNull();
+    });
+
+    it('flags a deferred change whose data differs from the draft\'s', function (): void {
+        setItemStatus('H1699', ItemStatus::CreatingDraft);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]])]);
+        draftFor(itemFor('H1699'));
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+
+        expect(app(ApplyPendingUpdate::class)->handle(itemFor('H1699')))->toBe(RawRecordStatus::ChangedAfterDraft)
+            ->and(itemFor('H1699')->changed_after_draft_at)->not->toBeNull();
+    });
+
+    it('clears the changed-after-draft flag when the source reverts, with a History entry', function (): void {
+        draftFor(itemFor('H1699'));
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]])]);
+        expect(itemFor('H1699')->changed_after_draft_at)->not->toBeNull();
+
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+
+        $item = itemFor('H1699');
+        $entry = Spatie\Activitylog\Models\Activity::query()->where('event', App\Enums\AuditEvent::ChangeReverted->value)->sole();
+
+        expect($item->changed_after_draft_at)->toBeNull()
+            ->and(rawRecordFor('H1699'))->status->toBe(RawRecordStatus::Duplicate)->reason_code->toBe(RawRecordReason::Reverted)
+            ->and($entry->subject_id)->toBe($item->id)
+            ->and(App\Enums\AuditEvent::ChangeReverted->label())->toBe(__('Change reverted in CDS, data matches the draft again'));
+    });
+
+    it('keeps the flag when the draft was updated to other data since', function (): void {
+        draftFor(itemFor('H1699'), str_repeat('a', 64));
+        setItemStatus('H1699', ItemStatus::DraftCreated);
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699', ['report_row' => ['fullRevenueIncTax' => 99.0]])]);
+
+        ingestRaw($this->source, $this->actor, [cdsRaw('H1699')]);
+
+        expect(itemFor('H1699')->changed_after_draft_at)->not->toBeNull();
+    });
+});

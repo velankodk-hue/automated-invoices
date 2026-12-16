@@ -7,6 +7,8 @@ namespace App\Actions\Ingest;
 use App\Enums\ItemStatus;
 use App\Enums\RawRecordReason;
 use App\Enums\RawRecordStatus;
+use App\Ingestion\DeferredRecords;
+use App\Ingestion\RecordPreview;
 use App\Ingestion\RecordProcessor;
 use App\Models\BillableItem;
 use App\Models\ImportBatch;
@@ -20,26 +22,33 @@ use Illuminate\Support\Facades\DB;
  * - failed, blocked or anything else → the latest record is applied as a normal update,
  *   so a retry never drafts from stale data;
  * - still creating_draft → nothing yet.
- * Older deferred records end with the same status, reason "superseded".
+ * Older deferred records end with the same status, reason "superseded". When the latest record
+ * holds the data the draft was built from (the source changed and changed back), nothing is
+ * applied: every deferred record ends as a duplicate, reason "reverted".
  */
 final readonly class ApplyPendingUpdate
 {
-    public function __construct(private RecordProcessor $processor) {}
+    public function __construct(
+        private RecordProcessor $processor,
+        private RecordPreview $preview,
+        private DeferredRecords $deferredRecords,
+    ) {}
 
     /**
-     * @return RawRecordStatus|null the latest record's result; null when nothing was applied
+     * @return RawRecordStatus|null the latest record's result (duplicate after a revert); null when there was nothing
      */
     public function handle(BillableItem $item): ?RawRecordStatus
     {
-        /** @var array{0: RawRecord, 1: list<int>}|null $claimed */
+        /** @var array{0: RawRecord|null, 1: list<int>}|null $claimed */
         $claimed = DB::transaction(function () use ($item): ?array {
-            $locked = BillableItem::query()->lockForUpdate()->findOrFail($item->id);
+            $locked = BillableItem::query()->with('invoice')->lockForUpdate()->findOrFail($item->id);
 
             if ($locked->status === ItemStatus::CreatingDraft) {
                 return null;
             }
 
             $deferred = RawRecord::query()
+                ->with('source')
                 ->where('billable_item_id', $locked->id)
                 ->where('status', RawRecordStatus::Deferred)
                 ->orderByDesc('id')
@@ -60,10 +69,19 @@ final readonly class ApplyPendingUpdate
                 return null;
             }
 
+            // The draft was built from this data (or the hire still holds it): the source changed
+            // and changed back, so there is nothing to apply and nothing to flag.
+            $builtFrom = $locked->invoice->data_hash ?? $locked->data_hash;
+            if ($this->preview->dataHash($latest) === $builtFrom) {
+                $this->deferredRecords->close($locked, RawRecordStatus::Duplicate, RawRecordReason::Reverted);
+
+                return [null, []];
+            }
+
             $latest->fill(['status' => RawRecordStatus::Pending])->save();
             ImportBatch::query()->whereKey($latest->import_batch_id)->decrement('deferred_count');
 
-            return [$latest, $deferred->slice(1)->pluck('id')->map(static fn (mixed $id): int => (int) $id)->values()->all()];
+            return [$latest, $deferred->slice(1)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all()];
         });
 
         if ($claimed === null) {
@@ -71,6 +89,10 @@ final readonly class ApplyPendingUpdate
         }
 
         [$latest, $olderIds] = $claimed;
+
+        if (! $latest instanceof RawRecord) {
+            return RawRecordStatus::Duplicate;
+        }
         $status = $this->processor->process($latest->id) ?? RawRecordStatus::Pending;
 
         DB::transaction(function () use ($olderIds, $status): void {
