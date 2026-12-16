@@ -35,6 +35,17 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if ($item->invoice?->economic_draft_number !== null)
+                @can(\App\Enums\Permission::InvoicesView->value)
+                    <x-ui.button variant="secondary" size="sm" icon="document-text" :href="route('invoices', ['invoice' => $item->invoice->ulid])">{{ __('Open draft') }}</x-ui.button>
+                @endcan
+            @endif
+            @if ($this->canRetry())
+                <x-ui.button size="sm" icon="arrow-path" wire:click="retry">{{ __('Retry') }}</x-ui.button>
+            @endif
+            @if ($this->canCreateDraftNow())
+                <x-ui.button size="sm" wire:click="createDraftNow">{{ __('Create draft now') }}</x-ui.button>
+            @endif
             <x-ui.button variant="secondary" size="sm" icon="arrow-path" wire:click="recheck">{{ __('Re-check') }}</x-ui.button>
             @if ($this->canUnexclude())
                 <x-ui.button variant="secondary" size="sm" wire:click="unexclude">{{ __('Include again') }}</x-ui.button>
@@ -58,10 +69,15 @@
     @elseif ($blockers->isEmpty())
         <x-ui.alert variant="success" :title="__('No blockers')">
             {{ match ($item->status) {
-                \App\Enums\ItemStatus::Queued => __('Queued for draft creation'),
-                \App\Enums\ItemStatus::Failed => __('Creating the draft failed. Retry comes with draft invoices (phase 8).'),
+                \App\Enums\ItemStatus::Queued => app(\App\Settings\InvoicingSettings::class)->auto_create_drafts ? __('Queued for draft creation') : __('Queued (drafts paused): drafts are created when someone turns automatic drafts on or uses "Create draft now".'),
+                \App\Enums\ItemStatus::Failed => __('Creating the draft failed. Retry once the cause is fixed.'),
+                \App\Enums\ItemStatus::CreatingDraft => __('The draft is being created in e-conomic.'),
+                \App\Enums\ItemStatus::DraftCreated => __('Draft :number created in e-conomic.', ['number' => $item->invoice->economic_draft_number ?? \App\Support\Format::EMPTY]),
                 default => $item->status->label(),
             } }}
+            @if ($item->status === \App\Enums\ItemStatus::Failed && $item->invoice?->last_error)
+                <span class="mt-1 block text-text-secondary">{{ $item->invoice->last_error }}</span>
+            @endif
         </x-ui.alert>
     @else
         <section class="flex flex-col gap-3" aria-label="{{ __('Blockers') }}">
@@ -101,7 +117,7 @@
                                         <x-ui.button size="sm" wire:click="{{ $fix['call'] }}">{{ $fix['label'] }}</x-ui.button>
                                     @endisset
                                 @else
-                                    <span class="text-sm text-text-muted">{{ __('Needs: :permission', ['permission' => $blocker->kind === \App\Enums\BlockerKind::Raised ? __('Super admin') : $blocker->type->permission()->label()]) }}</span>
+                                    <span class="text-sm text-text-muted">{{ __('Needs: :permission', ['permission' => $blocker->kind === \App\Enums\BlockerKind::Raised && ! in_array($blocker->type, [\App\Enums\BlockerType::CustomerInvalidInEconomic, \App\Enums\BlockerType::EconomicRejected], true) ? __('Super admin') : $blocker->type->permission()->label()]) }}</span>
                                 @endif
                             @endif
                         </x-slot:actions>
@@ -140,7 +156,7 @@
                     <dt @class(['text-text-muted', 'font-semibold text-danger' => isset($blockedFields['invoice.recipient_name'])])>{{ __('Recipient') }}</dt>
                     <dd class="flex flex-wrap items-center gap-2">
                         <span>{{ $item->recipient_name ?? \App\Support\Format::EMPTY }}</span>
-                        @if ($item->recipient_address)<span class="text-text-muted">· {{ $item->recipient_address }}</span>@endif
+                        @foreach ($item->recipientAddress()->lines() as $addressLine)<span class="text-text-muted">· {{ $addressLine }}</span>@endforeach
                         @if ($client->is_adhoc && ! $item->status->hasDraft())
                             @can(\App\Enums\Permission::ItemsEdit->value)
                                 <x-ui.button variant="ghost" size="sm" wire:click="openRecipient">{{ __('Edit') }}</x-ui.button>
@@ -216,7 +232,9 @@
 
             @case('preview')
                 @php($preview = $this->preview)
-                @if ($preview instanceof \App\Exceptions\InvoiceNotBuildable)
+                @if ($item->invoice?->status === \App\Enums\InvoiceStatus::DraftCreated)
+                    @include('livewire.invoices.partials.document', ['invoice' => $item->invoice])
+                @elseif ($preview instanceof \App\Exceptions\InvoiceNotBuildable)
                     <x-ui.alert variant="warning" :title="__('Not buildable yet')">
                         {{ __('Resolve these first: :blockers.', ['blockers' => collect($preview->reasons)->map(fn ($type) => $type->label())->implode(', ')]) }}
                     </x-ui.alert>
@@ -403,8 +421,19 @@
             <x-ui.field :label="__('Name')" for="recipient-name" name="recipient_name" required>
                 <x-ui.input id="recipient-name" name="recipient_name" wire:model="recipientName" :invalid="$errors->has('recipient_name')" required />
             </x-ui.field>
-            <x-ui.field :label="__('Address')" for="recipient-address" name="recipient_address">
-                <x-ui.textarea id="recipient-address" name="recipient_address" wire:model="recipientAddress" rows="3" />
+            <x-ui.field :label="__('Street')" for="recipient-street" name="recipient_street" :hint="__('Needed when you give an address.')">
+                <x-ui.input id="recipient-street" name="recipient_street" wire:model="recipientStreet" maxlength="250" :invalid="$errors->has('recipient_street')" />
+            </x-ui.field>
+            <div class="grid grid-cols-[8rem_1fr] gap-3">
+                <x-ui.field :label="__('Postcode')" for="recipient-zip" name="recipient_zip">
+                    <x-ui.input id="recipient-zip" name="recipient_zip" wire:model="recipientZip" maxlength="50" :invalid="$errors->has('recipient_zip')" />
+                </x-ui.field>
+                <x-ui.field :label="__('City')" for="recipient-city" name="recipient_city">
+                    <x-ui.input id="recipient-city" name="recipient_city" wire:model="recipientCity" maxlength="250" :invalid="$errors->has('recipient_city')" />
+                </x-ui.field>
+            </div>
+            <x-ui.field :label="__('Country')" for="recipient-country" name="recipient_country_code">
+                <x-ui.select id="recipient-country" name="recipient_country_code" wire:model="recipientCountryCode" :options="\App\Support\CountryOptions::all()" :placeholder="__('No country')" :invalid="$errors->has('recipient_country_code')" />
             </x-ui.field>
         </form>
         <x-slot:footer>

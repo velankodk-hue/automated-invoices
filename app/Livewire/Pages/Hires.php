@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\Pages;
 
+use App\Actions\Invoicing\CreateDraftsNow;
+use App\Actions\Invoicing\RetryInvoices;
 use App\Actions\Items\ExcludeItem;
 use App\Actions\Items\RecheckItems;
 use App\Blockers\BlockerEngine;
@@ -19,6 +21,7 @@ use App\Models\ItemBlocker;
 use App\Models\Source;
 use App\Models\SourceClient;
 use App\Models\User;
+use App\Settings\InvoicingSettings;
 use App\Support\Format;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -198,6 +201,39 @@ final class Hires extends Component
         $this->toast($now
             ? trans_choice(':count hire checked again.|:count hires checked again.', count($ids), ['count' => count($ids)])
             : trans_choice(':count hire queued to be checked again.|:count hires queued to be checked again.', count($ids), ['count' => count($ids)]));
+    }
+
+    /** Retry for the selected hires that failed or were rejected by e-conomic. */
+    public function retrySelected(RetryInvoices $retryInvoices): void
+    {
+        $this->authorize(Permission::InvoicesRetry->value);
+        $ids = $this->selectedIds();
+
+        if ($ids === []) {
+            return;
+        }
+
+        $queued = $retryInvoices->handle($this->actor(), $ids);
+        $this->selected = [];
+        $this->refreshList();
+        $this->toast(trans_choice(':count hire queued for a new draft.|:count hires queued for a new draft.', count($queued), ['count' => count($queued)]));
+    }
+
+    /** "Create drafts now" for the selected queued hires, or every queued hire. */
+    public function createDrafts(CreateDraftsNow $createDraftsNow, bool $all = false): void
+    {
+        $this->authorize(Permission::InvoicesRetry->value);
+        $count = $createDraftsNow->handle($this->actor(), $all ? null : $this->selectedIds());
+        $this->selected = [];
+        $this->refreshList();
+        $this->toast(trans_choice(':count draft is being created.|:count drafts are being created.', $count, ['count' => $count]));
+    }
+
+    /** The safety switch is off: queued hires wait for a person. */
+    #[Computed]
+    public function draftsPaused(): bool
+    {
+        return ! app(InvoicingSettings::class)->auto_create_drafts;
     }
 
     public function openBulkExclude(): void

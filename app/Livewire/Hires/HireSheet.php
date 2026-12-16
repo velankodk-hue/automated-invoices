@@ -10,6 +10,8 @@ use App\Actions\Clients\UpdateSourceClientFlags;
 use App\Actions\Customers\RequestCustomerLookup;
 use App\Actions\Duplicates\RequestDuplicateCheck;
 use App\Actions\Invoicing\BuildInvoiceLines;
+use App\Actions\Invoicing\CreateDraftsNow;
+use App\Actions\Invoicing\RetryInvoices;
 use App\Actions\Items\ExcludeItem;
 use App\Actions\Items\RecheckItems;
 use App\Actions\Items\SetAdhocRecipient;
@@ -26,12 +28,14 @@ use App\Exceptions\InvoiceNotBuildable;
 use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\ApiLog;
 use App\Models\BillableItem;
+use App\Models\Invoice;
 use App\Models\ItemBlocker;
 use App\Models\ItemLocation;
 use App\Models\MerchantChargeDecision;
 use App\Models\RawRecord;
 use App\Models\User;
 use App\Services\Invoicing\Data\DraftLines;
+use App\Services\Invoicing\Data\PostalAddress;
 use App\Settings\InvoicingSettings;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
@@ -107,7 +111,13 @@ final class HireSheet extends Component
 
     public string $recipientName = '';
 
-    public string $recipientAddress = '';
+    public string $recipientStreet = '';
+
+    public string $recipientZip = '';
+
+    public string $recipientCity = '';
+
+    public string $recipientCountryCode = '';
 
     public bool $showExclude = false;
 
@@ -149,6 +159,7 @@ final class HireSheet extends Component
                 'locations' => fn ($query) => $query->orderBy('sequence'),
                 'openBlockers',
                 'excludedBy:id,name',
+                'invoice.lines' => fn ($query) => $query->orderBy('line_number'),
             ])
             ->where('ulid', $this->ulid)
             ->firstOrFail();
@@ -216,7 +227,13 @@ final class HireSheet extends Component
                 ->get(),
             'blockers' => ItemBlocker::query()->with('resolver:id,name')->where('billable_item_id', $item->id)->latest('id')->limit(50)->get(),
             'records' => RawRecord::query()->with('importBatch:id,ulid,started_at')->where('billable_item_id', $item->id)->latest('id')->limit(20)->get(['id', 'import_batch_id', 'status', 'reason_code', 'received_at', 'transformer_version']),
-            'calls' => ApiLog::query()->where('loggable_type', $item->getMorphClass())->where('loggable_id', $item->id)->latest('id')->limit(20)->get(),
+            'calls' => ApiLog::query()
+                ->where(fn (Builder $query) => $query
+                    ->where(fn (Builder $own) => $own->where('loggable_type', $item->getMorphClass())->where('loggable_id', $item->id))
+                    ->when($item->invoice instanceof Invoice, fn (Builder $invoice) => $invoice->orWhere(fn (Builder $own) => $own->where('loggable_type', (new Invoice)->getMorphClass())->where('loggable_id', $item->invoice?->id))))
+                ->latest('id')
+                ->limit(20)
+                ->get(),
         ];
     }
 
@@ -231,6 +248,10 @@ final class HireSheet extends Component
 
         if ($blocker->type === BlockerType::CustomerInvalidInEconomic) {
             return ['label' => __('Relink'), 'call' => $linkCall];
+        }
+
+        if ($blocker->type === BlockerType::EconomicRejected) {
+            return ['label' => __('Retry'), 'call' => 'retry'];
         }
 
         if ($blocker->kind === BlockerKind::Raised) {
@@ -254,8 +275,9 @@ final class HireSheet extends Component
     /** Whether the current user may use the blocker's fix; raised blockers need a super admin. */
     public function canFix(ItemBlocker $blocker): bool
     {
-        // Relinking is the fix for rule 11, so it needs the linking permission, not a super admin.
-        if ($blocker->kind === BlockerKind::Raised && $blocker->type !== BlockerType::CustomerInvalidInEconomic) {
+        // Relinking is the fix for rule 11 and Retry the fix for rule 13, so they need their own
+        // permission, not a super admin.
+        if ($blocker->kind === BlockerKind::Raised && ! in_array($blocker->type, [BlockerType::CustomerInvalidInEconomic, BlockerType::EconomicRejected], true)) {
             return $this->actor()->isSuperAdmin();
         }
 
@@ -393,16 +415,54 @@ final class HireSheet extends Component
     {
         $this->authorize(Permission::ItemsEdit->value);
         $this->resetValidation();
-        $this->recipientName = $this->item->recipient_name ?? '';
-        $this->recipientAddress = $this->item->recipient_address ?? '';
+        $item = $this->item;
+        $this->recipientName = $item->recipient_name ?? '';
+        $this->recipientStreet = $item->recipient_street ?? '';
+        $this->recipientZip = $item->recipient_zip ?? '';
+        $this->recipientCity = $item->recipient_city ?? '';
+        $this->recipientCountryCode = $item->recipient_country_code ?? '';
         $this->showRecipient = true;
     }
 
     public function saveRecipient(SetAdhocRecipient $setAdhocRecipient): void
     {
-        $setAdhocRecipient->handle($this->actor(), $this->item, $this->recipientName, $this->recipientAddress);
+        $setAdhocRecipient->handle(
+            $this->actor(),
+            $this->item,
+            $this->recipientName,
+            PostalAddress::of($this->recipientStreet, $this->recipientZip, $this->recipientCity, $this->recipientCountryCode),
+        );
         $this->showRecipient = false;
         $this->changed(__('Recipient saved.'));
+    }
+
+    /** Retry: a failed hire, or one e-conomic rejected (the person fixed the cause). */
+    public function canRetry(): bool
+    {
+        $item = $this->item;
+
+        return Gate::allows(Permission::InvoicesRetry->value)
+            && ($item->status === ItemStatus::Failed || ($item->status === ItemStatus::Blocked && $this->blockers->contains('type', BlockerType::EconomicRejected)));
+    }
+
+    public function retry(RetryInvoices $retryInvoices): void
+    {
+        $queued = $retryInvoices->handle($this->actor(), [$this->item->id]);
+        $this->changed($queued === [] ? __('Retried, but the hire still has blockers.') : __('Queued for a new draft.'));
+    }
+
+    /** "Create draft now" for a queued hire while drafts are paused. */
+    public function canCreateDraftNow(): bool
+    {
+        return $this->item->status === ItemStatus::Queued
+            && ! app(InvoicingSettings::class)->auto_create_drafts
+            && Gate::allows(Permission::InvoicesRetry->value);
+    }
+
+    public function createDraftNow(CreateDraftsNow $createDraftsNow): void
+    {
+        $count = $createDraftsNow->handle($this->actor(), [$this->item->id]);
+        $this->changed($count > 0 ? __('The draft is being created. The hire updates when it is done.') : __('This hire is not queued any more.'));
     }
 
     public function openExclude(): void

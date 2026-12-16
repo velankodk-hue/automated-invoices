@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Permission;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\UpdateLocaleController;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Livewire\Dev\ComponentGallery;
@@ -32,6 +33,8 @@ Route::middleware(['auth', 'auth.session', RequireTwoFactor::class])->group(func
     Route::livewire('/dashboard', Dashboard::class)->name('dashboard');
     Route::livewire('/hires', Hires::class)->name('hires')->can(Permission::ItemsView->value);
     Route::livewire('/invoices', Invoices::class)->name('invoices')->can(Permission::InvoicesView->value);
+    // A download, not a page: plain link, no wire:navigate.
+    Route::get('/invoices/{invoice}/pdf', InvoicePdfController::class)->name('invoices.pdf')->can(Permission::InvoicesView->value);
     Route::livewire('/clients', Clients::class)->name('clients')->can(Permission::CustomersLink->value);
     Route::livewire('/payment-links', PaymentLinks::class)->name('payment-links')->can(Permission::BlockersResolveMerchantCharge->value);
     Route::livewire('/imports', Imports::class)->name('imports')->can(Permission::ItemsView->value);

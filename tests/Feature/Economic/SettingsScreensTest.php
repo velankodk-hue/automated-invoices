@@ -464,6 +464,45 @@ describe('invoicing defaults', function (): void {
         'over 100' => ['101', 'The rate can be at most 100%.'],
     ]);
 
+    it('turns automatic drafts on, audits it and queues drafts for the hires already queued', function (): void {
+        Queue::fake([App\Jobs\QueueDraftsJob::class, App\Jobs\RefreshAgreementCurrenciesJob::class]);
+        fakeEconomicReference();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->assertSet('autoCreateDrafts', false)
+            ->fill([...validDefaults(), 'autoCreateDrafts' => true, 'headingTemplate' => 'Hire {hire_ref}[ · Your ref: {client_reference}]'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $settings = app(InvoicingSettings::class);
+        $settings->refresh();
+
+        expect($settings->auto_create_drafts)->toBeTrue()
+            ->and($settings->heading_template)->toBe('Hire {hire_ref}[ · Your ref: {client_reference}]')
+            ->and(economicAudit(AuditEvent::InvoicingSettingsChanged)?->properties->get('new'))->toMatchArray(['auto_create_drafts' => true]);
+        Queue::assertPushed(App\Jobs\QueueDraftsJob::class, 1);
+    });
+
+    it('queues nothing when automatic drafts stay off', function (): void {
+        Queue::fake([App\Jobs\QueueDraftsJob::class, App\Jobs\RefreshAgreementCurrenciesJob::class]);
+        fakeEconomicReference();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)->fill(validDefaults())->call('save')->assertHasNoErrors();
+
+        Queue::assertNotPushed(App\Jobs\QueueDraftsJob::class);
+    });
+
+    it('refuses a heading template with an unknown placeholder', function (): void {
+        fakeEconomicReference();
+
+        Livewire::actingAs(superAdmin())->test(InvoicingDefaults::class)
+            ->fill([...validDefaults(), 'headingTemplate' => 'Hire {hire_number}'])
+            ->call('save')
+            ->assertHasErrors(['heading_template']);
+
+        expect(app(InvoicingSettings::class)->heading_template)->toBe('Hire {hire_ref}');
+    });
+
     it('flags a saved value that no longer exists in e-conomic', function (): void {
         $settings = app(InvoicingSettings::class);
         $settings->default_layout_number = 19;

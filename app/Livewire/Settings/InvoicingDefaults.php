@@ -53,6 +53,10 @@ final class InvoicingDefaults extends Component
 
     public string $missedRunAlertHours = '';
 
+    public bool $autoCreateDrafts = false;
+
+    public string $headingTemplate = '';
+
     /** Whether the saved values were checked against e-conomic (wire:init, after the first render). */
     public bool $checked = false;
 
@@ -74,6 +78,8 @@ final class InvoicingDefaults extends Component
         $this->merchantChargeRate = Money::basisPointsToPercent($settings->merchant_charge_rate_bps);
         $this->autoLinkCustomers = $settings->auto_link_customers;
         $this->missedRunAlertHours = (string) $settings->missed_run_alert_hours;
+        $this->autoCreateDrafts = $settings->auto_create_drafts;
+        $this->headingTemplate = $settings->heading_template;
     }
 
     /**
@@ -113,6 +119,8 @@ final class InvoicingDefaults extends Component
             'merchant_charge_rate' => $this->merchantChargeRate,
             'auto_link_customers' => $this->autoLinkCustomers,
             'missed_run_alert_hours' => $this->missedRunAlertHours,
+            'auto_create_drafts' => $this->autoCreateDrafts,
+            'heading_template' => $this->headingTemplate,
         ]);
 
         $this->toast(__('Invoicing defaults saved.'));
