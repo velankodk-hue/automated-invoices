@@ -256,7 +256,7 @@ function economicDraft(int $number = 1, string $ref = 'H1699', int $customer = 1
  *
  * Booked invoices by reference answer "none" unless given.
  *
- * @param  array{customer?: list<mixed>, byReference?: list<mixed>, booked?: list<mixed>, post?: list<mixed>, put?: list<mixed>}  $routes
+ * @param  array{customer?: list<mixed>, byReference?: list<mixed>, draft?: list<mixed>, booked?: list<mixed>, post?: list<mixed>, put?: list<mixed>}  $routes
  */
 function fakeEconomicDrafts(array $routes): void
 {
@@ -268,6 +268,7 @@ function fakeEconomicDrafts(array $routes): void
             $request->method() === 'GET' && str_starts_with($path, '/customers/') => 'customer',
             $request->method() === 'GET' && $path === '/invoices/drafts' => 'byReference',
             $request->method() === 'GET' && $path === '/invoices/booked' => 'booked',
+            $request->method() === 'GET' && preg_match('#^/invoices/drafts/\d+$#', $path) === 1 => 'draft',
             $request->method() === 'POST' && $path === '/invoices/drafts' => 'post',
             $request->method() === 'PUT' && str_starts_with($path, '/invoices/drafts/') => 'put',
             default => throw new RuntimeException('Unexpected e-conomic call: '.$request->method().' '.$path),

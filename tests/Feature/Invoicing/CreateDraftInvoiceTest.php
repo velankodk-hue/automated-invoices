@@ -312,7 +312,59 @@ describe('never two drafts', function (): void {
         expect(createDraft($item))->toBe(DraftOutcome::Failed)
             ->and(ApiLog::query()->count())->toBe($calls)
             ->and($item->refresh()->status)->toBe(ItemStatus::Failed)
-            ->and($item->invoice->last_error)->toContain('H1699');
+            ->and($item->invoice->errorMessage())->toContain('H1699');
+    });
+
+    it('adopts its own draft after a timeout when e-conomic\'s total differs but the lines are ours', function (): void {
+        $item = queuedHire();
+        $draft = [...economicDraft(number: 9, net: '134.00'), 'lines' => [['product' => ['productNumber' => '1008'], 'quantity' => 1, 'unitNetPrice' => 135]]];
+        fakeEconomicDrafts([
+            'customer' => [economicCustomer(112)],
+            'byReference' => [noDrafts(), draftsFound(economicDraft(number: 9, net: '134.00'))],
+            'draft' => [$draft],
+            'post' => [fn (): never => throw new Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out')],
+        ]);
+        expect(fn (): DraftOutcome => createDraft($item))->toThrow(EconomicUnavailableException::class);
+
+        expect(createDraft($item))->toBe(DraftOutcome::Adopted)
+            ->and(postCount())->toBe(1)
+            ->and($item->refresh()->invoice->total_mismatch_at)->not->toBeNull()
+            ->and($item->invoice->net_minor)->toBe(13_400);
+    });
+
+    it('blocks a retry when the draft with our reference has other lines or another customer', function (array $found, array $lines): void {
+        $item = queuedHire();
+        fakeEconomicDrafts([
+            'customer' => [economicCustomer(112)],
+            'byReference' => [noDrafts(), draftsFound($found)],
+            'draft' => [[...$found, 'lines' => $lines]],
+            'post' => [fn (): never => throw new Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out')],
+        ]);
+        expect(fn (): DraftOutcome => createDraft($item))->toThrow(EconomicUnavailableException::class);
+
+        expect(createDraft($item))->toBe(DraftOutcome::Blocked)
+            ->and(postCount())->toBe(1)
+            ->and($item->refresh()->openBlockers()->sole()->type)->toBe(BlockerType::EconomicRejected);
+    })->with([
+        'other price' => [fn (): array => economicDraft(number: 9, net: '134.00'), [['product' => ['productNumber' => '1008'], 'quantity' => 1, 'unitNetPrice' => 134]]],
+        'other product' => [fn (): array => economicDraft(number: 9, net: '134.00'), [['product' => ['productNumber' => '1002'], 'quantity' => 1, 'unitNetPrice' => 135]]],
+        'other customer' => [fn (): array => economicDraft(number: 9, customer: 999), [['product' => ['productNumber' => '1008'], 'quantity' => 1, 'unitNetPrice' => 135]]],
+    ]);
+
+    it('uses the source\'s reference prefix on the draft and when looking for it', function (): void {
+        $item = queuedHire();
+        $item->source->forceFill(['reference_prefix' => 'SRC2'])->save();
+        fakeEconomicDrafts(['customer' => [economicCustomer(112)], 'byReference' => [noDrafts()], 'post' => [economicDraft(ref: 'SRC2-H1699')]]);
+
+        expect(createDraft($item))->toBe(DraftOutcome::Created);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET' && str_contains(urldecode($request->url()), 'references.other$eq:SRC2-H1699'));
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request->data()['references'] === ['other' => 'SRC2-H1699']);
+        expect($item->refresh()->invoice->reference)->toBe('SRC2-H1699');
+    });
+
+    it('keeps the plain hire ref for a source without a prefix', function (): void {
+        expect(App\Models\Source::factory()->make(['reference_prefix' => null])->invoiceReference('H1699'))->toBe('H1699');
     });
 
     it('keeps a person\'s request apart from a waiting automatic job', function (): void {
@@ -427,7 +479,12 @@ describe('e-conomic says no', function (): void {
         expect($item->status)->toBe(ItemStatus::Failed)
             ->and($item->retry_required_at)->not->toBeNull()
             ->and($item->invoice->status)->toBe(InvoiceStatus::Failed)
-            ->and($item->invoice->last_error)->toBe('e-conomic answered HTTP 503.');
+            ->and($item->invoice->last_error)->toBe('e-conomic answered HTTP 503.')
+            ->and($item->invoice->errorMessage())->toBe(__(CreateDraftInvoice::MESSAGES['unavailable_status'], ['status' => '503']));
+
+        app()->setLocale('da');
+        expect($item->invoice->errorMessage())->toStartWith('e-conomic svarede HTTP 503');
+        app()->setLocale('en');
 
         app(BlockerEngine::class)->evaluate([$item->id]);
 

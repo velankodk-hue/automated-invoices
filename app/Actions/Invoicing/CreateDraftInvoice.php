@@ -18,6 +18,7 @@ use App\Models\BillableItem;
 use App\Models\CustomerMapping;
 use App\Models\EconomicAgreement;
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Services\Economic\Data\CustomerData;
 use App\Services\Economic\Data\DraftInvoiceResultData;
 use App\Services\Economic\Exceptions\EconomicAuthenticationException;
@@ -45,7 +46,7 @@ use Illuminate\Support\Facades\DB;
  * 2. GET /customers/{n}, fresh: missing or barred → rule 11, the hire blocked. Its VAT zone,
  *    payment terms and layout (or the defaults) go on the snapshot.
  * 3. Before every POST, the first included, findByReference: a draft with our reference, customer
- *    and net is adopted; one with other data blocks the hire (economic_rejected). After an earlier
+ *    and net (after an earlier POST: our lines) is adopted; one with other data blocks the hire (economic_rejected). After an earlier
  *    try this comes before step 2, and a booked invoice with our reference blocks the hire too.
  *    A resumed draft whose agreement is no longer the current one fails for a person to check.
  * 4. The attempt is stored, then the POST is sent once. A timeout or 5xx is thrown for the job
@@ -62,6 +63,12 @@ final readonly class CreateDraftInvoice
         'existing_draft' => 'A draft with reference :ref already exists in e-conomic with different data: draft :number.',
         'existing_booked' => 'Invoice :number with reference :ref is already booked in e-conomic.',
         'agreement_changed' => 'The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry.',
+        'token_refused' => 'e-conomic refused the token. Reconnect in Settings.',
+        'not_connected' => 'e-conomic is not connected. Connect it in Settings → e-conomic connection.',
+        'unavailable_status' => 'e-conomic answered HTTP :status and the tries are used up. Retry once e-conomic works again; the app looks for the draft first.',
+        'unreachable' => 'e-conomic could not be reached and the tries are used up. Retry later; the app looks for the draft first.',
+        'rate_limited' => 'e-conomic kept answering "too many calls" and the tries are used up. Retry later.',
+        'stopped' => 'The draft job stopped unexpectedly. Retry; if it fails again, an administrator can check the API log.',
     ];
 
     /** Longer than the job's timeout, so a killed worker's lock is gone before the retry. */
@@ -102,17 +109,21 @@ final readonly class CreateDraftInvoice
 
     /**
      * The job gave up (attempts used up, or an unexpected error): the hire waits for a person.
+     *
+     * @param  string  $errorKey  a MESSAGES value, shown translated
+     * @param  array<string, string|int>  $params
+     * @param  string|null  $detail  the original error (English), kept in last_error for the log
      */
-    public function markFailed(int $itemId, string $error): void
+    public function markFailed(int $itemId, string $errorKey, array $params = [], ?string $detail = null): void
     {
-        $item = DB::transaction(function () use ($itemId, $error): ?BillableItem {
+        $item = DB::transaction(function () use ($itemId, $errorKey, $params, $detail): ?BillableItem {
             $item = BillableItem::query()->with('invoice')->lockForUpdate()->find($itemId);
 
             if (! $item instanceof BillableItem || $item->status !== ItemStatus::CreatingDraft) {
                 return null;
             }
 
-            $item->invoice?->forceFill(['status' => InvoiceStatus::Failed, 'last_error' => mb_substr($error, 0, 2000)])->save();
+            $item->invoice?->recordError($errorKey, $params, $detail)->forceFill(['status' => InvoiceStatus::Failed])->save();
             $item->transitionTo(ItemStatus::Failed);
 
             return $item;
@@ -144,7 +155,7 @@ final readonly class CreateDraftInvoice
         // A resumed draft belongs to the agreement it was started on; the client only talks to
         // the current one, where our reference means nothing.
         if (EconomicAgreement::current()?->id !== $invoice->economic_agreement_id) {
-            $this->markFailed($item->id, __(self::MESSAGES['agreement_changed'], ['ref' => $invoice->reference]));
+            $this->markFailed($item->id, self::MESSAGES['agreement_changed'], ['ref' => $invoice->reference]);
 
             return DraftOutcome::Failed;
         }
@@ -183,16 +194,16 @@ final readonly class CreateDraftInvoice
             ], [
                 'messages' => $exception->messages(),
                 'log_id' => $exception->logId,
-            ], $exception->getMessage());
+            ]);
         } catch (EconomicNotFoundException) {
             return $this->blockCustomer($item, $invoice, 'customer_missing');
         } catch (EconomicAuthenticationException $exception) {
             // The invoice's agreement is the current one (checked above), so it is the one that refused.
             $this->markAgreementInvalid->handle($invoice->economicAgreement, $exception);
 
-            return $this->requeue($item, $invoice, $postSent, $exception->getMessage());
-        } catch (EconomicNotConnectedException $exception) {
-            return $this->requeue($item, $invoice, $postSent, $exception->getMessage());
+            return $this->requeue($item, $invoice, $postSent, self::MESSAGES['token_refused']);
+        } catch (EconomicNotConnectedException) {
+            return $this->requeue($item, $invoice, $postSent, self::MESSAGES['not_connected']);
         }
     }
 
@@ -223,7 +234,7 @@ final readonly class CreateDraftInvoice
         ], [
             'reason' => 'an invoice with this reference is already booked',
             'booked_number' => $booked,
-        ], sprintf('Booked invoice %d already has reference %s.', $booked, $invoice->reference));
+        ]);
     }
 
     /**
@@ -289,14 +300,36 @@ final readonly class CreateDraftInvoice
     }
 
     /**
-     * A draft found by our reference is ours only if it is for the same customer and total.
+     * A draft found by our reference is ours only if it is for the same customer and currency,
+     * and either has our total or, once we have posted (attempts > 0), our lines: e-conomic may
+     * compute another total for a draft we did post (kept and flagged, as on a 201), and after a
+     * lost response that draft must still be adopted rather than block every retry.
      */
     private function matches(Invoice $invoice, DraftInvoiceResultData $draft): bool
     {
-        return $draft->reference === $invoice->reference
-            && $draft->customerNumber === $invoice->economic_customer_number
-            && $draft->currency === $invoice->currency
-            && $draft->netAmountMinor === $invoice->expected_net_minor;
+        if ($draft->reference !== $invoice->reference
+            || $draft->customerNumber !== $invoice->economic_customer_number
+            || $draft->currency !== $invoice->currency) {
+            return false;
+        }
+
+        if ($draft->netAmountMinor === $invoice->expected_net_minor) {
+            return true;
+        }
+
+        if ($invoice->attempts === 0) {
+            return false;
+        }
+
+        // Lists carry no lines: the draft's own GET has them.
+        $lines = $this->drafts->find($draft->draftInvoiceNumber, $invoice)->lines ?? [];
+        $ours = $invoice->lines()->orderBy('line_number')->get()->map(static fn (InvoiceLine $line): array => [
+            'product' => $line->product_number,
+            'quantity' => number_format((float) $line->quantity, 2, '.', ''),
+            'unitNetPriceMinor' => $line->unit_net_price_minor,
+        ])->all();
+
+        return $lines !== [] && $lines === $ours;
     }
 
     private function succeed(BillableItem $item, Invoice $invoice, DraftInvoiceResultData $draft, DraftOutcome $outcome): DraftOutcome
@@ -318,6 +351,8 @@ final readonly class CreateDraftInvoice
                 'vat_unexpected_at' => $draft->vatAmountMinor !== 0 ? $now : null,
                 'draft_created_at' => $now,
                 'last_error' => null,
+                'last_error_key' => null,
+                'last_error_params' => null,
             ])->save();
 
             $locked->transitionTo(ItemStatus::DraftCreated);
@@ -343,7 +378,7 @@ final readonly class CreateDraftInvoice
         ], [
             'customer_number' => $invoice->economic_customer_number,
             'reason' => $reason,
-        ], strtr($message, [':number' => (string) $invoice->economic_customer_number]));
+        ]);
     }
 
     private function blockExisting(BillableItem $item, Invoice $invoice, DraftInvoiceResultData $draft): DraftOutcome
@@ -357,7 +392,7 @@ final readonly class CreateDraftInvoice
             'customer_number' => $draft->customerNumber,
             'net' => Money::fromMinor($draft->netAmountMinor, $draft->currency)->getAmount()->__toString(),
             'currency' => $draft->currency,
-        ], sprintf('Draft %d already has reference %s with other data.', $draft->draftInvoiceNumber, $invoice->reference));
+        ]);
     }
 
     /**
@@ -366,12 +401,12 @@ final readonly class CreateDraftInvoice
      * @param  array<string, string|int>  $params
      * @param  array<string, mixed>  $context
      */
-    private function block(BillableItem $item, Invoice $invoice, BlockerType $type, string $messageKey, array $params, array $context, string $error): DraftOutcome
+    private function block(BillableItem $item, Invoice $invoice, BlockerType $type, string $messageKey, array $params, array $context): DraftOutcome
     {
-        DB::transaction(function () use ($item, $invoice, $type, $messageKey, $params, $context, $error): void {
+        DB::transaction(function () use ($item, $invoice, $type, $messageKey, $params, $context): void {
             $locked = BillableItem::query()->lockForUpdate()->findOrFail($item->id);
             $this->raisedBlockers->raise($locked, $type, $type === BlockerType::CustomerInvalidInEconomic ? 'client.code' : null, $messageKey, $params, $context);
-            $invoice->forceFill(['status' => InvoiceStatus::Failed, 'last_error' => mb_substr($error, 0, 2000)])->save();
+            $invoice->recordError($messageKey, $params)->forceFill(['status' => InvoiceStatus::Failed])->save();
             $locked->transitionTo(ItemStatus::Blocked, ['open_blocker_count' => max(1, $locked->open_blocker_count)]);
         });
 
@@ -385,14 +420,13 @@ final readonly class CreateDraftInvoice
      * The token was refused (or the agreement is gone): nothing about this hire is wrong, so it
      * goes back to queued and the attempt doesn't count. The connection rule blocks it next.
      */
-    private function requeue(BillableItem $item, Invoice $invoice, bool $postSent, string $error): DraftOutcome
+    private function requeue(BillableItem $item, Invoice $invoice, bool $postSent, string $errorKey): DraftOutcome
     {
-        DB::transaction(function () use ($item, $invoice, $postSent, $error): void {
+        DB::transaction(function () use ($item, $invoice, $postSent, $errorKey): void {
             $locked = BillableItem::query()->lockForUpdate()->findOrFail($item->id);
-            $invoice->forceFill([
+            $invoice->recordError($errorKey)->forceFill([
                 'status' => InvoiceStatus::Pending,
                 'attempts' => $postSent ? max(0, $invoice->attempts - 1) : $invoice->attempts,
-                'last_error' => mb_substr($error, 0, 2000),
             ])->save();
             $locked->transitionTo(ItemStatus::Queued);
         });

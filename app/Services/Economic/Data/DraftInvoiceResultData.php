@@ -23,6 +23,12 @@ final readonly class DraftInvoiceResultData
         public ?int $customerNumber,
         public ?int $layoutNumber,
         public ?string $reference,
+        /**
+         * Only a draft's own GET carries lines; lists don't (empty then).
+         *
+         * @var list<array{product: string, quantity: string, unitNetPriceMinor: int}>
+         */
+        public array $lines = [],
     ) {}
 
     public static function fromFields(Fields $fields): self
@@ -40,6 +46,33 @@ final readonly class DraftInvoiceResultData
             customerNumber: $fields->nullableInt('customer.customerNumber'),
             layoutNumber: $fields->nullableInt('layout.layoutNumber'),
             reference: $fields->nullableString('references.other'),
+            lines: self::lines($fields, $currency),
         );
+    }
+
+    /**
+     * @return list<array{product: string, quantity: string, unitNetPriceMinor: int}>
+     */
+    private static function lines(Fields $fields, string $currency): array
+    {
+        $lines = $fields->data['lines'] ?? [];
+
+        if (! is_array($lines)) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach (array_values(array_filter($lines, is_array(...))) as $line) {
+            $line = new Fields($line);
+            $result[] = [
+                'product' => $line->nullableString('product.productNumber') ?? '',
+                // Quantities carry no currency; two decimals, as stored on invoice_lines.
+                'quantity' => number_format((float) $line->decimal('quantity'), 2, '.', ''),
+                'unitNetPriceMinor' => Money::toMinor($line->decimal('unitNetPrice'), $currency),
+            ];
+        }
+
+        return $result;
     }
 }
