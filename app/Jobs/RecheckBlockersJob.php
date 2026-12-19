@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Blockers\BlockerEngine;
+use App\Enums\TaskKey;
 use App\Models\BillableItem;
+use App\Support\Operations\TaskRuns;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -83,8 +85,15 @@ final class RecheckBlockersJob implements ShouldBeUniqueUntilProcessing, ShouldQ
             return;
         }
 
-        foreach (array_chunk($ids, BlockerEngine::CHUNK) as $chunk) {
+        $chunks = array_chunk($ids, BlockerEngine::CHUNK);
+
+        foreach ($chunks as $chunk) {
             dispatch(self::forItems($chunk));
+        }
+
+        if ($this->uniqueId() === 'all') {
+            // For the dashboard's system health: when the nightly run last fanned out, and how wide.
+            TaskRuns::record(TaskKey::NightlyRecheck, result: ['hires' => count($ids), 'chunks' => count($chunks)]);
         }
     }
 

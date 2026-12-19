@@ -6,6 +6,7 @@ namespace App\Ingestion\Transformers;
 
 use App\Enums\LocationRole;
 use App\Ingestion\Contracts\ListsSourceStatuses;
+use App\Ingestion\Contracts\RedactsPersonalData;
 use App\Ingestion\Contracts\Transformer;
 use App\Ingestion\Data\BillableItemData;
 use App\Ingestion\Data\ClientData;
@@ -25,10 +26,11 @@ use Throwable;
 /**
  * CDS hire → BillableItemData, following docs/ingestion-architecture.md §5. A record is
  * raw = {client, hire, report_row}: get_hire's output, the Hire report row (prices) and
- * the client, all unchanged. Personal data (passengers, booker, phones) is not copied:
- * it stays only in the raw payload.
+ * the client, all unchanged. Personal data (passengers, booker, phones) is not copied, except
+ * the chauffeur's name: it stays in the raw payload, where retention:redact replaces it after
+ * RetentionSettings::$redaction_after_months (personalDataPaths()).
  */
-final class CdsTransformer implements ListsSourceStatuses, Transformer
+final class CdsTransformer implements ListsSourceStatuses, RedactsPersonalData, Transformer
 {
     public const string VERSION = 'cds-1';
 
@@ -46,6 +48,25 @@ final class CdsTransformer implements ListsSourceStatuses, Transformer
     public function version(): string
     {
         return self::VERSION;
+    }
+
+    /**
+     * People's names, phones and emails in a CDS record. The partner (a company), the client
+     * and the flight details stay.
+     */
+    public function personalDataPaths(): array
+    {
+        return [
+            'hire.booker.name',
+            'hire.booker.email',
+            'hire.booker.phone',
+            'hire.passengers.*.name',
+            'hire.passengers.*.mobile',
+            'hire.passengers.*.email',
+            'hire.passengers.*.phone',
+            'hire.chauffeur.name',
+            'hire.chauffeur.phone',
+        ];
     }
 
     public function statuses(): array

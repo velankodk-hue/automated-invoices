@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ingestion;
 
 use App\Ingestion\Contracts\ListsSourceStatuses;
+use App\Ingestion\Contracts\RedactsPersonalData;
 use App\Ingestion\Contracts\Transformer;
 use App\Ingestion\Exceptions\SourceConfigurationException;
 use App\Models\Source;
@@ -47,5 +48,22 @@ final readonly class SourceRegistry
         }
 
         return $transformer instanceof ListsSourceStatuses ? $transformer->statuses() : [];
+    }
+
+    /**
+     * Where the source's payloads hold personal data, for retention:redact; empty when its
+     * transformer doesn't say (or isn't usable), so nothing is redacted by guesswork.
+     *
+     * @return list<string>
+     */
+    public function personalDataPathsFor(Source $source): array
+    {
+        try {
+            $transformer = $this->transformerFor($source);
+        } catch (SourceConfigurationException) {
+            return [];
+        }
+
+        return $transformer instanceof RedactsPersonalData ? $transformer->personalDataPaths() : [];
     }
 }

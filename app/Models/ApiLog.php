@@ -6,17 +6,21 @@ namespace App\Models;
 
 use App\Enums\ApiService;
 use App\Models\Concerns\StoresMicroseconds;
+use App\Settings\RetentionSettings;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApiLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Connection;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * One call to an external API, without tokens. Pruned after 180 days.
+ * One call to an external API, without tokens. Pruned after RetentionSettings::$api_logs_days
+ * (180 by default) by retention:prune.
  *
  * @property int $id
  * @property ApiService $service
@@ -44,6 +48,7 @@ final class ApiLog extends Model
     /** @use HasFactory<ApiLogFactory> */
     use HasFactory;
 
+    use MassPrunable;
     use StoresMicroseconds;
 
     public const UPDATED_AT = null;
@@ -65,6 +70,22 @@ final class ApiLog extends Model
         'loggable_type' => null,
         'loggable_id' => null,
     ];
+
+    /**
+     * Rows older than the retention setting; none while that prune is switched off.
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        $settings = app(RetentionSettings::class);
+
+        if (! $settings->api_logs_enabled) {
+            return self::query()->whereRaw('1 = 0');
+        }
+
+        return self::query()->where('created_at', '<', CarbonImmutable::now()->subDays($settings->api_logs_days));
+    }
 
     /**
      * @return BelongsTo<User, $this>
