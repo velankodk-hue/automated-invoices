@@ -7,6 +7,7 @@
       type     button type                            (default button)
       href     render as a link instead of a button
       navigate  bool|null: open the link with wire:navigate; null (default) = only for app pages (NavigateLink)
+      newTab   bool: open the link in a new tab (external sites such as e-conomic)
       target   Livewire action(s) that put this button in its loading state (spinner, disabled).
                Defaults to the wire:click action. For a submit button, pass the form's
                wire:submit action, e.g. target="save"; without a target the button never
@@ -22,6 +23,7 @@
     'href' => null,
     'target' => null,
     'navigate' => null,
+    'newTab' => false,
 ])
 
 @php
@@ -42,7 +44,7 @@
 @endphp
 
 @if ($href)
-    <a href="{{ $href }}" @if ($navigates) wire:navigate @endif {{ $attributes->class($classes) }}>
+    <a href="{{ $href }}" @if ($navigates) wire:navigate @endif @if ($newTab) target="_blank" rel="noopener noreferrer" @endif {{ $attributes->class($classes) }}>
         @if ($icon)
             @svg('heroicon-o-'.$icon, 'size-4', ['aria-hidden' => 'true'])
         @endif

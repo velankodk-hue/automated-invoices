@@ -53,7 +53,8 @@ enum ItemStatus: string
             // queued → blocked: the source changed the data and it now has violations.
             // → received: back to waiting while its duplicate check is pending (window set later).
             self::Queued => [self::CreatingDraft, self::Blocked, self::Excluded, self::Received],
-            self::CreatingDraft => [self::DraftCreated, self::Failed, self::Blocked],
+            // Back to queued only when e-conomic refused the token: the attempt never counted.
+            self::CreatingDraft => [self::DraftCreated, self::Failed, self::Blocked, self::Queued],
             self::Failed => [self::Queued, self::Blocked, self::Excluded],
             self::Excluded => [self::Received],
             self::DraftCreated => [],

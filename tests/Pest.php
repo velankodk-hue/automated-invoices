@@ -230,3 +230,107 @@ function economicCustomer(int $number, string $name = 'Flux Tours', ?string $ema
 {
     return [...economicJson('customer-created'), 'customerNumber' => $number, 'name' => $name, 'email' => $email, 'barred' => $barred];
 }
+
+/**
+ * A draft as e-conomic returns it, from the test company's sample.
+ *
+ * @return array<string, mixed>
+ */
+function economicDraft(int $number = 1, string $ref = 'H1699', int $customer = 112, string $net = '135.00', string $vat = '0.00'): array
+{
+    return [
+        ...economicJson('draft-created'),
+        'draftInvoiceNumber' => $number,
+        'customer' => ['customerNumber' => $customer],
+        'references' => ['other' => $ref],
+        'netAmount' => (float) $net,
+        'vatAmount' => (float) $vat,
+        'grossAmount' => (float) $net + (float) $vat,
+    ];
+}
+
+/**
+ * Fakes e-conomic by endpoint. Each value is a list of responses served in turn (the last one
+ * repeats): an array is sent as JSON with 200 (201 for the POST), a Closure is called (to throw
+ * a connection error), anything else is returned as is.
+ *
+ * Booked invoices by reference answer "none" unless given.
+ *
+ * @param  array{customer?: list<mixed>, byReference?: list<mixed>, draft?: list<mixed>, booked?: list<mixed>, post?: list<mixed>, put?: list<mixed>}  $routes
+ */
+function fakeEconomicDrafts(array $routes): void
+{
+    $served = [];
+
+    Illuminate\Support\Facades\Http::fake(function (Illuminate\Http\Client\Request $request) use ($routes, &$served) {
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+        $route = match (true) {
+            $request->method() === 'GET' && str_starts_with($path, '/customers/') => 'customer',
+            $request->method() === 'GET' && $path === '/invoices/drafts' => 'byReference',
+            $request->method() === 'GET' && $path === '/invoices/booked' => 'booked',
+            $request->method() === 'GET' && preg_match('#^/invoices/drafts/\d+$#', $path) === 1 => 'draft',
+            $request->method() === 'POST' && $path === '/invoices/drafts' => 'post',
+            $request->method() === 'PUT' && str_starts_with($path, '/invoices/drafts/') => 'put',
+            default => throw new RuntimeException('Unexpected e-conomic call: '.$request->method().' '.$path),
+        };
+
+        /** @var list<mixed> $responses */
+        $responses = $routes[$route] ?? ($route === 'booked' ? [noDrafts()] : throw new RuntimeException('No fake for '.$route));
+        $index = min($served[$route] ?? 0, count($responses) - 1);
+        $served[$route] = ($served[$route] ?? 0) + 1;
+        $response = $responses[$index];
+
+        return match (true) {
+            $response instanceof Closure => $response(),
+            is_array($response) => Illuminate\Support\Facades\Http::response($response, $route === 'post' ? 201 : 200),
+            default => $response,
+        };
+    });
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function noDrafts(): array
+{
+    return economicJson('drafts-empty');
+}
+
+/**
+ * @param  array<string, mixed>  $draft
+ * @return array<string, mixed>
+ */
+function draftsFound(array $draft): array
+{
+    return ['collection' => [$draft], 'pagination' => ['results' => 1]];
+}
+
+/** POST /invoices/drafts calls in api_logs. */
+function postCount(): int
+{
+    return App\Models\ApiLog::query()->where('method', 'POST')->where('endpoint', '/invoices/drafts')->count();
+}
+
+/**
+ * A hire that passed every rule and is queued, its client linked to customer $customer.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $clientAttributes
+ * @param  (Closure(App\Models\BillableItem): mixed)|null  $before  runs before the rules, e.g. to record a decision
+ */
+function queuedHire(array $attributes = [], array $clientAttributes = [], int $customer = 112, ?Closure $before = null): App\Models\BillableItem
+{
+    $item = readyHire(['external_ref' => 'H1699', 'amount_minor' => 13_500, ...$attributes], $clientAttributes);
+    App\Models\CustomerMapping::query()->where('source_client_id', $item->source_client_id)->update(['economic_customer_number' => $customer, 'economic_customer_name' => 'Flux Tours']);
+
+    if ($before instanceof Closure) {
+        $before($item);
+    }
+
+    app(App\Blockers\BlockerEngine::class)->evaluate([$item->id]);
+
+    $item->refresh();
+    expect($item->status)->toBe(App\Enums\ItemStatus::Queued);
+
+    return $item;
+}

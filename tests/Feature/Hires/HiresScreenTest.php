@@ -177,7 +177,7 @@ it('fixes a country from the sheet and tells the list', function (): void {
         ->assertHasNoErrors()
         ->assertSet('showCountry', false)
         ->assertDispatched('hire-updated')
-        ->assertSee(__('Queued for draft creation'));
+        ->assertSee(__('Queued (drafts paused): drafts are created when someone turns automatic drafts on or uses "Create draft now".'));
 
     expect($item->refresh()->status)->toBe(ItemStatus::Queued);
 });

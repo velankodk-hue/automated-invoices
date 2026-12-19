@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ingestion;
 
+use App\Enums\AuditEvent;
 use App\Enums\ExclusionKind;
 use App\Enums\ItemStatus;
 use App\Enums\RawRecordReason;
@@ -24,6 +25,7 @@ use App\Models\RawRecord;
 use App\Models\Source;
 use App\Models\SourceClient;
 use App\Support\AddressHash;
+use App\Support\Audit;
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\DetectsLostConnections;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -47,6 +49,7 @@ final readonly class RecordProcessor
     public function __construct(
         private SourceRegistry $registry,
         private CanonicalValidator $validator,
+        private DeferredRecords $deferredRecords,
     ) {}
 
     /**
@@ -77,6 +80,37 @@ final readonly class RecordProcessor
                 Rejection::single(RawRecordReason::TransformError, 'record', 'The record could not be processed: '.class_basename($exception).'.'),
             ));
         }
+    }
+
+    /**
+     * The item columns a record sets (also used to put a change into an existing draft).
+     *
+     * @return array<string, mixed>
+     */
+    public function itemAttributes(BillableItemData $data): array
+    {
+        return [
+            'booking_ref' => $data->bookingRef,
+            'status_in_source' => $data->statusInSource,
+            'service_type' => $data->serviceType,
+            'service_started_at' => $data->serviceStartedAt,
+            'service_time_tbc' => $data->serviceTimeTbc,
+            'service_ended_at' => $data->serviceEndedAt,
+            'completed_at' => $data->completedAt,
+            'source_time_zone' => $data->sourceTimeZone,
+            'source_city' => $data->sourceCity,
+            'pickup_address' => $data->pickupAddress(),
+            'dropoff_address' => $data->dropoffAddress(),
+            'description' => $data->description,
+            'vehicle_type' => $data->vehicleType,
+            'chauffeur_name' => $data->chauffeurName,
+            'partner_name' => $data->partnerName,
+            'client_reference' => $data->clientReference,
+            'currency' => $data->currency,
+            'amount_minor' => $data->amountMinor,
+            'revenue_ex_tax_minor' => $data->revenueExTaxMinor,
+            'cost_minor' => $data->costMinor,
+        ];
     }
 
     private function processLocked(int $rawRecordId): ?RawRecordStatus
@@ -157,6 +191,7 @@ final readonly class RecordProcessor
 
         if ($item->data_hash === $dataHash) {
             // Also when the source went back to the data the item (or its draft) holds.
+            $reverted = $this->revertToDraft($item, $record);
             $item->forceFill($latest);
             $this->refreshDetails($item, $record, $data);
             // The city isn't in the data hash, but a city-fallback scope depends on it.
@@ -167,7 +202,7 @@ final readonly class RecordProcessor
                 ResolveItemCountriesJob::dispatch($item->id)->afterCommit();
             }
 
-            return $this->finish($record, RawRecordStatus::Duplicate, $item);
+            return $this->finish($record, RawRecordStatus::Duplicate, $item, reason: $reverted ? RawRecordReason::Reverted : null);
         }
 
         if ($item->latest_data_hash === $dataHash) {
@@ -195,6 +230,37 @@ final readonly class RecordProcessor
         ItemUpdatedFromSource::dispatch($item);
 
         return $this->finish($record, RawRecordStatus::Updated, $item);
+    }
+
+    /**
+     * The source went back to the data the draft is (being) built from. While the draft is
+     * being built, the changes deferred meanwhile are dropped (ApplyPendingUpdate would apply
+     * stale data). Once the draft exists, the changed-after-draft flag goes, but only when the
+     * data equals the invoice's current data hash; a History entry says why it went.
+     *
+     * @return bool whether a pending change or the flag was cleared
+     */
+    private function revertToDraft(BillableItem $item, RawRecord $record): bool
+    {
+        if ($item->status === ItemStatus::CreatingDraft && $item->pending_update_at !== null) {
+            $this->deferredRecords->close($item, RawRecordStatus::Duplicate, RawRecordReason::Reverted);
+            $item->forceFill(['pending_update_at' => null]);
+
+            return true;
+        }
+
+        if ($item->status !== ItemStatus::DraftCreated || $item->changed_after_draft_at === null) {
+            return false;
+        }
+
+        if ($item->invoice?->data_hash !== $item->data_hash) {
+            return false;
+        }
+
+        $item->forceFill(['changed_after_draft_at' => null]);
+        Audit::record(AuditEvent::ChangeReverted, $item, ['raw_record_id' => $record->id, 'external_ref' => $item->external_ref]);
+
+        return true;
     }
 
     /**
@@ -245,35 +311,6 @@ final readonly class RecordProcessor
         if ($item->isDirty(array_keys($this->itemAttributes($data)))) {
             $item->payload = $record->payload;
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function itemAttributes(BillableItemData $data): array
-    {
-        return [
-            'booking_ref' => $data->bookingRef,
-            'status_in_source' => $data->statusInSource,
-            'service_type' => $data->serviceType,
-            'service_started_at' => $data->serviceStartedAt,
-            'service_time_tbc' => $data->serviceTimeTbc,
-            'service_ended_at' => $data->serviceEndedAt,
-            'completed_at' => $data->completedAt,
-            'source_time_zone' => $data->sourceTimeZone,
-            'source_city' => $data->sourceCity,
-            'pickup_address' => $data->pickupAddress(),
-            'dropoff_address' => $data->dropoffAddress(),
-            'description' => $data->description,
-            'vehicle_type' => $data->vehicleType,
-            'chauffeur_name' => $data->chauffeurName,
-            'partner_name' => $data->partnerName,
-            'client_reference' => $data->clientReference,
-            'currency' => $data->currency,
-            'amount_minor' => $data->amountMinor,
-            'revenue_ex_tax_minor' => $data->revenueExTaxMinor,
-            'cost_minor' => $data->costMinor,
-        ];
     }
 
     /**
@@ -387,11 +424,11 @@ final readonly class RecordProcessor
         return $record instanceof RawRecord ? $this->finish($record, RawRecordStatus::Rejected, rejection: $rejection) : null;
     }
 
-    private function finish(RawRecord $record, RawRecordStatus $status, ?BillableItem $item = null, ?Rejection $rejection = null): RawRecordStatus
+    private function finish(RawRecord $record, RawRecordStatus $status, ?BillableItem $item = null, ?Rejection $rejection = null, ?RawRecordReason $reason = null): RawRecordStatus
     {
         $record->fill([
             'status' => $status,
-            'reason_code' => $rejection?->reason,
+            'reason_code' => $rejection->reason ?? $reason,
             'errors' => $rejection?->errorsArray(),
             'billable_item_id' => $item instanceof BillableItem ? $item->id : $record->billable_item_id,
         ])->save();

@@ -51,6 +51,12 @@ enum AuditEvent: string
     case CustomerCreated = 'customer_created';
     case DuplicateCheckRequested = 'duplicate_check_requested';
     case AgreementSwitched = 'agreement_switched';
+    case AgreementInvalidated = 'agreement_invalidated';
+    case DraftsRequested = 'drafts_requested';
+    case InvoiceRetried = 'invoice_retried';
+    case DraftChangeReviewed = 'draft_change_reviewed';
+    case DraftUpdated = 'draft_updated';
+    case ChangeReverted = 'change_reverted';
 
     public function label(): string
     {
@@ -97,6 +103,12 @@ enum AuditEvent: string
             self::CustomerCreated => __('e-conomic customer created'),
             self::DuplicateCheckRequested => __('Duplicate check requested'),
             self::AgreementSwitched => __('e-conomic agreement switched'),
+            self::AgreementInvalidated => __('e-conomic refused the token'),
+            self::DraftsRequested => __('Drafts requested'),
+            self::InvoiceRetried => __('Draft retried'),
+            self::DraftChangeReviewed => __('Change after draft reviewed'),
+            self::DraftUpdated => __('Draft updated in e-conomic'),
+            self::ChangeReverted => __('Change reverted in CDS, data matches the draft again'),
         };
     }
 }

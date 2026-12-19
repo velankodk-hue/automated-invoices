@@ -91,8 +91,24 @@
             @can(\App\Enums\Permission::ItemsExclude->value)
                 <x-ui.button variant="secondary" size="sm" wire:click="openBulkExclude">{{ __('Exclude') }}</x-ui.button>
             @endcan
-            <x-ui.button variant="secondary" size="sm" disabled :title="__('Retry comes with draft invoices (phase 8).')">{{ __('Retry failed') }}</x-ui.button>
+            @can(\App\Enums\Permission::InvoicesRetry->value)
+                <x-ui.button variant="secondary" size="sm" wire:click="retrySelected">{{ __('Retry failed') }}</x-ui.button>
+                @if ($this->draftsPaused)
+                    <x-ui.button variant="secondary" size="sm" wire:click="createDrafts">{{ __('Create drafts now') }}</x-ui.button>
+                @endif
+            @endcan
         </div>
+    @endif
+
+    @if ($this->draftsPaused && ($this->statusCounts['queued'] ?? 0) > 0)
+        <x-ui.alert variant="info" :title="__('Drafts paused')">
+            {{ trans_choice(':count hire is queued and waits: automatic drafts are off (Settings → Invoicing defaults).|:count hires are queued and wait: automatic drafts are off (Settings → Invoicing defaults).', $this->statusCounts['queued'], ['count' => $this->statusCounts['queued']]) }}
+            @can(\App\Enums\Permission::InvoicesRetry->value)
+                <x-slot:actions>
+                    <x-ui.button size="sm" wire:click="createDrafts(true)" wire:confirm="{{ __('Create a draft in e-conomic for every queued hire now?') }}">{{ __('Create drafts now') }}</x-ui.button>
+                </x-slot:actions>
+            @endcan
+        </x-ui.alert>
     @endif
 
     @php($hires = $this->hires)
@@ -142,7 +158,11 @@
                 </x-ui.table.td>
                 <x-ui.table.td>
                     <x-ui.status-pill :status="\App\Livewire\Pages\Hires::statusTone($hire->status)">
-                        {{ $hire->status === \App\Enums\ItemStatus::Blocked && $firstBlocker ? $firstBlocker->type->label() : $hire->status->label() }}
+                        {{ match (true) {
+                            $hire->status === \App\Enums\ItemStatus::Blocked && $firstBlocker !== null => $firstBlocker->type->label(),
+                            $hire->status === \App\Enums\ItemStatus::Queued && $this->draftsPaused => __('Queued (drafts paused)'),
+                            default => $hire->status->label(),
+                        } }}
                     </x-ui.status-pill>
                 </x-ui.table.td>
             </x-ui.table.tr>

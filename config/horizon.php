@@ -226,7 +226,9 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 1,
-            'timeout' => 60,
+            // Below the connection's retry_after (180), so a running job is never handed to a
+            // second worker; the draft job's own timeout (120) is below this one.
+            'timeout' => 150,
             'nice' => 0,
         ],
     ],

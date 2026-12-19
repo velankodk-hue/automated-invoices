@@ -9,6 +9,7 @@ use App\Services\Economic\Data\NewCustomerData;
 use App\Services\Economic\EconomicClient;
 use App\Services\Economic\Exceptions\EconomicNotFoundException;
 use App\Services\Economic\Support\EconomicFilter;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Customers are never cached: linking and creating must see e-conomic as it is now.
@@ -19,10 +20,10 @@ final readonly class CustomersApi
 
     public function __construct(private EconomicClient $client) {}
 
-    public function find(int $customerNumber): ?CustomerData
+    public function find(int $customerNumber, ?Model $loggable = null): ?CustomerData
     {
         try {
-            return CustomerData::fromFields($this->client->get('/customers/'.$customerNumber)->fields());
+            return CustomerData::fromFields($this->client->get('/customers/'.$customerNumber, [], $loggable)->fields());
         } catch (EconomicNotFoundException) {
             return null;
         }

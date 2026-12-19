@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property string $key
+ * @property string|null $reference_prefix on invoices: "{prefix}-{external_ref}"; null for CDS
  * @property string $name
  * @property SourceChannel $channel
  * @property string $transformer
@@ -36,7 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['key', 'name', 'channel', 'transformer', 'default_currency', 'importable_statuses', 'import_window_days', 'cut_over_date', 'product_strategy', 'product_config', 'config', 'duplicate_check_until', 'is_active', 'last_import_at'])]
+#[Fillable(['key', 'reference_prefix', 'name', 'channel', 'transformer', 'default_currency', 'importable_statuses', 'import_window_days', 'cut_over_date', 'product_strategy', 'product_config', 'config', 'duplicate_check_until', 'is_active', 'last_import_at'])]
 #[Hidden(['config'])]
 final class Source extends Model
 {
@@ -95,6 +96,15 @@ final class Source extends Model
      * Whether the hire's service date (in the source's time zone) is inside the duplicate-check
      * window: on or before duplicate_check_until. No date: no check.
      */
+    /**
+     * The reference a hire's invoice carries in e-conomic (references.other), also what the
+     * duplicate check and findByReference search for. Hire refs are unique per source only.
+     */
+    public function invoiceReference(string $externalRef): string
+    {
+        return $this->reference_prefix === null || $this->reference_prefix === '' ? $externalRef : $this->reference_prefix.'-'.$externalRef;
+    }
+
     public function coversDuplicateCheck(BillableItem $item): bool
     {
         if (! $this->duplicate_check_until instanceof CarbonImmutable) {

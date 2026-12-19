@@ -22,14 +22,19 @@ use Illuminate\Queue\Attributes\UniqueFor;
  * its own job, and each record is locked, so two jobs never process the same record.
  *
  * The unique lock expires, so a lost job never blocks the re-dispatch from finish_run.
- * Tries: a deadlock or a lost connection leaves records pending for the retry.
+ * Tries: a deadlock or a lost connection leaves records pending for the retry. Each run
+ * transforms at most CHUNK records and queues the next run for the rest, so it always ends
+ * well inside its timeout (which must stay below the queue's retry_after).
  */
-#[Timeout(300)]
+#[Timeout(60)]
 #[Tries(3)]
 #[UniqueFor(600)]
 final class TransformBatchJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
+
+    /** Records per run: a record takes milliseconds, so this ends far inside the timeout. */
+    public const int CHUNK = 100;
 
     public function __construct(public readonly int $importBatchId)
     {
@@ -58,7 +63,12 @@ final class TransformBatchJob implements ShouldBeUniqueUntilProcessing, ShouldQu
         }
 
         $startedAt = CarbonImmutable::now();
-        $pipeline->transformPending($batch);
+        $pipeline->transformPending($batch, self::CHUNK);
+
+        if ($pipeline->hasPending($batch)) {
+            // Unique only until it starts, so this queues the next run while this one ends.
+            self::dispatch($batch->id);
+        }
 
         // Once per batch, the clients it brought get their ad hoc link or customer lookup
         // (spec §1.6); those jobs run on the economic queue and never hold up the import.

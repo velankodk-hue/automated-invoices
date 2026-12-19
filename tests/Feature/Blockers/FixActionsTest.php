@@ -192,7 +192,7 @@ it('clears the ad hoc blocker once the recipient is named', function (): void {
     $item = readyHire([], ['is_adhoc' => true]);
     app(App\Blockers\BlockerEngine::class)->evaluate([$item->id]);
 
-    app(SetAdhocRecipient::class)->handle(userWithRole(Role::Billing), $item, 'Jane Doe', null);
+    app(SetAdhocRecipient::class)->handle(userWithRole(Role::Billing), $item, 'Jane Doe', new App\Services\Invoicing\Data\PostalAddress);
 
     expect($item->refresh()->status)->toBe(ItemStatus::Queued)
         ->and($item->recipient_name)->toBe('Jane Doe');
@@ -217,7 +217,7 @@ it('refuses each fix without its permission', function (Closure $fix): void {
     expect(fn () => $fix(userWithRole(Role::Viewer), readyHire()))->toThrow(AuthorizationException::class);
 })->with([
     'exclude' => [fn ($user, BillableItem $item) => app(ExcludeItem::class)->handle($user, $item, 'x')],
-    'recipient' => [fn ($user, BillableItem $item) => app(SetAdhocRecipient::class)->handle($user, $item, 'Jane', null)],
+    'recipient' => [fn ($user, BillableItem $item) => app(SetAdhocRecipient::class)->handle($user, $item, 'Jane', new App\Services\Invoicing\Data\PostalAddress)],
     'payment link' => [fn ($user, BillableItem $item) => app(RecordMerchantChargeDecision::class)->handle($user, $item->source, $item->external_ref, true, null, null)],
     'client flags' => [fn ($user, BillableItem $item) => app(UpdateSourceClientFlags::class)->handle($user, $item->sourceClient, ['may_pay_by_link' => true])],
 ]);
@@ -258,5 +258,5 @@ it('takes the address\'s country when one pinned on the hire is remembered for t
 it('refuses a recipient for a hire whose client is not ad hoc', function (): void {
     $item = readyHire();
 
-    expect(fn () => app(SetAdhocRecipient::class)->handle(userWithRole(Role::Billing), $item, 'Jane Doe', null))->toThrow(ValidationException::class);
+    expect(fn () => app(SetAdhocRecipient::class)->handle(userWithRole(Role::Billing), $item, 'Jane Doe', new App\Services\Invoicing\Data\PostalAddress))->toThrow(ValidationException::class);
 });

@@ -9,8 +9,10 @@ use App\Services\Economic\Data\InvoicePageData;
 use App\Services\Economic\Data\InvoiceTextData;
 use App\Services\Economic\EconomicClient;
 use App\Services\Economic\Exceptions\EconomicNotFoundException;
+use App\Services\Economic\Support\EconomicFilter;
 use App\Services\Economic\Support\Fields;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Drafts and booked invoices, read for the duplicate check. e-conomic can't filter by line text
@@ -56,6 +58,17 @@ final readonly class InvoicesApi
         } catch (EconomicNotFoundException) {
             return null;
         }
+    }
+
+    /**
+     * The number of a booked invoice whose references.other is $reference, if any: a draft we
+     * posted may have been booked before a retry, and findByReference only sees drafts.
+     */
+    public function bookedNumberByReference(string $reference, ?Model $loggable = null): ?int
+    {
+        $booked = $this->client->get('/invoices/booked', ['filter' => EconomicFilter::eq('references.other', $reference)], $loggable)->collection();
+
+        return $booked === [] ? null : $booked[0]->int(InvoiceTextData::numberField(EconomicInvoiceKind::Booked));
     }
 
     private function path(EconomicInvoiceKind $kind): string

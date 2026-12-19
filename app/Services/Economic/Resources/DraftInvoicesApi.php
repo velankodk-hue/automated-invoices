@@ -26,10 +26,20 @@ final readonly class DraftInvoicesApi
         return DraftInvoiceResultData::fromFields($this->client->post('/invoices/drafts', $draft->toPayload(), $loggable)->fields());
     }
 
-    public function find(int $draftInvoiceNumber): ?DraftInvoiceResultData
+    /**
+     * Replaces a draft's header and lines (PUT /invoices/drafts/{n}, verified on the test
+     * company 2026-12-16). Sent once: after a timeout or 5xx the outcome is unknown, and a
+     * person checks the draft in e-conomic instead of the app repeating it.
+     */
+    public function update(int $draftInvoiceNumber, DraftInvoiceData $draft, ?Model $loggable = null): DraftInvoiceResultData
+    {
+        return DraftInvoiceResultData::fromFields($this->client->sendOnce()->put('/invoices/drafts/'.$draftInvoiceNumber, $draft->toPayload(), $loggable)->fields());
+    }
+
+    public function find(int $draftInvoiceNumber, ?Model $loggable = null): ?DraftInvoiceResultData
     {
         try {
-            return DraftInvoiceResultData::fromFields($this->client->get('/invoices/drafts/'.$draftInvoiceNumber)->fields());
+            return DraftInvoiceResultData::fromFields($this->client->get('/invoices/drafts/'.$draftInvoiceNumber, [], $loggable)->fields());
         } catch (EconomicNotFoundException) {
             return null;
         }
@@ -39,9 +49,9 @@ final readonly class DraftInvoicesApi
      * The draft whose references.other is $reference: after a timeout this tells whether
      * the POST went through, so a retry never creates a second draft.
      */
-    public function findByReference(string $reference): ?DraftInvoiceResultData
+    public function findByReference(string $reference, ?Model $loggable = null): ?DraftInvoiceResultData
     {
-        $drafts = $this->client->get('/invoices/drafts', ['filter' => EconomicFilter::eq('references.other', $reference)])->collection();
+        $drafts = $this->client->get('/invoices/drafts', ['filter' => EconomicFilter::eq('references.other', $reference)], $loggable)->collection();
 
         return $drafts === [] ? null : DraftInvoiceResultData::fromFields($drafts[0]);
     }
@@ -49,8 +59,8 @@ final readonly class DraftInvoicesApi
     /**
      * The draft's PDF as raw bytes.
      */
-    public function pdf(int $draftInvoiceNumber): string
+    public function pdf(int $draftInvoiceNumber, ?Model $loggable = null): string
     {
-        return $this->client->binary('/invoices/drafts/'.$draftInvoiceNumber.'/pdf');
+        return $this->client->binary('/invoices/drafts/'.$draftInvoiceNumber.'/pdf', $loggable);
     }
 }

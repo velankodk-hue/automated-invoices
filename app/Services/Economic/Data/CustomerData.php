@@ -20,6 +20,11 @@ final readonly class CustomerData
         public ?int $paymentTermsNumber,
         public ?int $vatZoneNumber,
         public bool $barred,
+        public ?int $layoutNumber = null,
+        public ?string $address = null,
+        public ?string $zip = null,
+        public ?string $city = null,
+        public ?string $country = null,
     ) {}
 
     public static function fromFields(Fields $fields): self
@@ -33,6 +38,11 @@ final readonly class CustomerData
             paymentTermsNumber: $fields->nullableInt('paymentTerms.paymentTermsNumber'),
             vatZoneNumber: $fields->nullableInt('vatZone.vatZoneNumber'),
             barred: $fields->bool('barred'),
+            layoutNumber: $fields->nullableInt('layout.layoutNumber'),
+            address: $fields->nullableString('address'),
+            zip: $fields->nullableString('zip'),
+            city: $fields->nullableString('city'),
+            country: $fields->nullableString('country'),
         );
     }
 }

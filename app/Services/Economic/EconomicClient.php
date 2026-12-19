@@ -47,6 +47,9 @@ final class EconomicClient
     /** null: decide by context (a web request is interactive, console and queue are not). */
     private ?bool $interactive = null;
 
+    /** Never re-send after a timeout or 5xx, whatever the method (see sendOnce()). */
+    private bool $sendOnce = false;
+
     public function __construct(
         private readonly CredentialsResolver $resolver,
         private readonly ApiLogger $logger,
@@ -76,6 +79,18 @@ final class EconomicClient
     }
 
     /**
+     * A copy that never re-sends a request whose outcome is unknown (timeout, 5xx), not even a
+     * PUT: updating a draft is checked by a person instead of repeated blindly.
+     */
+    public function sendOnce(): self
+    {
+        $client = clone $this;
+        $client->sendOnce = true;
+
+        return $client;
+    }
+
+    /**
      * @param  array<string, string|int>  $query
      */
     public function get(string $path, array $query = [], ?Model $loggable = null): EconomicResponse
@@ -95,6 +110,20 @@ final class EconomicClient
         }
 
         return $this->request('POST', $path, [], $json, $loggable);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $payload  may hold EconomicAmount values
+     */
+    public function put(string $path, array $payload, ?Model $loggable = null): EconomicResponse
+    {
+        try {
+            $json = EconomicJson::encode($payload);
+        } catch (JsonException $exception) {
+            throw new EconomicRequestException('The request body could not be encoded as JSON.', previous: $exception);
+        }
+
+        return $this->request('PUT', $path, [], $json, $loggable);
     }
 
     /**
@@ -179,7 +208,7 @@ final class EconomicClient
         $retries = $this->limit('retries');
         // A POST that timed out or got a 5xx may have been carried out: sending it again could
         // create a second draft or customer. The caller checks (findByReference) instead.
-        $idempotent = in_array($method, self::IDEMPOTENT_METHODS, true);
+        $idempotent = ! $this->sendOnce && in_array($method, self::IDEMPOTENT_METHODS, true);
 
         for ($attempt = 0; ; $attempt++) {
             $this->throttle($credentials);

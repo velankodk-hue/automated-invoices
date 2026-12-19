@@ -8,7 +8,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * A draft invoice to create (POST /invoices/drafts). e-conomic calculates the due date
- * and the totals. reference goes to references.other, where findByReference() finds it.
+ * and the totals. reference goes to references.other, where findByReference() finds it; the
+ * heading to notes.heading. The recipient's address parts are left out when empty.
  */
 final readonly class DraftInvoiceData
 {
@@ -25,6 +26,11 @@ final readonly class DraftInvoiceData
         public int $layoutNumber,
         public array $lines,
         public ?string $reference = null,
+        public ?string $heading = null,
+        public ?string $recipientAddress = null,
+        public ?string $recipientZip = null,
+        public ?string $recipientCity = null,
+        public ?string $recipientCountry = null,
     ) {}
 
     /**
@@ -36,9 +42,17 @@ final readonly class DraftInvoiceData
             'date' => $this->date->toDateString(),
             'currency' => $this->currency,
             'customer' => ['customerNumber' => $this->customerNumber],
-            'recipient' => ['name' => $this->recipientName, 'vatZone' => ['vatZoneNumber' => $this->vatZoneNumber]],
+            'recipient' => array_filter([
+                'name' => $this->recipientName,
+                'address' => $this->recipientAddress,
+                'zip' => $this->recipientZip,
+                'city' => $this->recipientCity,
+                'country' => $this->recipientCountry,
+                'vatZone' => ['vatZoneNumber' => $this->vatZoneNumber],
+            ], static fn (mixed $value): bool => $value !== null),
             'paymentTerms' => ['paymentTermsNumber' => $this->paymentTermsNumber],
             'layout' => ['layoutNumber' => $this->layoutNumber],
+            'notes' => $this->heading === null ? null : ['heading' => $this->heading],
             'references' => $this->reference === null ? null : ['other' => $this->reference],
             'lines' => array_map(fn (DraftInvoiceLineData $line): array => $line->toPayload($this->currency), $this->lines),
         ], static fn (mixed $value): bool => $value !== null);

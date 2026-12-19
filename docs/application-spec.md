@@ -234,9 +234,11 @@ Layout everywhere follows `docs/design/design-direction.md` ("Fjord"):
 - **Record** form: source + hire ref (works before import), Yes/No, date, note.
 
 ### 3.4 Invoices
-- **Tabs:** Draft created · Failed (later Booked · Sent).
-- **Columns:** Draft no. · Hire ref · Customer · Invoice date · Amount · Currency · Status · Created.
-- **Invoice sheet** laid out like an e-conomic invoice: customer block left; settings right (date, due date, currency, payment terms, VAT zone, layout); lines (product no., text, qty, unit price, amount); totals. "Open in e-conomic" and PDF preview if the API supports it.
+- **Tabs:** Draft created · Failed · Changed after draft · Total mismatch · Unexpected VAT, each with a count (later Booked · Sent).
+- **Columns:** Draft no. · Hire ref · Customer · Invoice date · Amount · Currency · Status · Created. Search by hire ref, draft no. or customer; filters for invoice date range and currency; 50 per page. Bulk Retry on the Failed tab (`invoices.retry`).
+- **Invoice sheet** laid out like an e-conomic invoice: customer block left (recipient and structured address); settings right (draft no., date, due date, currency, payment terms, VAT zone, layout, each tagged "from the customer" or "invoicing default"); heading; lines (product no., text, qty, unit price, amount); totals, ours next to e-conomic's, with banners for a total mismatch or unexpected VAT. "Open in e-conomic" is an external link in a new tab (`economic.web_draft_url`); "Download PDF" goes through `GET /invoices/{invoice}/pdf` (`invoices.view`), which fetches the draft's PDF from e-conomic and logs the call.
+- **Changed after draft:** the sheet shows old → new for amount, route, pickup and client. "Update draft in e-conomic" (PUT, sent once) when only the amount or other non-route data changed; otherwise the person fixes the draft by hand. "Mark reviewed" needs a note. Both are audited and clear the flag.
+- **Hires:** queued hires read "Queued (drafts paused)" while automatic drafts are off; "Create drafts now" (selected or all queued) and Retry work in bulk and in the hire sheet; "Open draft" opens the invoice sheet.
 
 ### 3.5 Customers
 - **Tabs:** Linked · Unlinked · Excluded.

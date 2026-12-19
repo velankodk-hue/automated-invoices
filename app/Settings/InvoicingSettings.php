@@ -38,6 +38,12 @@ final class InvoicingSettings extends Settings
     /** Link a client automatically only on an exact name and email match. */
     public bool $auto_link_customers;
 
+    /** The safety switch: queued hires become drafts on their own only while this is on. */
+    public bool $auto_create_drafts;
+
+    /** The draft's heading, see HeadingTemplate for the placeholders. */
+    public string $heading_template;
+
     /** Alert when no import has finished for this many hours. */
     public int $missed_run_alert_hours;
 

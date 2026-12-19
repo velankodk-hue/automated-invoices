@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Ingestion\Data\LocationData;
 use App\Models\ItemLocation;
 
 /**
@@ -14,7 +15,7 @@ use App\Models\ItemLocation;
 final class RouteSummary
 {
     /**
-     * @param  iterable<ItemLocation>  $locations  in sequence order
+     * @param  iterable<ItemLocation|LocationData>  $locations  in sequence order
      */
     public static function short(iterable $locations, bool $withStops = true): string
     {

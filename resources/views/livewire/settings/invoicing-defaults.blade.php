@@ -75,6 +75,12 @@
 
                 <x-ui.toggle wire:model="autoLinkCustomers" :label="__('Link clients automatically')" :description="__('Only when the name and the email both match one e-conomic customer exactly.')" />
 
+                <x-ui.section-heading>{{ __('Draft invoices') }}</x-ui.section-heading>
+                <x-ui.field :label="__('Heading')" for="heading-template" name="heading_template" :hint="__('Placeholders: {hire_ref}, {booking_ref}, {client_reference}, {service_date}. A part in [ ] is left out when a placeholder in it is empty, e.g. Hire {hire_ref}[ · Your ref: {client_reference}].')">
+                    <x-ui.input id="heading-template" name="heading_template" wire:model="headingTemplate" maxlength="250" :invalid="$errors->has('heading_template')" />
+                </x-ui.field>
+                <x-ui.toggle wire:model="autoCreateDrafts" :label="__('Create drafts automatically')" :description="__('Hires with no blockers become draft invoices in e-conomic on their own. Off: they wait as \'Queued (drafts paused)\' until someone uses \'Create drafts now\'. Turning it on creates drafts for every hire queued now.')" />
+
                 <div><x-ui.button type="submit" target="save">{{ __('Save') }}</x-ui.button></div>
             </form>
         </x-ui.card>
