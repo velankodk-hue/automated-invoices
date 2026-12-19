@@ -53,7 +53,7 @@ it('writes the hire line as the reference design: local time, short route, vehic
     ItemLocation::factory()->create(['billable_item_id' => $item->id, 'sequence' => 0, 'address' => 'Hotel Kämp, Pohjoisesplanadi 29, 00100 Helsinki, Finland']);
     ItemLocation::factory()->create(['billable_item_id' => $item->id, 'sequence' => 1, 'address' => 'Keilaranta 13, 02150 Espoo, Finland']);
 
-    expect(linesFor($item)->lines[0]->description)->toBe('01-12-2026 10:05 Hotel Kämp → Keilaranta 13, Espoo · Business Sedan · H1723');
+    expect(linesFor($item)->lines[0]->description)->toBe('01.12.2026 10:05 Hotel Kämp - Keilaranta 13, Espoo · Business Sedan · H1723');
 });
 
 it('refuses to build lines while the product, amount or merchant charge is undecided', function (): void {

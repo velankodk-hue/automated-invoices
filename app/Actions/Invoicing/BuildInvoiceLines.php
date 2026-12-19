@@ -70,13 +70,16 @@ final readonly class BuildInvoiceLines
         return new DraftLines($lines, $item->currency);
     }
 
-    /** "01-12-2026 10:05 Hotel Kämp → Keilaranta 13, Espoo · Business Sedan · H1723" */
+    /**
+     * "01.12.2026 10:05 Hotel Kämp - Keilaranta 13, Espoo · Business Sedan · H1723". A plain
+     * hyphen, as e-conomic's PDF font prints no arrow; the date is written like the heading's.
+     */
     private function description(BillableItem $item): string
     {
         $pickup = $item->service_started_at->setTimezone($item->source_time_zone ?? Format::displayTimezone());
 
         return implode(' · ', array_filter([
-            trim($pickup->format('d-m-Y H:i').' '.RouteSummary::short($item->locations->sortBy('sequence'), withStops: false)),
+            trim($pickup->format('d.m.Y H:i').' '.RouteSummary::short($item->locations->sortBy('sequence'), withStops: false, separator: ' - ')),
             $item->vehicle_type,
             $item->external_ref,
         ], static fn (?string $part): bool => $part !== null && $part !== ''));

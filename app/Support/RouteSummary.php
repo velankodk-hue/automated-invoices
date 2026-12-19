@@ -16,8 +16,10 @@ final class RouteSummary
 {
     /**
      * @param  iterable<ItemLocation|LocationData>  $locations  in sequence order
+     * @param  string  $separator  between the two ends; the invoice text uses " - " because
+     *                             e-conomic's PDF font has no arrow
      */
-    public static function short(iterable $locations, bool $withStops = true): string
+    public static function short(iterable $locations, bool $withStops = true, string $separator = ' → '): string
     {
         $list = array_values([...$locations]);
 
@@ -28,7 +30,7 @@ final class RouteSummary
         $route = self::place($list[0]->address);
 
         if (count($list) > 1) {
-            $route .= ' → '.self::place($list[count($list) - 1]->address);
+            $route .= $separator.self::place($list[count($list) - 1]->address);
         }
 
         $stops = count($list) - 2;
