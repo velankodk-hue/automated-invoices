@@ -72,6 +72,11 @@ return [
                 'TIME_TRUNCATE_FRACTIONAL',
             ],
             'engine' => 'InnoDB',
+            // backup:run (spatie/laravel-backup): a consistent InnoDB snapshot without locking tables.
+            'dump' => [
+                'use_single_transaction' => true,
+                'timeout' => 600,
+            ],
             // The app and the connection both run in UTC; the UI converts to display_timezone.
             'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([

@@ -275,13 +275,7 @@ final class HireSheet extends Component
     /** Whether the current user may use the blocker's fix; raised blockers need a super admin. */
     public function canFix(ItemBlocker $blocker): bool
     {
-        // Relinking is the fix for rule 11 and Retry the fix for rule 13, so they need their own
-        // permission, not a super admin.
-        if ($blocker->kind === BlockerKind::Raised && ! in_array($blocker->type, [BlockerType::CustomerInvalidInEconomic, BlockerType::EconomicRejected], true)) {
-            return $this->actor()->isSuperAdmin();
-        }
-
-        return Gate::allows($blocker->type->permission()->value);
+        return $blocker->type->canBeFixedBy($this->actor());
     }
 
     /** Inside the source's duplicate-check window and not checked yet: the engine waits for it. */

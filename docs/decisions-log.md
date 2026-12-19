@@ -259,9 +259,20 @@ _Last updated: 2026-12-14 · This file overrides every other doc where they disa
 - **Agreement switch mid-draft:** a draft being created, updated or downloaded under an agreement that is no longer current is refused (a resumed draft fails with a message to look in the old company).
 - **Assumptions:** a linked customer's recipient is the customer's own name and address from e-conomic; invoice `attempts` count across retries; the nightly 02:45 run also resumes hires stuck in `creating_draft` for over 30 minutes (they resume at `findByReference`).
 
+## Phase 9 outcomes (2026-12-19)
+- **Line text:** e-conomic's PDF can't print "→", so the draft line reads `01.12.2026 10:05 Hotel Kämp - Keilaranta 13, Espoo · Business Sedan · H1723` (plain hyphen, dd.mm.yyyy). The screens keep the arrow. Adoption compares product, quantity and price, so existing drafts are unaffected. Checked on the TEST company (agreement 2477189, `GET /self` first): a throwaway draft 9 printed the line exactly so in its PDF and was deleted (GET then 404).
+- **Dashboard:** open to every signed-in user; the tiles, imports and blockers need `items.view`, system health needs `settings.manage`. Counts are cached 60 s, health 30 s; no e-conomic call on render. "Drafts created today" uses the Copenhagen day. The next expected import is the last import + 24 h.
+- **Alerts:** de-duplicated in an `alerts` table (one open row per condition and subject), daily reminders at most, an all clear only for system-level conditions; hire alerts grouped per check. Sent synchronously by `alerts:check` (scheduler, every 5 min), never queued; a failed mail is logged and the in-app notification kept. Recipients by permission, with per-person delivery (Off / In app / In app and by email). Hire alerts default to in app, system alerts to in app + mail. Full table in `docs/operations.md`.
+- **Scheduler watchdog:** a heartbeat every minute; when it is older than 10 minutes, `GET /health` runs the alert check itself.
+- **Retention:** Settings → Data retention, defaults from client-questions A4 (still to be confirmed by the accountant): API logs 180 days, failed jobs 30, notifications 90, log files 14 (`LOG_DAILY_DAYS`). Redaction after 24 months is built but **off**; switching it on needs the password. Invoices, invoice lines, hires, customer mappings, merchant charge decisions and the activity log are never deleted.
+- **Redaction** covers passenger, booker and chauffeur names, phones and emails in the stored payloads and `billable_items.chauffeur_name`; `payload_hash` keeps the original's hash.
+- **Monitoring:** Sentry only with a DSN, with no personal data collected and every event scrubbed; logs scrubbed the same way. Laravel Pulse is **skipped** for now (Horizon, Sentry and the dashboard are enough); a possible later addition.
+- **Backups:** spatie/laravel-backup configured with the destination disk from env; the provider is decided before phase 10.
+- **Assumptions:** a source that never imported raises no missed-run alert; the e-conomic "last test" comes from the audit log; `ImportHadErrors`, `UnexpectedVat` and `TotalMismatch` don't remind (they stay listed on their screens).
+
 ## Proposed (awaiting confirmation)
 - **4% rounding:** to the nearest cent (half-up), per line. Built this way in phase 7a (`BuildInvoiceLines`).
-- **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days.
+- **Data retention (for the accountant):** accounting records 5 years from the end of the financial year; passenger data redacted after 24 months; `api_logs` 180 days. Built as editable settings in phase 9 (redaction off until confirmed); see client-questions A4.
 - **CDS `invoiceID`:** stored in the raw data; optionally only import hires where it's null.
 
 ## Open

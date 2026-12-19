@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
+use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -19,4 +20,8 @@ return RectorConfig::configure()
         codeQuality: true,
         typeDeclarations: true,
         earlyReturn: true,
-    );
+    )
+    ->withSkip([
+        // Sentry's callbacks stay [class, method] arrays: closures can't be stored by config:cache.
+        ArrayToFirstClassCallableRector::class => [__DIR__.'/config/sentry.php'],
+    ]);

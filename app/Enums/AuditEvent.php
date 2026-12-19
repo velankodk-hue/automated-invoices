@@ -57,6 +57,9 @@ enum AuditEvent: string
     case DraftChangeReviewed = 'draft_change_reviewed';
     case DraftUpdated = 'draft_updated';
     case ChangeReverted = 'change_reverted';
+    case RetentionSettingsChanged = 'retention_settings_changed';
+    case PersonalDataRedacted = 'personal_data_redacted';
+    case AlertPreferencesChanged = 'alert_preferences_changed';
 
     public function label(): string
     {
@@ -109,6 +112,9 @@ enum AuditEvent: string
             self::DraftChangeReviewed => __('Change after draft reviewed'),
             self::DraftUpdated => __('Draft updated in e-conomic'),
             self::ChangeReverted => __('Change reverted in CDS, data matches the draft again'),
+            self::RetentionSettingsChanged => __('Data retention settings changed'),
+            self::PersonalDataRedacted => __('Personal data redacted'),
+            self::AlertPreferencesChanged => __('Notification settings changed'),
         };
     }
 }

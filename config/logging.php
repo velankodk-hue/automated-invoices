@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Monitoring\ScrubLogRecords;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -56,19 +57,23 @@ return [
 
         'stack' => [
             'driver' => 'stack',
+            'tap' => [ScrubLogRecords::class],
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),
             'ignore_exceptions' => false,
         ],
 
         'single' => [
             'driver' => 'single',
+            'tap' => [ScrubLogRecords::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],
 
+        // Production uses LOG_STACK=daily: one file a day, deleted after LOG_DAILY_DAYS (14).
         'daily' => [
             'driver' => 'daily',
+            'tap' => [ScrubLogRecords::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
@@ -77,6 +82,7 @@ return [
 
         'monthly' => [
             'driver' => 'monthly',
+            'tap' => [ScrubLogRecords::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
@@ -85,6 +91,7 @@ return [
 
         'slack' => [
             'driver' => 'slack',
+            'tap' => [ScrubLogRecords::class],
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
             'username' => env('LOG_SLACK_USERNAME', env('APP_NAME', 'Laravel')),
             'emoji' => env('LOG_SLACK_EMOJI', ':boom:'),
@@ -94,6 +101,7 @@ return [
 
         'papertrail' => [
             'driver' => 'monolog',
+            'tap' => [ScrubLogRecords::class],
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => env('LOG_PAPERTRAIL_HANDLER', SyslogUdpHandler::class),
             'handler_with' => [
@@ -106,6 +114,7 @@ return [
 
         'stderr' => [
             'driver' => 'monolog',
+            'tap' => [ScrubLogRecords::class],
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
             'handler_with' => [
@@ -117,6 +126,7 @@ return [
 
         'syslog' => [
             'driver' => 'syslog',
+            'tap' => [ScrubLogRecords::class],
             'level' => env('LOG_LEVEL', 'debug'),
             'facility' => env('LOG_SYSLOG_FACILITY', LOG_USER),
             'replace_placeholders' => true,
@@ -124,12 +134,14 @@ return [
 
         'errorlog' => [
             'driver' => 'errorlog',
+            'tap' => [ScrubLogRecords::class],
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],
 
         'null' => [
             'driver' => 'monolog',
+            'tap' => [ScrubLogRecords::class],
             'handler' => NullHandler::class,
         ],
 

@@ -10,6 +10,7 @@ use App\Models\CustomerMapping;
 use App\Models\EconomicAgreement;
 use App\Models\SourceClient;
 use App\Settings\InvoicingSettings;
+use App\Support\Monitoring\Scrubber;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -63,7 +64,7 @@ final readonly class EnsureAdhocMapping
         } catch (ValidationException $exception) {
             // The setting points at a missing or barred customer: Settings shows the problem, and
             // the client stays unlinked (rule 7) until it is fixed.
-            Log::warning('Ad hoc client not linked.', ['client_id' => $client->id, 'customer_number' => $number, 'error' => $exception->getMessage()]);
+            Log::warning('Ad hoc client not linked.', ['client_id' => $client->id, 'customer_number' => $number, 'error' => Scrubber::throwableMessage($exception)]);
         }
     }
 }

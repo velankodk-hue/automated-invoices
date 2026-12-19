@@ -39,6 +39,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
+        <env name="SENTRY_LARAVEL_DSN" value=""/>
+        <env name="HEALTH_CHECK_TOKEN" value=""/>
+        <env name="BACKUP_ENABLED" value="false"/>
+        <env name="LOG_STACK" value="single"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
     </php>

@@ -66,6 +66,24 @@
                 </x-ui.card>
                 @break
 
+            @case('notifications')
+                <x-ui.card>
+                    <form wire:submit="saveNotifications" class="flex flex-col gap-4">
+                        <p class="text-sm text-text-muted">{{ __('Choose how you hear about each alert. Each alert is sent once, with at most one reminder a day while it lasts.') }}</p>
+                        @forelse ($this->alertConditions as $condition)
+                            <x-ui.field :label="$condition->label()" for="delivery-{{ $condition->value }}" name="deliveries.{{ $condition->value }}" wire:key="delivery-{{ $condition->value }}">
+                                <x-ui.select id="delivery-{{ $condition->value }}" name="deliveries[{{ $condition->value }}]" wire:model="deliveries.{{ $condition->value }}" :options="$deliveryOptions" />
+                            </x-ui.field>
+                        @empty
+                            <p class="text-sm text-text-muted">{{ __('Your role receives no alerts.') }}</p>
+                        @endforelse
+                        @if ($this->alertConditions !== [])
+                            <div><x-ui.button type="submit" target="saveNotifications">{{ __('Save') }}</x-ui.button></div>
+                        @endif
+                    </form>
+                </x-ui.card>
+                @break
+
             @default
                 <livewire:account.two-factor wire:key="account-two-factor" />
         @endswitch

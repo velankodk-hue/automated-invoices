@@ -46,6 +46,8 @@
             <livewire:settings.sources wire:key="settings-sources" />
         @elseif ($tab === 'addresses')
             <livewire:settings.addresses wire:key="settings-addresses" />
+        @elseif ($tab === 'retention')
+            <livewire:settings.data-retention wire:key="settings-retention" />
         @elseif ($tab === 'logs')
             <x-ui.tabs :label="__('Logs')" class="-mt-1">
                 @foreach ($logSections as $key => $label)

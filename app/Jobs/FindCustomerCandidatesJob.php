@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\Customers\FindCustomerCandidates;
 use App\Models\EconomicAgreement;
 use App\Models\SourceClient;
+use App\Support\Monitoring\Scrubber;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -55,7 +56,7 @@ final class FindCustomerCandidatesJob implements ShouldBeUniqueUntilProcessing, 
 
     public function failed(?Throwable $exception): void
     {
-        Log::warning('Customer lookup failed.', ['source_client_id' => $this->sourceClientId, 'error' => $exception?->getMessage()]);
+        Log::warning('Customer lookup failed.', ['source_client_id' => $this->sourceClientId, 'error' => $exception instanceof Throwable ? Scrubber::throwableMessage($exception) : null]);
         // Counts as done for go-live's progress; "Search again" tries once more.
         SourceClient::query()->whereKey($this->sourceClientId)->update(['candidates_checked_at' => now()]);
     }

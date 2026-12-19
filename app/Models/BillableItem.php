@@ -68,6 +68,7 @@ use InvalidArgumentException;
  * @property string $data_hash hash of the transformed data that decides duplicate/updated (CanonicalItemHash)
  * @property int $open_blocker_count
  * @property CarbonImmutable|null $changed_after_draft_at
+ * @property CarbonImmutable|null $redacted_at
  * @property CarbonImmutable|null $retry_required_at
  * @property CarbonImmutable|null $duplicate_checked_at
  * @property CarbonImmutable|null $pending_update_at
@@ -286,6 +287,19 @@ final class BillableItem extends Model
     /**
      * @return array<string, string>
      */
+    /**
+     * Personal data written again (a re-sent hire refreshes payload and chauffeur) is no
+     * longer redacted: clearing the mark lets the next redaction run redact it again.
+     */
+    protected static function booted(): void
+    {
+        self::saving(static function (self $item): void {
+            if ($item->exists && $item->isDirty(['payload', 'chauffeur_name']) && ! $item->isDirty('redacted_at')) {
+                $item->setAttribute('redacted_at', null);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -306,6 +320,7 @@ final class BillableItem extends Model
             'payload' => 'array',
             'open_blocker_count' => 'integer',
             'changed_after_draft_at' => 'datetime',
+            'redacted_at' => 'datetime',
             'retry_required_at' => 'datetime',
             'duplicate_checked_at' => 'datetime',
             'pending_update_at' => 'datetime',

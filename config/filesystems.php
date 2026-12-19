@@ -40,6 +40,22 @@ return [
             'report' => false,
         ],
 
+        // Backups (spatie/laravel-backup, docs/operations.md). The provider is chosen before go-live:
+        // BACKUP_DISK_DRIVER=s3 with the BACKUP_S3_* values for any S3-compatible store, or a
+        // local path on another volume. The default only keeps them on this server.
+        'backups' => [
+            'driver' => env('BACKUP_DISK_DRIVER', 'local'),
+            'root' => env('BACKUP_DISK_ROOT') ?: storage_path('app/backups'),
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_S3_PATH_STYLE', false),
+            'throw' => true,
+            'report' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
