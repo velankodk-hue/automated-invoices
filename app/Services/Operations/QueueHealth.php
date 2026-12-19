@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Operations;
 
 use App\Enums\TaskKey;
+use App\Models\TaskRun;
 use App\Services\Operations\Data\QueueStatus;
 use App\Support\Operations\TaskRuns;
 use Carbon\CarbonImmutable;
@@ -30,6 +31,7 @@ final readonly class QueueHealth
         $staleAfter = (int) config('operations.queue_heartbeat_stale_minutes') * 60;
         $connection = $this->queues->connection();
         $now = CarbonImmutable::now()->getTimestamp();
+        $schedulerRunning = TaskRuns::find(TaskKey::Scheduler) instanceof TaskRun;
         $statuses = [];
 
         /** @var list<string> $names */
@@ -46,8 +48,9 @@ final readonly class QueueHealth
                 oldestPendingSeconds: $oldestAge,
                 heartbeatAgeSeconds: $heartbeat,
                 stuck: $oldestAge !== null && $oldestAge > $stuckAfter,
-                // Never beaten yet = nothing to judge (a fresh install); the scheduler check covers that.
-                heartbeatStale: $heartbeat !== null && $heartbeat > $staleAfter,
+                // Never beaten: stale once the scheduler is dispatching heartbeats (no worker has
+                // ever run one); before that, the scheduler check reports the problem.
+                heartbeatStale: $heartbeat === null ? $schedulerRunning : $heartbeat > $staleAfter,
             );
         }
 

@@ -75,3 +75,14 @@ it('fails when the scheduler has stopped, and raises the alert itself', function
 
     expect(Alert::query()->where('condition', AlertCondition::SchedulerNotRunning)->whereNull('resolved_at')->exists())->toBeTrue();
 });
+
+it('fails a queue whose worker has never run once the scheduler is running', function (): void {
+    EconomicAgreement::factory()->create(['verified_at' => now()]);
+    App\Models\TaskRun::query()->where('key', TaskKey::queueHeartbeat('economic'))->delete();
+
+    $this->getJson(route('health'), ['Authorization' => 'Bearer health-test-token'])
+        ->assertStatus(503)
+        ->assertJsonPath('checks.queue_economic.status', 'fail')
+        ->assertJsonPath('checks.queue_economic.worker_heartbeat_seconds_ago', null)
+        ->assertJsonPath('checks.queue_default.status', 'ok');
+});
