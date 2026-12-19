@@ -8,12 +8,12 @@ use App\Actions\Account\UpdateLocale;
 use App\Actions\Account\UpdatePassword;
 use App\Actions\Account\UpdateProfile;
 use App\Actions\Alerts\UpdateAlertPreferences;
-use App\Alerts\AlertRecipients;
 use App\Enums\AlertCondition;
 use App\Enums\AlertDelivery;
 use App\Enums\Locale;
 use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\User;
+use App\Models\UserAlertPreference;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -152,9 +152,11 @@ final class Account extends Component
     private function loadDeliveries(): void
     {
         $this->deliveries = [];
+        $stored = UserAlertPreference::query()->where('user_id', $this->user()->id)->pluck('delivery', 'condition');
 
         foreach (UpdateAlertPreferences::conditionsFor($this->user()) as $condition) {
-            $this->deliveries[$condition->value] = AlertRecipients::deliveryFor($this->user(), $condition)->value;
+            $delivery = $stored->get($condition->value);
+            $this->deliveries[$condition->value] = ($delivery instanceof AlertDelivery ? $delivery : $condition->defaultDelivery())->value;
         }
     }
 

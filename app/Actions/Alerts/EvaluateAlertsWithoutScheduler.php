@@ -6,6 +6,7 @@ namespace App\Actions\Alerts;
 
 use App\Services\Operations\Data\SystemHealth;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * A dead scheduler can't run alerts:check, so GET /health (polled by the uptime monitor) runs
@@ -24,12 +25,18 @@ final readonly class EvaluateAlertsWithoutScheduler
             return false;
         }
 
-        if (! Cache::lock('alerts:without-scheduler', self::EVERY_SECONDS)->get()) {
+        try {
+            // At most every 5 minutes: the lock is left to expire.
+            if (! Cache::lock('alerts:without-scheduler', self::EVERY_SECONDS)->get()) {
+                return false;
+            }
+
+            return $this->evaluate->handle() !== null;
+        } catch (Throwable $exception) {
+            // The health report must still answer (a cache outage shows there as "cache: fail").
+            report($exception);
+
             return false;
         }
-
-        $this->evaluate->handle();
-
-        return true;
     }
 }

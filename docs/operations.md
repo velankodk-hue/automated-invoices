@@ -64,7 +64,8 @@ Thresholds are in `config/operations.php` (`OPERATIONS_*` env values).
 
 `GET /health` with `Authorization: Bearer <HEALTH_CHECK_TOKEN>`, for an uptime monitor.
 
-- No token configured: 404. Wrong or missing token: 401. Throttled to 60 a minute.
+- No token configured: 404. Wrong or missing token: 401. Not throttled (the limiter needs
+  the cache, which the report must be able to show as down).
 - 200 with `status: ok` or `warn`, 503 with `status: fail`.
 - Checks: database, cache, scheduler heartbeat, each queue (pending, oldest wait, worker
   heartbeat), failed jobs in 24 h (warn only), and the e-conomic connection

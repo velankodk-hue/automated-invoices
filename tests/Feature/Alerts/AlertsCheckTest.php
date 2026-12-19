@@ -29,7 +29,7 @@ beforeEach(function (): void {
     TaskRuns::record(TaskKey::Scheduler);
 });
 
-function checkAlerts(): array
+function checkAlerts(): ?array
 {
     // A fresh action each time, as each scheduled run is its own process.
     return app(EvaluateAlerts::class)->handle();
@@ -127,6 +127,20 @@ describe('each condition', function (): void {
         expect(Alert::query()->count())->toBe(0);
     });
 });
+
+it('counts failed jobs in the right number', function (int $failed, string $body): void {
+    $admin = superAdmin();
+    foreach (range(1, $failed) as $ignored) {
+        DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default', 'payload' => '{}', 'exception' => 'RuntimeException', 'failed_at' => now()->subHour()]);
+    }
+
+    checkAlerts();
+
+    expect(App\Alerts\AlertMessage::render(alertMessages($admin)[0])['body'])->toBe($body);
+})->with([
+    'one' => [1, '1 job failed in the last 24 hours. See the failed job in Horizon.'],
+    'several' => [3, '3 jobs failed in the last 24 hours. See the failed jobs in Horizon.'],
+]);
 
 describe('reminders and recovery', function (): void {
     it('reminds a lasting system condition once a day, not sooner', function (): void {
@@ -355,5 +369,48 @@ describe('delivery', function (): void {
         checkAlerts();
 
         expect(TaskRuns::find(TaskKey::AlertsCheck)?->last_result)->toMatchArray(['opened' => 1, 'notified' => 1]);
+    });
+});
+
+describe('failures', function (): void {
+    it('keeps an alert open for the next check when sending it fails', function (): void {
+        userWithRole(Role::Viewer);
+        Invoice::factory()->draftCreated()->create(['vat_unexpected_at' => now()]);
+        // Choosing the recipients fails after the alert row was written.
+        Gate::before(fn (): never => throw new RuntimeException('Permissions unavailable'));
+
+        $this->artisan('alerts:check')->assertFailed();
+
+        expect(Alert::query()->count())->toBe(0)
+            ->and(TaskRuns::find(TaskKey::AlertsCheck))->last_status->toBe(App\Enums\TaskRunStatus::Failed)->last_result->toMatchArray(['failed' => 1]);
+    });
+
+    it('skips a check while another one runs', function (): void {
+        superAdmin();
+        Source::factory()->create(['last_import_at' => now()->subHours(30)]);
+        $lock = Cache::lock(EvaluateAlerts::LOCK, 60);
+        $lock->get();
+
+        expect(checkAlerts())->toBeNull()->and(Alert::query()->count())->toBe(0);
+
+        $lock->release();
+        expect(checkAlerts())->toMatchArray(['opened' => 1]);
+    });
+});
+
+describe('links', function (): void {
+    it('stores paths, and mails the app\'s own address', function (): void {
+        config(['app.url' => 'https://invoices.example.test']);
+        $admin = superAdmin();
+        BillableItem::factory()->failed()->create(['external_ref' => 'H[1](https://evil.test)']);
+
+        checkAlerts();
+
+        $data = alertMessages($admin)[0];
+        $mail = new AlertNotification($data)->toMail($admin);
+
+        expect($data['url'])->toBe('/hires?status=failed')
+            ->and($mail->actionUrl)->toBe('https://invoices.example.test/hires?status=failed')
+            ->and($mail->introLines[1])->toBe('Hires: H\[1\]\(https://evil.test\)');
     });
 });

@@ -21,7 +21,19 @@ final class AlertsCheckCommand extends Command
     {
         $counts = $evaluate->handle();
 
+        if ($counts === null) {
+            $this->info('Another alert check is running; skipped.');
+
+            return self::SUCCESS;
+        }
+
         $this->info(sprintf('Opened %d, reminded %d, resolved %d; %d notifications sent.', $counts['opened'], $counts['reminded'], $counts['resolved'], $counts['notified']));
+
+        if ($counts['failed'] > 0) {
+            $this->error(sprintf('%d alert conditions could not be checked; see the log.', $counts['failed']));
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

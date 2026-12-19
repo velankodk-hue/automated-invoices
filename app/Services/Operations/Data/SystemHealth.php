@@ -10,6 +10,10 @@ use Carbon\CarbonImmutable;
 /**
  * The system's state at one moment, from our own database, cache and queues only (no
  * e-conomic call): for the dashboard's system health and GET /health.
+ *
+ * @phpstan-import-type QueueArray from QueueStatus
+ *
+ * @phpstan-type HealthArray array{databaseOk: bool, cacheOk: bool, queues: list<QueueArray>, failedJobs: int, failedJobsLast24h: int, schedulerAgeSeconds: int|null, schedulerStale: bool, economicStatus: string|null, economicLastTestedAt: string|null, checkedAt: string}
  */
 final readonly class SystemHealth
 {
@@ -29,6 +33,46 @@ final readonly class SystemHealth
         public ?CarbonImmutable $economicLastTestedAt,
         public CarbonImmutable $checkedAt,
     ) {}
+
+    /**
+     * For the cache, which stores no objects (cache.serializable_classes).
+     *
+     * @return HealthArray
+     */
+    public function toArray(): array
+    {
+        return [
+            'databaseOk' => $this->databaseOk,
+            'cacheOk' => $this->cacheOk,
+            'queues' => array_map(static fn (QueueStatus $queue): array => $queue->toArray(), $this->queues),
+            'failedJobs' => $this->failedJobs,
+            'failedJobsLast24h' => $this->failedJobsLast24h,
+            'schedulerAgeSeconds' => $this->schedulerAgeSeconds,
+            'schedulerStale' => $this->schedulerStale,
+            'economicStatus' => $this->economicStatus?->value,
+            'economicLastTestedAt' => $this->economicLastTestedAt?->format(DATE_RFC3339_EXTENDED),
+            'checkedAt' => $this->checkedAt->format(DATE_RFC3339_EXTENDED),
+        ];
+    }
+
+    /**
+     * @param  HealthArray  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            databaseOk: $data['databaseOk'],
+            cacheOk: $data['cacheOk'],
+            queues: array_map(QueueStatus::fromArray(...), $data['queues']),
+            failedJobs: $data['failedJobs'],
+            failedJobsLast24h: $data['failedJobsLast24h'],
+            schedulerAgeSeconds: $data['schedulerAgeSeconds'],
+            schedulerStale: $data['schedulerStale'],
+            economicStatus: $data['economicStatus'] === null ? null : AgreementStatus::from($data['economicStatus']),
+            economicLastTestedAt: $data['economicLastTestedAt'] === null ? null : CarbonImmutable::parse($data['economicLastTestedAt']),
+            checkedAt: CarbonImmutable::parse($data['checkedAt']),
+        );
+    }
 
     public function queuesHealthy(): bool
     {

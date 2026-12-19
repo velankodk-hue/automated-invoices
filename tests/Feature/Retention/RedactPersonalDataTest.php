@@ -99,3 +99,23 @@ it('previews another period only on a dry run', function (): void {
     expect(app(App\Actions\Retention\RedactPersonalData::class)->handle(dryRun: true, previewMonths: 12))->toMatchArray(['raw_records' => 2, 'billable_items' => 2]);
     $this->artisan('retention:redact', ['--months' => 12])->assertFailed();
 });
+
+it('redacts a hire again after the source sends its personal data back', function (): void {
+    redactionOn();
+    [, , $oldItem, , $payload] = redactionWorld();
+    app(App\Actions\Retention\RedactPersonalData::class)->handle();
+
+    $oldItem->refresh()->fill(['payload' => $payload, 'chauffeur_name' => 'Chauffeur One'])->save();
+    expect($oldItem->refresh()->redacted_at)->toBeNull();
+
+    expect(app(App\Actions\Retention\RedactPersonalData::class)->handle())->toMatchArray(['billable_items' => 1])
+        ->and($oldItem->refresh()->chauffeur_name)->toBe('[redacted]');
+});
+
+it('records no audit entry when a run finds nothing to redact', function (): void {
+    redactionOn();
+
+    app(App\Actions\Retention\RedactPersonalData::class)->handle();
+
+    expect(Spatie\Activitylog\Models\Activity::query()->where('event', AuditEvent::PersonalDataRedacted->value)->count())->toBe(0);
+});

@@ -56,7 +56,7 @@ describe('the bell', function (): void {
 
         Livewire::actingAs($user)->test(NotificationBell::class)
             ->call('openNotification', $first->id)
-            ->assertRedirect(route('hires', ['status' => 'failed']));
+            ->assertRedirect(route('hires', ['status' => 'failed'], false));
 
         expect($first->fresh()->read_at)->not->toBeNull()
             ->and($user->unreadNotifications()->count())->toBe(1);

@@ -66,6 +66,9 @@ final class Scrubber
         // Laravel's query exception: "… (Connection: mysql, …, SQL: insert into … values (…))".
         $value = (string) preg_replace('/(\bSQL: ).*$/s', '$1'.self::MARK.')', $value);
         $value = (string) preg_replace('/\bBearer\s+[A-Za-z0-9._~+\/=|\-]+/', 'Bearer '.self::MARK, $value);
+        // Secrets in URLs: invitation and password-reset links, and signed or token query values.
+        $value = (string) preg_replace('#/(invitation|reset-password)/[^/?\s"\']+#', '/$1/'.self::MARK, $value);
+        $value = (string) preg_replace('/([?&](?:token|signature|code)=)[^&\s"\']+/i', '$1'.self::MARK, $value);
         $value = (string) preg_replace(self::EMAIL, '[email]', $value);
 
         // Long digit runs with separators, as phone numbers are written (+45 12 34 56 78).

@@ -31,8 +31,14 @@ final readonly class SendAlertNotification
         $sent = 0;
 
         foreach ($this->recipients->for($condition) as ['user' => $user, 'delivery' => $delivery]) {
-            $user->notifyNow($notification, ['database']);
-            $sent++;
+            try {
+                $user->notifyNow($notification, ['database']);
+                $sent++;
+            } catch (Throwable $exception) {
+                // One person's failure must not keep the alert from the others.
+                report($exception);
+                Log::error('Alert notification could not be stored.', ['condition' => $condition->value, 'user_id' => $user->id, 'exception' => $exception::class]);
+            }
 
             if (! $delivery->sendsMail()) {
                 continue;

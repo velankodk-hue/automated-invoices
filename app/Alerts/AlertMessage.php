@@ -69,11 +69,18 @@ final class AlertMessage
         }
 
         $bodyKey = is_string($data['body_key'] ?? null) ? $data['body_key'] : '';
+        $bodyParams = self::params($data['body_params'] ?? []);
+        $body = match (true) {
+            $bodyKey === '' => '',
+            // A key with plural forms ("one|many") counts its :count.
+            str_contains($bodyKey, '|') && ctype_digit($bodyParams['count'] ?? '') => trans_choice($bodyKey, (int) $bodyParams['count'], $bodyParams),
+            default => __($bodyKey, $bodyParams),
+        };
 
         return [
             'title' => $title,
-            'body' => $bodyKey === '' ? '' : __($bodyKey, self::params($data['body_params'] ?? [])),
-            'url' => is_string($data['url'] ?? null) ? $data['url'] : route('dashboard'),
+            'body' => $body,
+            'url' => is_string($data['url'] ?? null) ? $data['url'] : route('dashboard', absolute: false),
             'kind' => $kind,
             'condition' => AlertCondition::tryFrom(is_string($data['condition'] ?? null) ? $data['condition'] : ''),
         ];
@@ -159,7 +166,7 @@ final class AlertMessage
             AlertCondition::EconomicConnectionBroken => ['No drafts can be created until the connection is fixed in Settings → e-conomic connection.', []],
             AlertCondition::QueueStuck => isset($context['queue'])
                 ? ['The oldest job has waited :minutes minutes. Check that the queue workers are running.', ['minutes' => (int) ($context['minutes'] ?? 0)]]
-                : [':count jobs failed in the last 24 hours. See the failed jobs in Horizon.', ['count' => (int) ($context['count'] ?? 0)]],
+                : [':count job failed in the last 24 hours. See the failed job in Horizon.|:count jobs failed in the last 24 hours. See the failed jobs in Horizon.', ['count' => (int) ($context['count'] ?? 0)]],
             AlertCondition::SchedulerNotRunning => ($context['minutes'] ?? null) === null
                 ? ['The scheduler has never run. Import checks, nightly re-checks and alerts are paused.', []]
                 : ['No scheduled task has run for :minutes minutes. Import checks, nightly re-checks and alerts are paused.', ['minutes' => (int) $context['minutes']]],
@@ -173,16 +180,16 @@ final class AlertMessage
     private static function url(AlertCondition $condition, array $context): string
     {
         return match ($condition) {
-            AlertCondition::MissedImportRun => route('imports'),
-            AlertCondition::ImportHadErrors => route('imports', ['batch' => (string) ($context['batch'] ?? '')]),
-            AlertCondition::EconomicConnectionBroken => route('settings', ['tab' => 'connection']),
-            AlertCondition::DraftFailed => route('hires', ['status' => 'failed']),
-            AlertCondition::UnexpectedVat => route('invoices', ['tab' => 'vat']),
-            AlertCondition::TotalMismatch => route('invoices', ['tab' => 'mismatch']),
-            AlertCondition::ChangedAfterDraft => route('hires', ['status' => 'changed']),
-            AlertCondition::PossibleDuplicateInvoice => route('hires', ['status' => 'attention', 'blocker' => 'possible_duplicate_invoice']),
-            AlertCondition::QueueStuck, AlertCondition::SchedulerNotRunning => route('dashboard'),
-            AlertCondition::IngestTokenExpiring => route('settings', ['tab' => 'sources']),
+            AlertCondition::MissedImportRun => route('imports', absolute: false),
+            AlertCondition::ImportHadErrors => route('imports', ['batch' => (string) ($context['batch'] ?? '')], false),
+            AlertCondition::EconomicConnectionBroken => route('settings', ['tab' => 'connection'], false),
+            AlertCondition::DraftFailed => route('hires', ['status' => 'failed'], false),
+            AlertCondition::UnexpectedVat => route('invoices', ['tab' => 'vat'], false),
+            AlertCondition::TotalMismatch => route('invoices', ['tab' => 'mismatch'], false),
+            AlertCondition::ChangedAfterDraft => route('hires', ['status' => 'changed'], false),
+            AlertCondition::PossibleDuplicateInvoice => route('hires', ['status' => 'attention', 'blocker' => 'possible_duplicate_invoice'], false),
+            AlertCondition::QueueStuck, AlertCondition::SchedulerNotRunning => route('dashboard', absolute: false),
+            AlertCondition::IngestTokenExpiring => route('settings', ['tab' => 'sources'], false),
         };
     }
 

@@ -21,7 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         // Stateless (no session or cookies), outside the web group; token-protected in the controller.
         then: static function (): void {
-            Route::get('/health', HealthCheckController::class)->middleware('throttle:60,1')->name('health');
+            // Not throttled: the limiter needs the cache, and the report must still answer when
+            // the cache is down. A random 64-character token can't be guessed by retrying.
+            Route::get('/health', HealthCheckController::class)->name('health');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

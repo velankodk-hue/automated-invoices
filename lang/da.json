@@ -1138,7 +1138,6 @@
     "No worker": "Ingen arbejder",
     "Moving": "I gang",
     ":count pending": ":count venter",
-    "oldest waits :age": "ældste venter :age",
     "worker": "arbejder",
     "Failed jobs": "Fejlede job",
     ":count in the last 24 hours": ":count de seneste 24 timer",
@@ -1165,7 +1164,6 @@
     ":received received, :rejected rejected. Open the import to see the records.": ":received modtaget, :rejected afvist. Åbn importen for at se posterne.",
     "No drafts can be created until the connection is fixed in Settings → e-conomic connection.": "Der kan ikke oprettes kladder, før forbindelsen er rettet under Indstillinger → e-conomic-forbindelse.",
     "The oldest job has waited :minutes minutes. Check that the queue workers are running.": "Det ældste job har ventet :minutes minutter. Tjek, at køarbejderne kører.",
-    ":count jobs failed in the last 24 hours. See the failed jobs in Horizon.": ":count job fejlede de seneste 24 timer. Se de fejlede job i Horizon.",
     "The scheduler has never run. Import checks, nightly re-checks and alerts are paused.": "Planlæggeren har aldrig kørt. Importkontrol, natlig genkontrol og alarmer er sat på pause.",
     "No scheduled task has run for :minutes minutes. Import checks, nightly re-checks and alerts are paused.": "Ingen planlagt opgave har kørt i :minutes minutter. Importkontrol, natlig genkontrol og alarmer er sat på pause.",
     "Create a new token in Settings → Sources and give it to the scheduled task.": "Opret et nyt token under Indstillinger → Kilder, og giv det til den planlagte opgave.",
@@ -1176,5 +1174,9 @@
     ":count hire may already be invoiced|:count hires may already be invoiced": ":count tur er måske allerede faktureret|:count ture er måske allerede faktureret",
     "Data retention": "Dataopbevaring",
     "Nothing to show here": "Intet at vise her",
-    "Your role has no access to hires. Use the menu to open the pages you can use.": "Din rolle har ikke adgang til ture. Brug menuen til at åbne de sider, du kan bruge."
+    "Your role has no access to hires. Use the menu to open the pages you can use.": "Din rolle har ikke adgang til ture. Brug menuen til at åbne de sider, du kan bruge.",
+    ":count job failed in the last 24 hours. See the failed job in Horizon.|:count jobs failed in the last 24 hours. See the failed jobs in Horizon.": ":count job fejlede de seneste 24 timer. Se det fejlede job i Horizon.|:count job fejlede de seneste 24 timer. Se de fejlede job i Horizon.",
+    "oldest waits :minutes min": "ældste venter :minutes min",
+    "conditions not checked": "alarmer ikke kontrolleret",
+    "disk": "disk"
 }

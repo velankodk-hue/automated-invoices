@@ -10,10 +10,13 @@ use App\Alerts\Data\AlertSubject;
 use App\Enums\AlertCondition;
 use App\Enums\AlertKind;
 use App\Enums\TaskKey;
+use App\Enums\TaskRunStatus;
 use App\Models\Alert;
 use App\Support\Operations\TaskRuns;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -27,10 +30,14 @@ use Throwable;
  * reminder is one summary of every hire still open.
  *
  * @phpstan-type Counts array{opened: int, reminded: int, resolved: int, notified: int}
+ * @phpstan-type Totals array{opened: int, reminded: int, resolved: int, notified: int, failed: int}
  */
 final readonly class EvaluateAlerts
 {
     public const int REMIND_AFTER_HOURS = 24;
+
+    /** Shared by alerts:check and the /health fallback, so two checks never overlap. */
+    public const string LOCK = 'alerts:check';
 
     public function __construct(
         private AlertRegistry $registry,
@@ -38,20 +45,42 @@ final readonly class EvaluateAlerts
     ) {}
 
     /**
-     * @return Counts
+     * @return Totals|null null when another check is running
      */
-    public function handle(): array
+    public function handle(): ?array
+    {
+        $lock = Cache::lock(self::LOCK, 600);
+
+        if (! $lock->get()) {
+            return null;
+        }
+
+        try {
+            return $this->evaluateAll();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return Totals
+     */
+    private function evaluateAll(): array
     {
         $startedAt = CarbonImmutable::now();
-        $totals = ['opened' => 0, 'reminded' => 0, 'resolved' => 0, 'notified' => 0];
+        $totals = ['opened' => 0, 'reminded' => 0, 'resolved' => 0, 'notified' => 0, 'failed' => 0];
 
         foreach ($this->registry->detectors() as $detector) {
             try {
-                $counts = $this->evaluate($detector);
+                // One transaction per condition: if sending fails, the alerts it opened, reminded
+                // or resolved roll back and the next check tries again (a mail may repeat; an
+                // alert is never lost).
+                $counts = DB::transaction(fn (): array => $this->evaluate($detector));
             } catch (Throwable $exception) {
                 // One broken detector must not silence the others.
                 report($exception);
                 Log::error('Alert detector failed.', ['condition' => $detector->condition()->value, 'exception' => $exception::class]);
+                $totals['failed']++;
 
                 continue;
             }
@@ -61,7 +90,7 @@ final readonly class EvaluateAlerts
             }
         }
 
-        TaskRuns::record(TaskKey::AlertsCheck, result: $totals, startedAt: $startedAt);
+        TaskRuns::record(TaskKey::AlertsCheck, $totals['failed'] > 0 ? TaskRunStatus::Failed : TaskRunStatus::Succeeded, $totals, $startedAt);
 
         return $totals;
     }

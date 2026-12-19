@@ -149,6 +149,8 @@ final class Dashboard extends Component
             'reminded' => __('reminded'),
             'resolved' => __('resolved'),
             'notified' => __('notified'),
+            'failed' => __('conditions not checked'),
+            'disk' => __('disk'),
             'api_logs' => __('API logs'),
             'failed_jobs' => __('failed jobs'),
             'notifications' => __('notifications'),

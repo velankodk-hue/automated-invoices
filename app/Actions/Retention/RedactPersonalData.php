@@ -85,7 +85,10 @@ final readonly class RedactPersonalData
         });
 
         Log::info('Personal data redacted.', $result);
-        Audit::record(AuditEvent::PersonalDataRedacted, properties: $result);
+        // Audited only when something changed: the daily run would otherwise fill the log.
+        if ($result['raw_records'] + $result['billable_items'] > 0) {
+            Audit::record(AuditEvent::PersonalDataRedacted, properties: $result);
+        }
         TaskRuns::record(TaskKey::Redaction, result: $result, startedAt: $startedAt);
 
         return $result;

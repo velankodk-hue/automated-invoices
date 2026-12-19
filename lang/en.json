@@ -1138,7 +1138,6 @@
     "No worker": "No worker",
     "Moving": "Moving",
     ":count pending": ":count pending",
-    "oldest waits :age": "oldest waits :age",
     "worker": "worker",
     "Failed jobs": "Failed jobs",
     ":count in the last 24 hours": ":count in the last 24 hours",
@@ -1165,7 +1164,6 @@
     ":received received, :rejected rejected. Open the import to see the records.": ":received received, :rejected rejected. Open the import to see the records.",
     "No drafts can be created until the connection is fixed in Settings → e-conomic connection.": "No drafts can be created until the connection is fixed in Settings → e-conomic connection.",
     "The oldest job has waited :minutes minutes. Check that the queue workers are running.": "The oldest job has waited :minutes minutes. Check that the queue workers are running.",
-    ":count jobs failed in the last 24 hours. See the failed jobs in Horizon.": ":count jobs failed in the last 24 hours. See the failed jobs in Horizon.",
     "The scheduler has never run. Import checks, nightly re-checks and alerts are paused.": "The scheduler has never run. Import checks, nightly re-checks and alerts are paused.",
     "No scheduled task has run for :minutes minutes. Import checks, nightly re-checks and alerts are paused.": "No scheduled task has run for :minutes minutes. Import checks, nightly re-checks and alerts are paused.",
     "Create a new token in Settings → Sources and give it to the scheduled task.": "Create a new token in Settings → Sources and give it to the scheduled task.",
@@ -1176,5 +1174,9 @@
     ":count hire may already be invoiced|:count hires may already be invoiced": ":count hire may already be invoiced|:count hires may already be invoiced",
     "Data retention": "Data retention",
     "Nothing to show here": "Nothing to show here",
-    "Your role has no access to hires. Use the menu to open the pages you can use.": "Your role has no access to hires. Use the menu to open the pages you can use."
+    "Your role has no access to hires. Use the menu to open the pages you can use.": "Your role has no access to hires. Use the menu to open the pages you can use.",
+    ":count job failed in the last 24 hours. See the failed job in Horizon.|:count jobs failed in the last 24 hours. See the failed jobs in Horizon.": ":count job failed in the last 24 hours. See the failed job in Horizon.|:count jobs failed in the last 24 hours. See the failed jobs in Horizon.",
+    "oldest waits :minutes min": "oldest waits :minutes min",
+    "conditions not checked": "conditions not checked",
+    "disk": "disk"
 }

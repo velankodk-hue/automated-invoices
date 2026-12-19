@@ -58,7 +58,7 @@
                     <span class="block text-xs text-text-muted tabular-nums">
                         {{ __(':count pending', ['count' => $queue->pending]) }}
                         @if ($queue->oldestPendingSeconds !== null)
-                            · {{ __('oldest waits :age', ['age' => intdiv($queue->oldestPendingSeconds, 60).' min']) }}
+                            · {{ __('oldest waits :minutes min', ['minutes' => intdiv($queue->oldestPendingSeconds, 60)]) }}
                         @endif
                         · {{ __('worker') }}: {{ Dashboard::age($queue->heartbeatAgeSeconds) }}
                     </span>

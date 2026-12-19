@@ -35,7 +35,8 @@ final readonly class CheckSystemHealth
         }
 
         try {
-            return Cache::remember(self::CACHE_KEY, (int) config('operations.health_cache_seconds'), fn (): SystemHealth => $this->check());
+            // Cached as an array: the cache stores no objects (cache.serializable_classes).
+            return SystemHealth::fromArray(Cache::remember(self::CACHE_KEY, (int) config('operations.health_cache_seconds'), fn (): array => $this->check()->toArray()));
         } catch (Throwable) {
             // A broken cache must not hide the rest of the report: the check below reports it.
             return $this->check();

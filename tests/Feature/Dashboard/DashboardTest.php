@@ -54,6 +54,27 @@ describe('tile counts', function (): void {
     });
 });
 
+describe('caching', function (): void {
+    it('reads the dashboard and the health back from a cache that stores no objects', function (): void {
+        config(['cache.default' => 'file', 'cache.stores.file.path' => storage_path('framework/cache/test-'.Str::random(8))]);
+        Cache::flush();
+        Source::factory()->create(['name' => 'Late source', 'last_import_at' => now()->subHours(30)]);
+        BillableItem::factory()->failed()->create();
+        TaskRuns::record(TaskKey::Scheduler);
+
+        $first = app(LoadDashboard::class)->handle();
+        $cached = app(LoadDashboard::class)->handle();
+        $health = app(App\Actions\Operations\CheckSystemHealth::class)->handle();
+        $cachedHealth = app(App\Actions\Operations\CheckSystemHealth::class)->handle();
+        Cache::flush();
+
+        expect($cached)->toEqual($first)
+            ->and($cached->counts->failed)->toBe(1)
+            ->and(collect($cached->sources)->firstWhere('name', 'Late source')?->overdue)->toBeTrue()
+            ->and($cachedHealth)->toEqual($health);
+    });
+});
+
 describe('the page', function (): void {
     it('links every tile to its filtered list', function (): void {
         $this->actingAs(userWithRole(Role::Billing))

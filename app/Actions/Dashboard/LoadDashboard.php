@@ -30,13 +30,14 @@ final readonly class LoadDashboard
 
     public function handle(): DashboardData
     {
-        return Cache::remember(self::CACHE_KEY, (int) config('operations.dashboard_cache_seconds'), fn (): DashboardData => new DashboardData(
+        // Cached as an array: the cache stores no objects (cache.serializable_classes).
+        return DashboardData::fromArray(Cache::remember(self::CACHE_KEY, (int) config('operations.dashboard_cache_seconds'), fn (): array => new DashboardData(
             counts: $this->counts(),
             sources: $this->sources(),
             blockerCounts: $this->blockerCounts(),
             missedRunAlertHours: $this->settings->missed_run_alert_hours,
             loadedAt: CarbonImmutable::now(),
-        ));
+        )->toArray()));
     }
 
     private function counts(): DashboardCounts

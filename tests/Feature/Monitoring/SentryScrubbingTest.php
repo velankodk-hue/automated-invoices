@@ -66,7 +66,7 @@ it('sends no tokens, passwords or passenger data to Sentry', function (): void {
         $hub->configureScope(function (Scope $scope): void {
             $scope->addEventProcessor(function (Event $event): Event {
                 $event->setRequest([
-                    'url' => 'https://app.test/mcp',
+                    'url' => 'https://app.test/invitation/invite-secret-token?signature=signed-secret',
                     'method' => 'POST',
                     'headers' => ['Authorization' => ['Bearer 7|sanctum-secret-token'], 'Cookie' => ['laravel_session=session-secret'], 'Accept' => ['application/json']],
                     'data' => ['password' => 'hunter2-password', 'records' => [['hire' => ['passengers' => [['name' => 'Passenger Secret']]]]]],
@@ -94,6 +94,8 @@ it('sends no tokens, passwords or passenger data to Sentry', function (): void {
         ->not->toContain('12 34 56 78')
         ->not->toContain('@example.test')
         ->not->toContain('10.0.0.1')
+        ->not->toContain('invite-secret-token')
+        ->not->toContain('signed-secret')
         ->toContain('H1699')
         ->toContain('"Accept":["application\\/json"]');
 });

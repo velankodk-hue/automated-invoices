@@ -46,10 +46,26 @@ final class AlertNotification extends Notification
         return (new MailMessage)
             ->subject($rendered['title'])
             ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
-            ->line($rendered['title'])
-            ->line($rendered['body'])
-            ->action(__('Open'), $rendered['url'])
+            ->line($this->plain($rendered['title']))
+            ->line($this->plain($rendered['body']))
+            ->action(__('Open'), $this->absolute($rendered['url']))
             ->line(__('You get this email because of your notification settings in Account → Notifications.'))
             ->salutation(__('Automated Invoices'));
+    }
+
+    /**
+     * Stored links are paths, so an alert raised while the uptime monitor called /health
+     * doesn't link to the host it called; mail gets the app's own address.
+     */
+    private function absolute(string $url): string
+    {
+        return str_starts_with($url, '/') ? rtrim((string) config('app.url'), '/').$url : $url;
+    }
+
+    /** Hire refs and source names come from the sources: no Markdown links or formatting. */
+    private function plain(string $text): string
+    {
+        // < and > are already HTML-escaped by the mail template.
+        return (string) preg_replace('/([\\\\`*_{}\[\]()#+!|~])/', '\\\\$1', $text);
     }
 }

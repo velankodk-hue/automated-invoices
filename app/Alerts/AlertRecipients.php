@@ -28,7 +28,7 @@ final class AlertRecipients
 
         $recipients = [];
 
-        foreach (User::query()->humans()->where('is_active', true)->orderBy('id')->get() as $user) {
+        foreach (User::query()->humans()->where('is_active', true)->with(['roles.permissions', 'permissions'])->orderBy('id')->get() as $user) {
             if (! Gate::forUser($user)->allows($condition->permission()->value)) {
                 continue;
             }
