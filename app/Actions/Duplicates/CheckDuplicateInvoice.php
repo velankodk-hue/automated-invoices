@@ -46,7 +46,7 @@ final readonly class CheckDuplicateInvoice
             return false;
         }
 
-        $matches = $this->index->search($agreement, array_values(array_filter([$item->external_ref, $item->booking_ref])));
+        $matches = $this->index->search($agreement, array_values(array_filter([$item->source->invoiceReference($item->external_ref), $item->booking_ref])));
 
         if ($matches === []) {
             $this->raisedBlockers->clear([$item->id], BlockerType::PossibleDuplicateInvoice, BlockerResolution::AutoCleared);

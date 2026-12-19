@@ -1038,5 +1038,9 @@
     "This draft belongs to an e-conomic agreement that is no longer connected.": "This draft belongs to an e-conomic agreement that is no longer connected.",
     "e-conomic is busy, so nothing was sent. Try again in a minute.": "e-conomic is busy, so nothing was sent. Try again in a minute.",
     "Invoice :number with reference :ref is already booked in e-conomic.": "Invoice :number with reference :ref is already booked in e-conomic.",
-    "The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry.": "The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry."
+    "The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry.": "The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry.",
+    "e-conomic answered HTTP :status and the tries are used up. Retry once e-conomic works again; the app looks for the draft first.": "e-conomic answered HTTP :status and the tries are used up. Retry once e-conomic works again; the app looks for the draft first.",
+    "e-conomic could not be reached and the tries are used up. Retry later; the app looks for the draft first.": "e-conomic could not be reached and the tries are used up. Retry later; the app looks for the draft first.",
+    "e-conomic kept answering \"too many calls\" and the tries are used up. Retry later.": "e-conomic kept answering \"too many calls\" and the tries are used up. Retry later.",
+    "The draft job stopped unexpectedly. Retry; if it fails again, an administrator can check the API log.": "The draft job stopped unexpectedly. Retry; if it fails again, an administrator can check the API log."
 }

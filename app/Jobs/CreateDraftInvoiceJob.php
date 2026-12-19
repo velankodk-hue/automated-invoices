@@ -6,6 +6,8 @@ namespace App\Jobs;
 
 use App\Actions\Invoicing\CreateDraftInvoice;
 use App\Services\Economic\Exceptions\EconomicException;
+use App\Services\Economic\Exceptions\EconomicRateLimitedException;
+use App\Services\Economic\Exceptions\EconomicUnavailableException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -64,9 +66,16 @@ final class CreateDraftInvoiceJob implements ShouldBeUnique, ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        app(CreateDraftInvoice::class)->markFailed(
-            $this->itemId,
-            $exception instanceof Throwable ? $exception->getMessage() : __('The draft job stopped without an answer from e-conomic.'),
-        );
+        $messages = CreateDraftInvoice::MESSAGES;
+
+        // Stored as a key: the worker's language isn't the reader's.
+        [$key, $params] = match (true) {
+            $exception instanceof EconomicRateLimitedException => [$messages['rate_limited'], []],
+            $exception instanceof EconomicUnavailableException && $exception->status !== null => [$messages['unavailable_status'], ['status' => $exception->status]],
+            $exception instanceof EconomicUnavailableException => [$messages['unreachable'], []],
+            default => [$messages['stopped'], []],
+        };
+
+        app(CreateDraftInvoice::class)->markFailed($this->itemId, $key, $params, $exception?->getMessage());
     }
 }

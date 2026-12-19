@@ -257,3 +257,18 @@ it('takes a queued hire back to waiting when a window covers it later', function
 
     expect($hire->refresh()->status)->toBe(ItemStatus::Received);
 });
+
+it('searches a prefixed source\'s hires by their prefixed reference', function (): void {
+    $this->source->forceFill(['reference_prefix' => 'SRC2'])->save();
+    fakeEconomicInvoices(booked: [
+        501 => economicInvoice(EconomicInvoiceKind::Booked, 501, ['Transfer H1699']),
+        502 => economicInvoice(EconomicInvoiceKind::Booked, 502, ['Transfer SRC2-H1699']),
+    ]);
+    $hire = hireInWindow(['booking_ref' => null]);
+
+    runIndex($this->agreement);
+    new CheckDuplicateInvoiceJob($hire->id)->handle(app(App\Actions\Duplicates\CheckDuplicateInvoice::class));
+
+    expect(ItemBlocker::query()->where('billable_item_id', $hire->id)->sole()->context['matches'])->toHaveCount(1)
+        ->and(ItemBlocker::query()->where('billable_item_id', $hire->id)->sole()->context['matches'][0])->toMatchArray(['number' => 502, 'matched_ref' => 'SRC2-H1699']);
+});

@@ -1038,5 +1038,9 @@
     "This draft belongs to an e-conomic agreement that is no longer connected.": "Kladden hører til en e-conomic-aftale, der ikke længere er forbundet.",
     "e-conomic is busy, so nothing was sent. Try again in a minute.": "e-conomic har travlt, så intet blev sendt. Prøv igen om et minut.",
     "Invoice :number with reference :ref is already booked in e-conomic.": "Faktura :number med reference :ref er allerede bogført i e-conomic.",
-    "The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry.": "e-conomic-aftalen blev skiftet, mens kladden blev oprettet. Se efter en kladde med reference :ref i det gamle regnskab, og forsøg så igen."
+    "The e-conomic agreement changed while this draft was being created. Look in the old company for a draft with reference :ref, then retry.": "e-conomic-aftalen blev skiftet, mens kladden blev oprettet. Se efter en kladde med reference :ref i det gamle regnskab, og forsøg så igen.",
+    "e-conomic answered HTTP :status and the tries are used up. Retry once e-conomic works again; the app looks for the draft first.": "e-conomic svarede HTTP :status, og forsøgene er brugt op. Forsøg igen, når e-conomic virker igen; appen leder først efter kladden.",
+    "e-conomic could not be reached and the tries are used up. Retry later; the app looks for the draft first.": "e-conomic kunne ikke nås, og forsøgene er brugt op. Forsøg igen senere; appen leder først efter kladden.",
+    "e-conomic kept answering \"too many calls\" and the tries are used up. Retry later.": "e-conomic blev ved med at svare \"for mange kald\", og forsøgene er brugt op. Forsøg igen senere.",
+    "The draft job stopped unexpectedly. Retry; if it fails again, an administrator can check the API log.": "Kladdejobbet stoppede uventet. Forsøg igen; fejler det igen, kan en administrator tjekke API-loggen."
 }

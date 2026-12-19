@@ -76,7 +76,7 @@
                 default => $item->status->label(),
             } }}
             @if ($item->status === \App\Enums\ItemStatus::Failed && $item->invoice?->last_error)
-                <span class="mt-1 block text-text-secondary">{{ $item->invoice->last_error }}</span>
+                <span class="mt-1 block text-text-secondary">{{ $item->invoice->errorMessage() }}</span>
             @endif
         </x-ui.alert>
     @else

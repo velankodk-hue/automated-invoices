@@ -23,7 +23,7 @@
     </div>
 
     @if ($invoice->status === \App\Enums\InvoiceStatus::Failed && $invoice->last_error)
-        <x-ui.alert variant="danger" :title="__('The draft was not created')">{{ $invoice->last_error }}</x-ui.alert>
+        <x-ui.alert variant="danger" :title="__('The draft was not created')">{{ $invoice->errorMessage() }}</x-ui.alert>
     @endif
 
     @if ($item->changed_after_draft_at)

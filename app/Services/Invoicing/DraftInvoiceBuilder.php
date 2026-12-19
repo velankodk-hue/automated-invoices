@@ -45,7 +45,7 @@ final readonly class DraftInvoiceBuilder
             'economic_agreement_id' => $agreement->id,
             'economic_customer_number' => $mapping->economic_customer_number,
             'customer_name' => $mapping->economic_customer_name,
-            'reference' => $item->external_ref,
+            'reference' => $item->source->invoiceReference($item->external_ref),
             'data_hash' => $item->data_hash,
             // The day it is created, in the display time zone; e-conomic computes the due date.
             'invoice_date' => CarbonImmutable::now((string) config('app.display_timezone'))->toDateString(),
@@ -68,6 +68,8 @@ final readonly class DraftInvoiceBuilder
             'vat_unexpected_at' => null,
             'economic_draft_number' => null,
             'last_error' => null,
+            'last_error_key' => null,
+            'last_error_params' => null,
         ]);
     }
 
