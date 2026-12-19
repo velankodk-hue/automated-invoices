@@ -29,6 +29,10 @@ return [
     // The queues Horizon runs (config/horizon.php).
     'queues' => ['default', 'economic'],
 
+    // Schedules backup:clean, backup:run and backup:monitor (config/backup.php). Off on developer
+    // machines and in CI; production turns it on once the backup disk is chosen.
+    'backups_enabled' => (bool) env('BACKUP_ENABLED', false),
+
     // Bearer token for GET /health (uptime monitoring). Unset = the endpoint answers 404.
     'health_token' => env('HEALTH_CHECK_TOKEN'),
 ];

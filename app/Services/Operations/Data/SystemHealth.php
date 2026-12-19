@@ -56,4 +56,51 @@ final readonly class SystemHealth
             && $this->economicStatus !== AgreementStatus::Invalid
             && $this->economicStatus !== AgreementStatus::Revoked;
     }
+
+    /**
+     * For GET /health: statuses and ages only, nothing secret (no agreement number, token,
+     * error text or host name).
+     *
+     * @return array{status: string, checked_at: string, checks: array<string, array<string, bool|int|string|null>>}
+     */
+    public function toPublicArray(): array
+    {
+        $checks = [
+            'database' => ['status' => $this->databaseOk ? 'ok' : 'fail'],
+            'cache' => ['status' => $this->cacheOk ? 'ok' : 'fail'],
+            'scheduler' => [
+                'status' => $this->schedulerStale ? 'fail' : 'ok',
+                'last_heartbeat_seconds_ago' => $this->schedulerAgeSeconds,
+            ],
+            'failed_jobs' => [
+                'status' => $this->failedJobsLast24h > 0 ? 'warn' : 'ok',
+                'last_24_hours' => $this->failedJobsLast24h,
+            ],
+            'economic' => [
+                'status' => match ($this->economicStatus) {
+                    AgreementStatus::Connected => 'ok',
+                    null => 'warn',
+                    default => 'fail',
+                },
+                'connection' => $this->economicStatus->value ?? 'not_configured',
+            ],
+        ];
+
+        foreach ($this->queues as $queue) {
+            $checks['queue_'.$queue->name] = [
+                'status' => $queue->isHealthy() ? 'ok' : 'fail',
+                'pending' => $queue->pending,
+                'oldest_pending_seconds' => $queue->oldestPendingSeconds,
+                'worker_heartbeat_seconds_ago' => $queue->heartbeatAgeSeconds,
+            ];
+        }
+
+        $statuses = array_column($checks, 'status');
+
+        return [
+            'status' => in_array('fail', $statuses, true) ? 'fail' : (in_array('warn', $statuses, true) ? 'warn' : 'ok'),
+            'checked_at' => $this->checkedAt->toIso8601String(),
+            'checks' => $checks,
+        ];
+    }
 }

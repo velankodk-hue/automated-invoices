@@ -7,6 +7,10 @@ namespace App\Livewire\Pages;
 use App\Actions\Account\UpdateLocale;
 use App\Actions\Account\UpdatePassword;
 use App\Actions\Account\UpdateProfile;
+use App\Actions\Alerts\UpdateAlertPreferences;
+use App\Alerts\AlertRecipients;
+use App\Enums\AlertCondition;
+use App\Enums\AlertDelivery;
 use App\Enums\Locale;
 use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\User;
@@ -25,6 +29,7 @@ final class Account extends Component
         'profile' => 'Profile',
         'password' => 'Password',
         'language' => 'Language',
+        'notifications' => 'Notifications',
         'two-factor' => 'Two-factor authentication',
     ];
 
@@ -45,12 +50,16 @@ final class Account extends Component
 
     public string $locale = '';
 
+    /** @var array<string, string> alert condition value => delivery value */
+    public array $deliveries = [];
+
     public function mount(): void
     {
         $user = $this->user();
         $this->name = $user->name;
         $this->email = $user->email;
         $this->locale = $user->locale->value;
+        $this->loadDeliveries();
         $this->normaliseTab();
     }
 
@@ -102,6 +111,22 @@ final class Account extends Component
         session()->flash('status', __('Language saved.', locale: $locale->value));
     }
 
+    public function saveNotifications(UpdateAlertPreferences $updateAlertPreferences): void
+    {
+        $updateAlertPreferences->handle($this->user(), $this->deliveries);
+        $this->loadDeliveries();
+        $this->toast(__('Notification settings saved.'));
+    }
+
+    /**
+     * @return list<AlertCondition>
+     */
+    #[Computed]
+    public function alertConditions(): array
+    {
+        return UpdateAlertPreferences::conditionsFor($this->user());
+    }
+
     #[Computed]
     public function emailChanged(): bool
     {
@@ -112,6 +137,7 @@ final class Account extends Component
     {
         return view('livewire.pages.account', [
             'locales' => Locale::cases(),
+            'deliveryOptions' => collect(AlertDelivery::cases())->mapWithKeys(static fn (AlertDelivery $delivery): array => [$delivery->value => $delivery->label()])->all(),
         ])->title(__('Account'));
     }
 
@@ -121,6 +147,15 @@ final class Account extends Component
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    private function loadDeliveries(): void
+    {
+        $this->deliveries = [];
+
+        foreach (UpdateAlertPreferences::conditionsFor($this->user()) as $condition) {
+            $this->deliveries[$condition->value] = AlertRecipients::deliveryFor($this->user(), $condition)->value;
+        }
     }
 
     private function normaliseTab(): void

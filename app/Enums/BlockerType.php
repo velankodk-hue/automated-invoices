@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Models\User;
 use App\Support\Concerns\HasValues;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The blocker rules of application-spec §1.5. Each type knows how it is created (kind),
@@ -82,6 +84,19 @@ enum BlockerType: string
             self::MerchantChargeUnanswered => Permission::BlockersResolveMerchantCharge,
             self::EconomicRejected => Permission::InvoicesRetry,
         };
+    }
+
+    /**
+     * Whether the user may use this blocker's fix. Raised blockers need a super admin, except
+     * rule 11 (fixed by relinking) and rule 13 (fixed by Retry), which need their own permission.
+     */
+    public function canBeFixedBy(User $user): bool
+    {
+        if ($this->kind() === BlockerKind::Raised && ! in_array($this, [self::CustomerInvalidInEconomic, self::EconomicRejected], true)) {
+            return $user->isSuperAdmin();
+        }
+
+        return Gate::forUser($user)->allows($this->permission()->value);
     }
 
     /**

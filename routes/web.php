@@ -14,6 +14,7 @@ use App\Livewire\Pages\Dashboard;
 use App\Livewire\Pages\Hires;
 use App\Livewire\Pages\Imports;
 use App\Livewire\Pages\Invoices;
+use App\Livewire\Pages\Notifications;
 use App\Livewire\Pages\PaymentLinks;
 use App\Livewire\Pages\Settings;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,7 @@ Route::middleware('guest')->group(function (): void {
 // auth.session ends other sessions after a password change. Administrators without
 // two-factor are sent to Account → Two-factor (RequireTwoFactor) until they set it up.
 Route::middleware(['auth', 'auth.session', RequireTwoFactor::class])->group(function (): void {
+    // Open to every signed-in user (the landing page); its hire data needs items.view (Dashboard).
     Route::livewire('/dashboard', Dashboard::class)->name('dashboard');
     Route::livewire('/hires', Hires::class)->name('hires')->can(Permission::ItemsView->value);
     Route::livewire('/invoices', Invoices::class)->name('invoices')->can(Permission::InvoicesView->value);
@@ -39,6 +41,7 @@ Route::middleware(['auth', 'auth.session', RequireTwoFactor::class])->group(func
     Route::livewire('/payment-links', PaymentLinks::class)->name('payment-links')->can(Permission::BlockersResolveMerchantCharge->value);
     Route::livewire('/imports', Imports::class)->name('imports')->can(Permission::ItemsView->value);
     Route::livewire('/settings', Settings::class)->name('settings')->can('viewSettings');
+    Route::livewire('/notifications', Notifications::class)->name('notifications');
 });
 
 Route::middleware(['auth', 'auth.session'])->group(function (): void {

@@ -21,6 +21,7 @@ final class Settings extends Component
         'sources' => 'Sources',
         'addresses' => 'Addresses',
         'users' => 'Users & roles',
+        'retention' => 'Data retention',
         'logs' => 'Logs',
     ];
 

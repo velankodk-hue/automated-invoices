@@ -55,6 +55,13 @@ function usedTranslationKeys(): array
         }
     }
 
+    // Alert notifications are stored as keys and translated when shown (AlertMessage::render()):
+    // a key followed by its values, and the per-hire titles (plural forms).
+    $alertMessage = (string) file_get_contents(app_path('Alerts/AlertMessage.php'));
+    preg_match_all("/\\[\\s*'((?:[^'\\\\]|\\\\.)*)',\\s*\\[/", $alertMessage, $alertKeys);
+    preg_match_all("/=> '((?:[^'\\\\]|\\\\.)*\\|(?:[^'\\\\]|\\\\.)*)'/", $alertMessage, $alertChoices);
+    array_push($keys, ...array_map(stripslashes(...), [...$alertKeys[1], ...$alertChoices[1]]));
+
     // Menu labels: read from the source, because MainMenu hides items the (absent) user can't open.
     preg_match_all("/new MenuItem\\('[^']+', '([^']+)'/", (string) file_get_contents(app_path('Support/Navigation/MainMenu.php')), $menuLabels);
     array_push($keys, ...$menuLabels[1]);

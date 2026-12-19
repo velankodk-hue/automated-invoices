@@ -37,6 +37,9 @@
                 <div class="flex items-center gap-2.5 px-2 pt-1 pb-5">
                     @include('partials.app-mark')
                     <span class="min-w-0 flex-1 font-display text-md font-semibold text-white">{{ config('app.name') }}</span>
+                    @if ($user)
+                        <livewire:navigation.notification-bell :persisted="true" :dark="true" key="notification-bell-sidebar" />
+                    @endif
                     <x-ui.icon-button icon="x-mark" :label="__('Close menu')" variant="ink" size="sm" class="xl:hidden" x-on:click="$store.nav.open = false" />
                 </div>
 
@@ -91,7 +94,10 @@
         <div class="flex min-w-0 flex-1 flex-col">
             <div class="flex items-center gap-3 border-b border-border bg-surface px-4 py-2.5 xl:hidden">
                 <x-ui.icon-button icon="bars-3" :label="__('Open menu')" variant="ghost" x-data x-on:click="$store.nav.open = true" aria-controls="main-navigation" x-bind:aria-expanded="$store.nav.open" />
-                <span class="font-display font-semibold">{{ config('app.name') }}</span>
+                <span class="flex-1 font-display font-semibold">{{ config('app.name') }}</span>
+                @if ($user)
+                    <livewire:navigation.notification-bell key="notification-bell-top" />
+                @endif
             </div>
 
             <main id="main" class="flex min-w-0 flex-1 flex-col gap-5 px-content-x py-content-y">

@@ -43,3 +43,11 @@ Schedule::command('alerts:check')->everyFiveMinutes()->withoutOverlapping(10)->o
 // source payloads, which does nothing until redaction is switched on.
 Schedule::command('retention:prune')->dailyAt('04:00')->onOneServer();
 Schedule::command('retention:redact')->dailyAt('04:30')->onOneServer();
+
+// Backups (spatie/laravel-backup, docs/operations.md): only where BACKUP_ENABLED=true, so a
+// developer machine or CI never dumps its database.
+if (config('operations.backups_enabled') === true) {
+    Schedule::command('backup:clean')->dailyAt('01:00')->onOneServer();
+    Schedule::command('backup:run')->dailyAt('01:30')->onOneServer();
+    Schedule::command('backup:monitor')->dailyAt('07:00')->onOneServer();
+}
