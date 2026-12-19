@@ -67,8 +67,17 @@ return [
     'before_breadcrumb' => [SentryScrubber::class, 'beforeBreadcrumb'],
     'before_send_log' => [SentryScrubber::class, 'beforeSendLog'],
 
-    // Configures which data is collected automatically, `null` keeps collecting data based on `send_default_pii`
-    'data_collection' => null,
+    // What the SDK collects at all. No user details, cookies, bodies, query values or call
+    // arguments: hires and e-conomic calls carry personal data and tokens. SentryScrubber
+    // cleans the rest (headers, messages, context).
+    'data_collection' => [
+        'user_info' => false,
+        'cookies' => ['mode' => 'off'],
+        'http_bodies' => [],
+        'database_query_data' => false,
+        'stack_frame_variables' => ['mode' => 'off'],
+        'gen_ai' => ['inputs' => false, 'outputs' => false],
+    ],
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore_exceptions
     // 'ignore_exceptions' => [],

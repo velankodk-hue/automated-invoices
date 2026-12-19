@@ -6,10 +6,10 @@ namespace App\Livewire\Pages;
 
 use App\Actions\Notifications\MarkNotificationsRead;
 use App\Alerts\AlertMessage;
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -34,7 +34,7 @@ final class Notifications extends Component
     }
 
     /**
-     * @return LengthAwarePaginator<int, DatabaseNotification>
+     * @return LengthAwarePaginator<int, Notification>
      */
     #[Computed]
     public function notifications(): LengthAwarePaginator
@@ -48,7 +48,7 @@ final class Notifications extends Component
     /**
      * @return array{title: string, body: string, url: string}
      */
-    public function present(DatabaseNotification $notification): array
+    public function present(Notification $notification): array
     {
         $message = AlertMessage::render($notification->data);
 
@@ -59,7 +59,7 @@ final class Notifications extends Component
     {
         $notification = $this->actor()->notifications()->whereKey($id)->first();
 
-        if (! $notification instanceof DatabaseNotification) {
+        if (! $notification instanceof Notification) {
             return;
         }
 

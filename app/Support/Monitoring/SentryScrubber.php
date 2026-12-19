@@ -6,7 +6,6 @@ namespace App\Support\Monitoring;
 
 use Sentry\Breadcrumb;
 use Sentry\Event;
-use Sentry\EventHint;
 use Sentry\Logs\Log;
 
 /**
@@ -18,11 +17,11 @@ final class SentryScrubber
 {
     private const array DROPPED_HEADERS = ['authorization', 'cookie', 'set-cookie', 'x-xsrf-token', 'x-csrf-token', 'proxy-authorization'];
 
-    public static function beforeSend(Event $event, ?EventHint $hint = null): Event
+    public static function beforeSend(Event $event): Event
     {
         $event->setRequest(self::request($event->getRequest()));
         $event->setExtra(Scrubber::array($event->getExtra()));
-        $event->setTags(array_map(static fn (string $tag): string => Scrubber::string($tag), $event->getTags()));
+        $event->setTags(array_map(Scrubber::string(...), $event->getTags()));
 
         foreach ($event->getContexts() as $name => $data) {
             $event->setContext((string) $name, Scrubber::array($data));
@@ -30,6 +29,15 @@ final class SentryScrubber
 
         foreach ($event->getExceptions() as $exception) {
             $exception->setValue(Scrubber::string($exception->getValue()));
+
+            // A frame's arguments can be anything the call was given: a hire, a token.
+            foreach ($exception->getStacktrace()?->getFrames() ?? [] as $frame) {
+                $frame->setVars([]);
+            }
+        }
+
+        foreach ($event->getStacktrace()?->getFrames() ?? [] as $frame) {
+            $frame->setVars([]);
         }
 
         if ($event->getMessage() !== null) {
@@ -40,7 +48,7 @@ final class SentryScrubber
         // No person in an error report: the id is enough to find them in the app.
         $user = $event->getUser();
 
-        if ($user !== null) {
+        if ($user instanceof \Sentry\UserDataBag) {
             $user->setEmail(null);
             $user->setUsername(null);
             $user->setIpAddress(null);
@@ -49,9 +57,9 @@ final class SentryScrubber
         return $event;
     }
 
-    public static function beforeSendTransaction(Event $event, ?EventHint $hint = null): Event
+    public static function beforeSendTransaction(Event $event): Event
     {
-        $event = self::beforeSend($event, $hint);
+        $event = self::beforeSend($event);
 
         foreach ($event->getSpans() as $span) {
             // Outgoing calls carry filters in their query string (filter=email$eq:…).

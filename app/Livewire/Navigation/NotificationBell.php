@@ -6,11 +6,11 @@ namespace App\Livewire\Navigation;
 
 use App\Actions\Notifications\MarkNotificationsRead;
 use App\Alerts\AlertMessage;
+use App\Models\Notification;
 use App\Models\User;
 use App\Support\Navigation\NavigateRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -53,7 +53,7 @@ final class NotificationBell extends Component
     {
         $notification = $this->actor()->notifications()->whereKey($id)->first();
 
-        if (! $notification instanceof DatabaseNotification) {
+        if (! $notification instanceof Notification) {
             return;
         }
 
@@ -84,7 +84,7 @@ final class NotificationBell extends Component
     private function latest(): array
     {
         return array_values($this->actor()->notifications()->latest()->limit(self::LATEST)->get()
-            ->map(static function (DatabaseNotification $notification): array {
+            ->map(static function (Notification $notification): array {
                 $message = AlertMessage::render($notification->data);
 
                 return [

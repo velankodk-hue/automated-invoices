@@ -32,13 +32,7 @@ final readonly class SystemHealth
 
     public function queuesHealthy(): bool
     {
-        foreach ($this->queues as $queue) {
-            if (! $queue->isHealthy()) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($this->queues, fn (QueueStatus $queue): bool => $queue->isHealthy());
     }
 
     public function economicOk(): bool

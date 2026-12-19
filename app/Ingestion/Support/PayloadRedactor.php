@@ -53,7 +53,7 @@ final class PayloadRedactor
                 continue;
             }
 
-            if ($node[$key] !== null && $node[$key] !== '' && $node[$key] !== self::MARK) {
+            if (! in_array($node[$key], [null, '', self::MARK], true)) {
                 $node[$key] = self::MARK;
                 $changed = true;
             }

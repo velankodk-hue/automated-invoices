@@ -83,7 +83,11 @@ arch('models are final')
 it('never unguards a model', function (string $model): void {
     $class = new ReflectionClass($model);
 
-    expect($class->getDefaultProperties()['guarded'])->not->toBe([])
+    $guarded = $class->getAttributes(Illuminate\Database\Eloquent\Attributes\Guarded::class) === []
+        ? $class->getDefaultProperties()['guarded']
+        : $class->getAttributes(Illuminate\Database\Eloquent\Attributes\Guarded::class)[0]->getArguments()[0];
+
+    expect($guarded)->not->toBe([])
         ->and($class->getAttributes(Illuminate\Database\Eloquent\Attributes\Unguarded::class))->toBe([])
         ->and($class->getAttributes(Illuminate\Database\Eloquent\Attributes\Fillable::class))->not->toBe([]);
 })->with(fn (): array => array_map(

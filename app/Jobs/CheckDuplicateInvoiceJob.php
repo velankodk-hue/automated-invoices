@@ -8,6 +8,7 @@ use App\Actions\Duplicates\CheckDuplicateInvoice;
 use App\Enums\ItemStatus;
 use App\Models\BillableItem;
 use App\Models\EconomicAgreement;
+use App\Support\Monitoring\Scrubber;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -73,6 +74,6 @@ final class CheckDuplicateInvoiceJob implements ShouldBeUniqueUntilProcessing, S
 
     public function failed(?Throwable $exception): void
     {
-        Log::warning('Duplicate check failed.', ['billable_item_id' => $this->itemId, 'error' => $exception?->getMessage()]);
+        Log::warning('Duplicate check failed.', ['billable_item_id' => $this->itemId, 'error' => $exception instanceof Throwable ? Scrubber::throwableMessage($exception) : null]);
     }
 }

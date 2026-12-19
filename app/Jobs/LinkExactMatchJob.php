@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\Customers\LinkExactMatch;
 use App\Models\SourceClient;
 use App\Models\User;
+use App\Support\Monitoring\Scrubber;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -59,12 +60,12 @@ final class LinkExactMatchJob implements ShouldBeUniqueUntilProcessing, ShouldQu
             }
         } catch (ValidationException $exception) {
             // Missing or barred meanwhile, or no agreement: left for a person.
-            Log::info('Exact match not linked.', ['source_client_id' => $client->id, 'error' => $exception->getMessage()]);
+            Log::info('Exact match not linked.', ['source_client_id' => $client->id, 'error' => Scrubber::throwableMessage($exception)]);
         }
     }
 
     public function failed(?Throwable $exception): void
     {
-        Log::warning('Linking an exact match failed.', ['source_client_id' => $this->sourceClientId, 'error' => $exception?->getMessage()]);
+        Log::warning('Linking an exact match failed.', ['source_client_id' => $this->sourceClientId, 'error' => $exception instanceof Throwable ? Scrubber::throwableMessage($exception) : null]);
     }
 }
