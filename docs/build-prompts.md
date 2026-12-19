@@ -1268,5 +1268,107 @@ screens, the findings and anything you assumed.
 
 ---
 
+## Phase 9: Operations — dashboard, alerts, retention, monitoring
+
+```
+PHASE 9: OPERATIONS.
+
+Read first: CLAUDE.md, docs/decisions-log.md (all; Phase 5 note on last_import_at and
+empty runs, Phase 7b index pruning, Phase 8 outcomes), docs/application-spec.md §3.1
+(Dashboard) and §3.10 (Logs), docs/client-questions.md (A4 retention), and the
+existing Settings → Logs tab. Work on a branch phase-9-operations; merge into main at
+the end and push.
+
+Goal: the app tells people when something needs attention, without anyone having to
+look: a missed import, a broken connection, failed drafts, unexpected VAT. Old data is
+pruned or redacted by rule. Errors reach the developer. Nothing here changes how hires
+are imported or invoiced.
+
+0. Conventions as before. Plan mode first; ask where the docs don't settle something.
+   Small fixes from the phase 8 live check first:
+   - The line description's "→" doesn't show in e-conomic's PDF font. Use a character
+     the PDF prints (check: plain " - " or " til "), keep "·" (it prints). Use the date
+     format dd.mm.yyyy in the line text, like the heading. Prove it with one draft PDF
+     on the TEST company (throwaway, deleted after).
+   - Clean up the two stale failed RecheckBlockersJobs; prune failed_jobs after 30 days.
+
+1. Dashboard (spec §3.1; items.view)
+   - Tiles with counts and links to the filtered lists: Needs attention (blocked),
+     Queued (and "drafts paused" when the switch is off), Drafts created today,
+     Failed, Changed after draft, Total mismatch, Unexpected VAT.
+   - Per source: last import (time, received/accepted/rejected, checksum ✓/✗), next
+     expected run; red banner when no run within missed_run_alert_hours (26).
+   - "Your blockers": counts per blocker type the current user can resolve, linking to
+     the Hires list filtered by that type.
+   - System health (super admin and settings.manage): e-conomic connection status and
+     last test, queue health (pending per queue, oldest pending age, failed jobs),
+     scheduler heartbeat (last schedule:run; warning after 10 minutes), last nightly
+     re-check / duplicate index / currency refresh with their results.
+   - Grouped queries, cached briefly (30–60 s), no e-conomic calls on render.
+
+2. Alerts and notifications
+   - Laravel notifications: database (a bell in the top bar with unread count) and
+     mail. Conditions:
+     missed import run; import completed_with_errors or checksum mismatch; e-conomic
+     connection invalid/revoked; draft failed (retries used up); unexpected VAT or total
+     mismatch on a draft; changed after draft; possible duplicate invoice; queue stuck
+     (oldest pending > 15 min or new failed jobs); scheduler not running; MCP ingest
+     token expiring within 30 days.
+   - Recipients by permission (e.g. connection → settings.manage; failed drafts →
+     invoices.retry; changed after draft → invoices.view). Per-user preferences on
+     the Account screen (per condition: in-app / mail / off; defaults sensible).
+   - De-duplicated: one notification per condition and subject until it's resolved
+     (and at most one reminder per day); an "all clear" notification when a
+     system-level condition (missed run, connection, queue, scheduler) recovers.
+   - Mail is in the user's language (EN/DA); locally MAIL_MAILER=log.
+
+3. Retention and redaction (settings, audited; defaults from client-questions A4,
+   which the accountant still has to confirm)
+   - RetentionSettings: api_logs 180 days; failed_jobs 30 days; notifications 90 days;
+     redact personal data in raw payloads after 24 months; enabled flags.
+   - Redaction (default OFF until A4 is confirmed): passenger, booker and chauffeur
+     names, phones and emails in raw_records.payload and billable_items.payload are
+     replaced by "[redacted]"; amounts, refs, routes and client data stay. Irreversible,
+     so a dry-run command first (counts per table), batched, logged.
+   - Never pruned: invoices, invoice_lines, billable_items, customer_mappings,
+     merchant_charge_decisions, activity log entries about invoicing (accounting
+     records, at least 5 years).
+   - All via Prunable models / scheduled commands with --dry-run; results shown on
+     the dashboard's system health.
+
+4. Monitoring
+   - Error tracking: sentry/sentry-laravel, active only when SENTRY_LARAVEL_DSN is
+     set; scrub tokens, Authorization headers, passwords and passenger data; release =
+     git commit; environment tag. Test that a scrubbed event contains no token.
+   - Horizon dashboard stays super-admin only. Add laravel/pulse only if it fits
+     without Redis locally; otherwise skip it and tell me.
+   - A health endpoint for uptime monitoring (beyond /up): database, cache, queue
+     heartbeat, scheduler heartbeat, e-conomic connection status; JSON, token-protected,
+     no secrets in the output.
+
+5. Backups: ask me first where production will run and where backups should go. If it
+   isn't decided, build the configuration (spatie/laravel-backup: database dump +
+   storage, encrypted, retention, monitor + notification) with the destination disk
+   from env, and document it; don't pick a provider.
+
+Tests (Pest): every tile count; each alert condition fires once, de-duplicates,
+reminds at most daily, resolves with "all clear"; recipients by permission and
+preference; redaction dry-run and real run (only the listed fields change; amounts and
+refs untouched; invoices never touched); prunes respect the settings; Sentry scrubbing;
+health endpoint auth and content; scheduler heartbeat warning.
+
+Verification (in addition to /check): show the dashboard with the local data; trigger a
+missed-run alert (set last_import_at back), a failed draft (faked) and a queue-stuck
+alert and show the notifications; run the redaction dry-run and report counts; one
+throwaway draft PDF on the TEST company showing the new line text.
+
+Out of scope: go-live (phase 10): production server, scheduled CDS task, cut-over.
+
+When finished, list the tiles, alert conditions with recipients, retention rules, the
+monitoring setup, and anything you assumed.
+```
+
+---
+
 ## Later phases
-Prompts for phases 9–10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
+Prompt for phase 10 are written one at a time, after each phase is reviewed, so they reflect what was actually built.
