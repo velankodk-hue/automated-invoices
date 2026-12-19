@@ -66,6 +66,7 @@ erDiagram
 |---|---|---|
 | id | bigint unsigned PK | |
 | key | varchar(32) ascii_bin unique | `cds` |
+| reference_prefix | varchar(10) ascii null unique | CHECK `^[A-Z0-9]{1,10}$`. Invoice reference `{prefix}-{external_ref}`; null (CDS) = the plain hire ref |
 | name | varchar(255) | "CDS" |
 | channel | varchar(32) | CHECK: `mcp_push`, `api_pull`, `file_upload`, `webhook` |
 | transformer | varchar(255) | Class name, e.g. `App\Ingestion\Transformers\CdsTransformer`, or `mapping_profile` |
@@ -353,7 +354,8 @@ Also on `source_clients` (phase 7b): `customer_candidates json null` (up to 5 `{
 | total_mismatch_at, vat_unexpected_at | datetime(6) null | Flags: e-conomic's net ≠ ours; e-conomic added VAT. The draft is kept either way. |
 | change_reviewed_at, change_reviewed_by, change_review_note | datetime(6) null, FK users null, text null | "Mark reviewed" for a change after the draft (or "Draft updated in e-conomic"). CHECK: set together. |
 | attempts | smallint unsigned default 0 | |
-| last_error | text null | |
+| last_error | text null | English text or the original error, for logs |
+| last_error_key, last_error_params | varchar(500) null, json null | The error a person sees, translated when shown |
 | last_attempt_at, draft_created_at | datetime(6) null | `attempts` and `last_attempt_at` are committed before each POST |
 | timestamps | | |
 
